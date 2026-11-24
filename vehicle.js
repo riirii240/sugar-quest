@@ -55,6 +55,23 @@ class Vehicle {
     pop();
   }
 
+  wander(jitter = 0.25, distance = 65, radius = 24) {
+    // Reynolds : un point perturbé sur un cercle placé devant le véhicule.
+    this.wanderAngle ??= random(TWO_PI);
+    this.wanderAngle += random(-jitter, jitter);
+    const heading = this.vel.magSq() > 0.001 ? this.vel.heading() : this.heading ?? this.wanderAngle;
+    const center = createVector(this.pos.x + distance * cos(heading), this.pos.y + distance * sin(heading));
+    const angle = heading + this.wanderAngle;
+    const target = createVector(center.x + radius * cos(angle), center.y + radius * sin(angle));
+    if (Vehicle.debug) this.wanderDebug = { center, target, radius };
+    return this.seek(target);
+  }
+
+  clearSteeringDebug() {
+    this.debugPrediction = null;
+    this.wanderDebug = null;
+  }
+
   predictPosition(target, frames) {
     return p5.Vector.add(target.pos, p5.Vector.mult(target.vel, frames));
   }
@@ -124,6 +141,16 @@ class Vehicle {
     noFill();
     stroke("#653787");
     circle(0, 0, this.r * 2);
+    if (this.wanderDebug) {
+      const { center, target, radius } = this.wanderDebug;
+      const x = center.x - this.pos.x;
+      const y = center.y - this.pos.y;
+      stroke("#7557a0a0");
+      line(0, 0, x, y);
+      circle(x, y, radius * 2);
+      fill("#e89b47");
+      circle(target.x - this.pos.x, target.y - this.pos.y, 6);
+    }
     if (this.debugPrediction) {
       const { point, tint } = this.debugPrediction;
       const x = point.x - this.pos.x;

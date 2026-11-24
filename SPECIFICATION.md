@@ -1,32 +1,36 @@
 # Sugar Quest
 
-Démonstration autonome p5.js. Ouvrir `index.html` avec Live Server.
+Jeu autonome en p5.js. Ouvrir `Projet-SugarQuest/index.html` avec Live Server, puis cliquer sur **Jouer**.
 
-| Étape | Livrable | TP de référence |
+## Partie
+
+Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaque niveau dure 60 secondes et fixe un nombre de donuts à manger, en commençant par 15. Les captures des alliés et des bébés contribuent à cet objectif. Les donuts, bonbons et papillons réapparaissent au cours du niveau. La difficulté augmente avec le niveau et le fantôme apparaît à partir du niveau 3.
+
+- **Souris ou flèches / ZQSD** pour piloter. Cliquer sur un allié échange le monstre contrôlé.
+- **F** alterne serpent et V. **Espace** déclenche le dash, rechargeable en deux secondes. **P** ou **Échap** ouvre la pause et les réglages.
+- Une pression brève sur **D** ou **Maj+D** bascule le debug. Maintenir **D** dirige le monstre vers la droite.
+- Les captures rapprochées donnent un combo plafonné à ×4. Chaque capture arrête le mouvement 80 ms, sans suspendre le chrono. Le cœur rare vaut 100 points et le papillon de sucre 250 avant le combo.
+- L’aimant attire les bonbons proches, le bonus de vitesse accélère le chef, et le temps gelé immobilise le monde pendant trois secondes. Le joueur conserve le contrôle.
+- Un bonbon acide retire une vie et la moitié de la queue. Le fantôme signale sa charge par une pulsation de 0,5 s, puis peut voler trois bébés. Trois vies au départ.
+- Le résultat d’un niveau indique de 0 à 3 étoiles. Un niveau réussi vaut une étoile, avec une étoile supplémentaire pour les trois vies conservées et une pour un combo ×4. Le record est enregistré dans le navigateur quand le stockage local est disponible.
+
+## Comportements en jeu
+
+| Comportement | Utilisation dans le jeu | TP de référence |
 |---|---|---|
-| 0 — Base | Physique commune, décor pastel avec repli 2D, panneau pliable et deux personnages réglables | 1-Seek pour `Vehicle` et les contrôles, 2-PursueEvade pour les personnages et le décor biscuit, 3-Arrival pour le ciel et l’interface |
-| 1 — Seek et Flee | Monstres attirés par la souris et donuts repoussés dans un rayon réglable. Réglages en direct et repères de debug. | 1-Seek |
-| 2 — Pursue et Evade | Poursuite prédictive, évasion, vision et lock/délock, deux types de donuts, six modes dont un jeu complet | 2-PursueEvade et 6-PursuitEvasion |
-| 3 — Arrive, serpent et formation | Arrivée avec distance d’arrêt, rubans de bébés, formation V et collecte de bonbons | 3-Arrival |
+| Seek | Les bonbons acides foncent vers le monstre à portée. Les alliés corrigent leur cap près des bords. | [1-Seek](../1-Seek/) |
+| Flee | Les bonbons ordinaires s’éloignent d’un monstre proche. Le joueur reçoit une petite force de fuite près d’un danger. | [1-Seek](../1-Seek/) |
+| Pursue | Les alliés anticipent les donuts visibles. Le fantôme anticipe le joueur pendant sa charge. | [2-PursueEvade](../2-PursueEvade/), [6-PursuitEvasion](../6-PursuitEvasion/) |
+| Evade | Les donuts ailés fuient la position prédite du monstre le plus proche à portée. Le halo garde le lock cinq secondes après la sortie du rayon. | [2-PursueEvade](../2-PursueEvade/), [6-PursuitEvasion](../6-PursuitEvasion/) |
+| Arrive | Le joueur suit la souris, l’aimant attire les bonbons et les ailiers rejoignent leurs positions. | [3-Arrival](../3-Arrival/) |
+| Serpent avec `d` | Les bébés suivent le chef puis leur prédécesseur, avec une distance d’arrêt de 25 px. | [3-Arrival](../3-Arrival/) |
+| Formation V | Cinq bébés rejoignent des décalages tournés selon le cap du chef. Les étoiles du debug montrent les cibles. | [3-Arrival](../3-Arrival/) |
+| Wander | Patrouille des alliés et du fantôme, dérive des donuts ailés et des bonbons, vol rapide des papillons. | [4-Wander](../4-Wander/) |
 
-## Critères de l'étape 1
+Les comportements de steering sont calculés par `Vehicle`. Le clavier applique une force au chef. Les bébés ne subissent aucune contrainte de bord. Au-delà de 400 px du chef, ils sont replacés près de lui et reprennent le suivi.
 
-- **Seek** : 1 à 200 monstres suivent la souris. Vitesse maximale de 0 à 20 et force maximale de 0 à 10, par pas de 0,01.
-- **Flee** : les donuts fuient la souris dans un rayon de 0 à 500 px. Hors du rayon, ils freinent.
-- **Debug** : touche D et case synchronisées, vitesse actuelle rouge pleine, vitesse souhaitée verte en pointillés et cercle de fuite visible.
+## Rendu et limites
 
-## Critères de l'étape 2
+Les sprites sont pré-rendus, le terrain est mis en cache et le ciel est calculé à demi-résolution, avec un repli 2D. La grille spatiale sert à la vision, à l’évasion et aux captures. Les plafonds sont de 12 bébés par monstre, 40 au total et 300 particules réutilisables. Un bébé excédentaire rapporte 25 points. Le debug affiche les vecteurs, les repères de perception et de prédiction, le cercle de wander, les cibles du V et le compteur FPS.
 
-- **Pursue et Evade** : les deux comportements visent la position prédite à partir de la vitesse de la cible. La prédiction est réglable entre 2 et 30 frames, avec 10 par défaut. Le repère de poursuite est vert et celui d'évasion rouge. La méthode `pursuePerfect` calcule aussi un point d'interception quand il existe.
-- **Vision** : les monstres autonomes visent la cible visible la plus proche, ailée ou rebondissante. Le donut ailé fuit les menaces à portée, avec une option pour ne prendre en compte que le monstre le plus proche. Il freine hors de portée. Son halo passe du rouge au vert après le délai de délock, réglé à 5 secondes par défaut.
-- **Bords** : dans les modes de l'étape 2, les monstres butent, les donuts ailés réapparaissent de l'autre côté et les `BouncingDonut` rebondissent.
-- **Démos** : Pursue, Evade, Pursue vs Evade (chat et souris), BouncingDonut + plus proche et Champ de vision. Chaque entrée explique la scène et active le debug. Le chat et la souris relance la cible à distance après une capture.
-- **Jeu étape 2** : capture à +100 avec miettes, vermicelles, plumes, BOOM, flash rose et secousse. Le chrono se fige en pause et à la victoire. Clic et Maj+clic sélectionnent, A sélectionne tout, Tab passe au suivant, Espace lance le sprint, P suspend et R rejoue. Les monstres sélectionnés suivent la souris, ou les flèches avec l'option clavier.
-
-## Critères de l'étape 3
-
-- **Arrive** : vitesse souhaitée nulle à l’intérieur de la distance d’arrêt `d`, interpolation linéaire jusqu’au rayon de freinage, puis vitesse maximale. Le debug montre le rayon de freinage, la zone d’arrêt et les vecteurs.
-- **Ruban** : un bébé par chef au départ, longueur de 0 à 30 et espacement de 0 à 100 px. Chaque bébé suit le précédent. Le rayon décroît et les liens semi-transparents ont le diamètre du bébé. La démo `Paramètre d (0 vs 25)` compare les écarts.
-- **Escadrille** : F bascule la formation des chefs sélectionnés. Cinq bébés suivent les positions orientées d’après le cap du chef, visibles sous forme d’étoiles en debug. La longueur du serpent est conservée au retour.
-- **Jeu** : un donut rapporte 100 points au chef ou 50 à un bébé, et ajoute un bébé au ruban. Les bonbons fuient le monstre proche. Papillote, sucette, macaron et cœur rare rapportent respectivement 10, 20, 30 et 100 points et ajoutent 1, 2, 3 et 3 bébés. La collecte déclenche des étincelles, un score flottant et une onde dans le ciel, avec un anneau 2D si WebGL échoue.
-- **Rendu** : à partir de 200 bébés, le ciel est mis en cache et rafraîchi au plus dix fois par seconde. En cas de ralentissement durable, le dessin espace les sprites et les liens du ruban. Tous les bébés continuent de bouger et de pouvoir capturer les cibles.
+Les réglages graphiques bornent le nombre de pixels traités sur les grandes fenêtres. La qualité Légère utilise le ciel 2D en cache et les ondes 2D de capture.

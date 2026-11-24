@@ -1,25 +1,26 @@
 class Monster extends Vehicle {
   constructor(x, y) {
     super(x, y);
+    Monster.sprite ??= Monster.createSprite();
     this.baseRadius = 43;
     this.setSize(1);
     this.heading = 0;
     this.sprintStart = -Infinity;
   }
 
-  applyBehaviors(target) {
-    this.applyForce(this.seek(target));
-  }
-
   // Sélection, sprint et pilotage repris de Monstres vs Donuts.
   trySprint(now) {
-    if (now - this.sprintStart >= 4000) this.sprintStart = now;
+    if (now - this.sprintStart >= 2000) this.sprintStart = now;
+  }
+
+  isDashing(now) {
+    return now - this.sprintStart < 220;
   }
 
   pilot(pointer, direction, now) {
-    if (now - this.sprintStart < 1000) {
-      this.maxSpeed *= 1.6;
-      this.maxForce *= 1.6;
+    if (this.isDashing(now)) {
+      this.maxSpeed *= 2.15;
+      this.maxForce *= 3;
     }
     this.arrivalDebug = null;
     const force = direction
@@ -28,16 +29,19 @@ class Monster extends Vehicle {
     this.applyForce(force);
   }
 
-  pursueNearest(targets, frames, range, angle) {
+  pursueNearest(targets, frames, range, angle, jitter = 0.3) {
     this.arrivalDebug = null;
     this.vision = Number.isFinite(range) ? { range, angle } : null;
     let nearest = null;
     let best = range ** 2;
+    const forwardX = cos(this.heading);
+    const forwardY = sin(this.heading);
+    const threshold = cos(angle / 2) - 1e-9;
     for (const target of targets) {
-      const offset = p5.Vector.sub(target.pos, this.pos);
-      const distance = offset.magSq();
-      const angleToTarget = offset.heading() - this.heading;
-      if (distance < best && (distance === 0 || cos(angleToTarget) >= cos(angle / 2) - 1e-9)) {
+      const dx = target.pos.x - this.pos.x;
+      const dy = target.pos.y - this.pos.y;
+      const distance = dx * dx + dy * dy;
+      if (distance < best && dx * forwardX + dy * forwardY >= threshold * sqrt(distance)) {
         nearest = target;
         best = distance;
       }
@@ -45,10 +49,12 @@ class Monster extends Vehicle {
     if (nearest) {
       this.applyForce(this.pursue(nearest, frames));
     } else {
-      // Balayage sur place pendant que le monstre freine, en attendant l'étape Wander.
-      const force = this.steer(createVector());
+      const margin = this.r + 35;
+      const nextX = this.pos.x + 15 * this.vel.x;
+      const nextY = this.pos.y + 15 * this.vel.y;
+      const close = nextX < margin || nextX > width - margin || nextY < margin || nextY > height - margin;
+      const force = close ? this.seek(createVector(width / 2, height / 2)) : this.wander(jitter);
       this.applyForce(force);
-      if (this.vel.magSq() < 0.0001) this.heading += 0.025;
     }
     return nearest;
   }
@@ -76,62 +82,69 @@ class Monster extends Vehicle {
     this.r = this.baseRadius * scale;
   }
 
+  static sprite;
+
+  static createSprite() {
+    const pg = createGraphics(104, 120);
+    pg.pixelDensity(1);
+    pg.translate(52, 65);
+    const r = 43;
+    for (const side of [-1, 1]) {
+      pg.push();
+      pg.translate(side * r * 0.55, -r * 0.8);
+      pg.rotate(side * 0.35);
+      pg.stroke("#ffffff");
+      pg.strokeWeight(2);
+      pg.fill("#ffe3ee");
+      pg.rect(-6, -18, 12, 23, 6);
+      pg.noStroke();
+      pg.fill("#ffc2d9");
+      pg.rect(-5, -17, 10, 6, 4);
+      pg.pop();
+    }
+
+    pg.stroke("#fff7ff");
+    pg.strokeWeight(3);
+    pg.fill(168, 100, 255, 225);
+    pg.ellipse(0, 0, r * 2.1, r * 1.9);
+    pg.noStroke();
+    pg.fill(255, 255, 255, 120);
+    pg.ellipse(-21, -21, 20, 10);
+    pg.stroke("#754aa1");
+    pg.strokeWeight(2);
+    pg.fill("#ffffff");
+    pg.circle(0, -8, 36);
+    pg.noStroke();
+    pg.fill("#3b1d5a");
+    pg.circle(0, -8, 17);
+    pg.fill("#ffffff");
+    pg.circle(-3, -11, 5);
+    pg.fill("#6b1030");
+    pg.rect(-16, 15, 32, 14, 6);
+    pg.fill("#ffffff");
+    pg.triangle(-11, 15, -4, 15, -7, 21);
+    pg.triangle(4, 15, 11, 15, 7, 21);
+    return pg;
+  }
+
   show() {
-    // Le corps ondule autour de sa position physique.
     const squash = 1 + 0.045 * sin(millis() * 0.004);
-    push();
-    translate(this.pos.x, this.pos.y);
     if (this.selected) {
+      push();
       noFill();
       stroke("#ffffff");
       strokeWeight(4);
-      ellipse(0, 0, this.r * 2.3, this.r * 2.1);
-    }
-    scale(this.r / this.baseRadius);
-    const r = this.baseRadius;
-
-    for (const side of [-1, 1]) {
-      push();
-      translate(side * r * 0.55, -r * 0.8);
-      rotate(side * 0.35);
-      stroke("#ffffff");
-      strokeWeight(2);
-      fill("#ffe3ee");
-      rect(-6, -18, 12, 23, 6);
-      noStroke();
-      fill("#ffc2d9");
-      rect(-5, -17, 10, 6, 4);
+      ellipse(this.pos.x, this.pos.y, this.r * 2.3, this.r * 2.1);
       pop();
     }
-
-    scale(1 / squash, squash);
-    stroke("#fff7ff");
-    strokeWeight(3);
-    fill(168, 100, 255, 225);
-    ellipse(0, 0, r * 2.1, r * 1.9);
-    noStroke();
-    fill(255, 255, 255, 120);
-    ellipse(-21, -21, 20, 10);
-    stroke("#754aa1");
-    strokeWeight(2);
-    fill("#ffffff");
-    circle(0, -8, 36);
-    noStroke();
-    const look = this.vel.copy().normalize().mult(7);
-    fill("#3b1d5a");
-    circle(look.x, -8 + look.y, 17);
-    fill("#ffffff");
-    circle(look.x - 3, -11 + look.y, 5);
-    fill("#6b1030");
-    rect(-16, 15, 32, 14, 6);
-    fill("#ffffff");
-    triangle(-11, 15, -4, 15, -7, 21);
-    triangle(4, 15, 11, 15, 7, 21);
-    pop();
+    const sprite = Monster.sprite;
+    const scale = this.r / this.baseRadius;
+    image(sprite, this.pos.x - 52 * scale / squash, this.pos.y - 65 * scale * squash,
+      sprite.width * scale / squash, sprite.height * scale * squash);
     if (Vehicle.debug && this.vision) {
       const { range, angle } = this.vision;
       push();
-      fill(130, 71, 160, 26);
+      noFill();
       stroke("#8554a788");
       arc(this.pos.x, this.pos.y, range * 2, range * 2, this.heading - angle / 2, this.heading + angle / 2, PIE);
       pop();

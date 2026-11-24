@@ -10,7 +10,8 @@ class Explosion {
     const kinds = [["crumb", 12], ["sprinkle", 12], ["feather", 8], ["star", 8]];
     for (const [kind, count] of kinds) {
       for (let i = 0; i < Math.max(1, Math.round(count * scale)); i++) {
-        this.particles.push(new Particle(x, y, kind));
+        const particle = Particle.take(x, y, kind);
+        if (particle) this.particles.push(particle);
       }
     }
     this.boom = options.boom === false ? null : new BoomText(x, y - 20);
@@ -22,12 +23,21 @@ class Explosion {
       p.applyBehaviors();
       p.update();
     }
-    this.particles = this.particles.filter((p) => !p.isDead());
+    this.particles = this.particles.filter(particle => {
+      if (!particle.isDead()) return true;
+      Particle.release(particle);
+      return false;
+    });
     if (this.boom) {
       this.boom.applyBehaviors();
       this.boom.update();
     }
     this.flash *= 0.85;
+  }
+
+  release() {
+    for (const particle of this.particles) Particle.release(particle);
+    this.particles.length = 0;
   }
 
   show() {

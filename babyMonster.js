@@ -25,7 +25,7 @@ class BabyMonster extends Vehicle {
     pg.circle(23.5, 21.5, 3);
     pg.fill("#7b3f8e");
     pg.arc(24, 32, 10, 7, 0, PI);
-    return pg.canvas;
+    return pg;
   }
 
   follow(target, distance, showDebug) {
@@ -36,7 +36,7 @@ class BabyMonster extends Vehicle {
 
   show(debug) {
     const { x, y } = this.pos;
-    drawingContext.drawImage(BabyMonster.sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
+    image(BabyMonster.sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
     if (debug) {
       this.showArrivalDebug();
       this.showDebug();

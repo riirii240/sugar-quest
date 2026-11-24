@@ -1,17 +1,74 @@
 class Target extends Vehicle {
+  static sprites;
+
   constructor(x, y) {
     super(x, y);
+    Target.sprites ??= [Target.createSprite(false), Target.createSprite(true)];
     this.hasWings = true;
     this.baseRadius = 34;
     this.setSize(1);
+  }
+
+  static createSprite(wings) {
+    const pg = createGraphics(144, 82);
+    pg.pixelDensity(1);
+    pg.translate(72, 41);
+    const r = 34;
     const colors = ["#fff1af", "#e5dcff", "#a8efe4", "#fff9fd"];
     // Les vermicelles gardent les mêmes positions d'une image à l'autre.
-    this.sprinkles = Array.from({ length: 16 }, (_, i) => ({
+    const sprinkles = Array.from({ length: 16 }, (_, i) => ({
       angle: i * TWO_PI / 16 + random(-0.12, 0.12),
       distance: random(0.47, 0.78),
       rotation: random(TWO_PI),
       color: colors[i % colors.length]
     }));
+    if (wings) for (const side of [-1, 1]) {
+      pg.push();
+      pg.translate(side * r * 0.85, -r * 0.15);
+      pg.rotate(side * -0.5);
+      pg.stroke("#d2e1f5");
+      pg.strokeWeight(2);
+      pg.fill("#ffffff");
+      pg.ellipse(side * r * 0.45, -r * 0.15, r * 1.15, r * 0.55);
+      pg.pop();
+    }
+
+    pg.stroke("#c98a44");
+    pg.strokeWeight(2.5);
+    pg.fill("#e0a060");
+    pg.circle(0, 0, r * 2);
+    pg.noStroke();
+    pg.fill("#ff6fa5");
+    pg.beginShape();
+    for (let a = 0; a < TWO_PI; a += 0.12) {
+      const radius = r * (0.84 + 0.055 * sin(7 * a));
+      pg.vertex(cos(a) * radius, sin(a) * radius);
+    }
+    pg.endShape(CLOSE);
+
+    for (const sprinkle of sprinkles) {
+      pg.push();
+      pg.translate(cos(sprinkle.angle) * sprinkle.distance * r, sin(sprinkle.angle) * sprinkle.distance * r);
+      pg.rotate(sprinkle.rotation);
+      pg.fill(sprinkle.color);
+      pg.rect(-3.5, -1, 7, 2, 1);
+      pg.pop();
+    }
+
+    pg.stroke("#c98a44");
+    pg.strokeWeight(2);
+    pg.fill("#fff4d6");
+    pg.circle(0, 0, r * 0.62);
+    for (const side of [-1, 1]) {
+      pg.stroke("#87546c");
+      pg.strokeWeight(1);
+      pg.fill("#ffffff");
+      pg.circle(side * r * 0.36, -r * 0.55, 9);
+      pg.noStroke();
+      pg.fill("#3b2415");
+      pg.circle(side * r * 0.36, -r * 0.55, 4);
+    }
+    return pg;
   }
 
   setSize(scale) {
@@ -19,59 +76,10 @@ class Target extends Vehicle {
   }
 
   show() {
-    push();
-    translate(this.pos.x, this.pos.y);
-    scale(this.r / this.baseRadius);
-    const r = this.baseRadius;
-    const flap = sin(millis() * 0.012) * 0.45;
-
-    if (this.hasWings) for (const side of [-1, 1]) {
-      push();
-      translate(side * r * 0.85, -r * 0.15);
-      rotate(side * (-0.5 + flap));
-      stroke("#d2e1f5");
-      strokeWeight(2);
-      fill("#ffffff");
-      ellipse(side * r * 0.45, -r * 0.15, r * 1.15, r * 0.55);
-      pop();
-    }
-
-    stroke("#c98a44");
-    strokeWeight(2.5);
-    fill("#e0a060");
-    circle(0, 0, r * 2);
-    noStroke();
-    fill("#ff6fa5");
-    beginShape();
-    for (let a = 0; a < TWO_PI; a += 0.12) {
-      const radius = r * (0.84 + 0.055 * sin(7 * a));
-      vertex(cos(a) * radius, sin(a) * radius);
-    }
-    endShape(CLOSE);
-
-    for (const sprinkle of this.sprinkles) {
-      push();
-      translate(cos(sprinkle.angle) * sprinkle.distance * r, sin(sprinkle.angle) * sprinkle.distance * r);
-      rotate(sprinkle.rotation);
-      fill(sprinkle.color);
-      rect(-3.5, -1, 7, 2, 1);
-      pop();
-    }
-
-    stroke("#c98a44");
-    strokeWeight(2);
-    fill("#fff4d6");
-    circle(0, 0, r * 0.62);
-    for (const side of [-1, 1]) {
-      stroke("#87546c");
-      strokeWeight(1);
-      fill("#ffffff");
-      circle(side * r * 0.36, -r * 0.55, 9);
-      noStroke();
-      fill("#3b2415");
-      circle(side * r * 0.36, -r * 0.55, 4);
-    }
-    pop();
+    const sprite = Target.sprites[Number(this.hasWings)];
+    const scale = this.r / this.baseRadius;
+    image(sprite, this.pos.x - sprite.width * scale / 2, this.pos.y - sprite.height * scale / 2,
+      sprite.width * scale, sprite.height * scale);
     this.showDebug();
   }
 }

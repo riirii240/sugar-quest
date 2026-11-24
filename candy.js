@@ -1,4 +1,6 @@
 class Candy extends Vehicle {
+  static sprites = new Map();
+
   static recipes = {
     wrapped: { points: 10, growth: 1, tint: "#db3980", outline: "#74214d" },
     lollipop: { points: 20, growth: 2, tint: "#9160dc", outline: "#4b2581" },
@@ -9,11 +11,11 @@ class Candy extends Vehicle {
   constructor(x, y, kind = Candy.randomKind()) {
     super(x, y);
     this.kind = kind;
+    if (!Candy.sprites.has(kind)) Candy.sprites.set(kind, Candy.createSprite(kind));
     Object.assign(this, Candy.recipes[kind]);
     this.r = 12;
     this.maxSpeed = 0.65;
     this.maxForce = 0.12;
-    this.driftAngle = random(TWO_PI);
     this.phase = random(TWO_PI);
   }
 
@@ -25,10 +27,10 @@ class Candy extends Vehicle {
     return "wrapped";
   }
 
-  // Adapter la dérive de Food et l'évasion de Candy au monstre le plus proche.
-  applyBehaviors(monsters, detection) {
+  applyBehaviors(monsters, detection, magnet) {
     let closest = null;
     let distance = detection;
+    this.clearSteeringDebug();
     for (const monster of monsters) {
       const gap = this.pos.dist(monster.pos);
       if (gap < distance) {
@@ -36,11 +38,11 @@ class Candy extends Vehicle {
         distance = gap;
       }
     }
-    this.maxSpeed = closest ? 2.45 : 0.7;
-    this.debugPrediction = null;
-    this.driftAngle += random(-0.12, 0.12);
-    const desired = createVector(cos(this.driftAngle), sin(this.driftAngle)).setMag(this.maxSpeed);
-    this.applyForce(closest ? this.evade(closest, 8) : this.steer(desired));
+    this.maxSpeed = magnet ? 8.5 : closest ? 3.8 : 1.05;
+    this.maxForce = magnet ? 0.65 : 0.15;
+    if (magnet) this.applyForce(this.arrive(magnet.pos));
+    else if (closest) this.applyForce(this.flee(closest.pos));
+    else this.applyForce(this.wander(0.16, 30, 14));
   }
 
   // EXERCICE ARRIVE 4 — Dessiner le bonbon et son reflet.
@@ -56,58 +58,69 @@ class Candy extends Vehicle {
       circle(0, 0, 31 + 6 * pulse);
     }
     rotate(0.35 * sin(this.phase + time * 0.002));
-    stroke(this.outline);
-    strokeWeight(2);
-    fill(this.tint);
-    if (this.kind === "wrapped") this.showWrapped();
-    else if (this.kind === "lollipop") this.showLollipop();
-    else if (this.kind === "macaron") this.showMacaron();
-    else Candy.drawHeart(12);
-    noFill();
-    stroke(255, 252, 248, 205);
-    strokeWeight(1.8);
-    arc(-2, -1, 10, 9, PI + 0.4, PI + 1.65);
+    const sprite = Candy.sprites.get(this.kind);
+    image(sprite, -this.r * 2, -this.r * 2, this.r * 4, this.r * 4);
     pop();
+    this.showDebug();
   }
 
-  showWrapped() {
+  static createSprite(kind) {
+    const pg = createGraphics(48, 48);
+    pg.pixelDensity(1);
+    pg.translate(24, 24);
+    const recipe = Candy.recipes[kind];
+    pg.stroke(recipe.outline);
+    pg.strokeWeight(2);
+    pg.fill(recipe.tint);
+    if (kind === "wrapped") Candy.showWrapped(pg);
+    else if (kind === "lollipop") Candy.showLollipop(pg);
+    else if (kind === "macaron") Candy.showMacaron(pg);
+    else Candy.drawHeart(pg, 12);
+    pg.noFill();
+    pg.stroke(255, 252, 248, 205);
+    pg.strokeWeight(1.8);
+    pg.arc(-2, -1, 10, 9, PI + 0.4, PI + 1.65);
+    return pg;
+  }
+
+  static showWrapped(pg) {
     for (const side of [-1, 1]) {
-      fill("#f14893");
-      quad(side * 6, -2, side * 16, -6, side * 15, 3, side * 7, 2);
-      line(side * 8, 0, side * 14, -3);
+      pg.fill("#f14893");
+      pg.quad(side * 6, -2, side * 16, -6, side * 15, 3, side * 7, 2);
+      pg.line(side * 8, 0, side * 14, -3);
     }
-    fill(this.tint);
-    ellipse(0, 0, 20, 16);
+    pg.fill(Candy.recipes.wrapped.tint);
+    pg.ellipse(0, 0, 20, 16);
   }
 
-  showLollipop() {
-    strokeWeight(3);
-    line(0, 8, 0, 18);
-    strokeWeight(1.3);
-    circle(0, 0, 22);
-    noFill();
-    stroke("#fff6ee");
-    beginShape();
+  static showLollipop(pg) {
+    pg.strokeWeight(3);
+    pg.line(0, 8, 0, 18);
+    pg.strokeWeight(1.3);
+    pg.circle(0, 0, 22);
+    pg.noFill();
+    pg.stroke("#fff6ee");
+    pg.beginShape();
     for (let i = 0; i <= 34; i++) {
       const angle = i * 0.33;
       const radius = i * 0.28;
-      vertex(radius * cos(angle), radius * sin(angle));
+      pg.vertex(radius * cos(angle), radius * sin(angle));
     }
-    endShape();
+    pg.endShape();
   }
 
-  showMacaron() {
-    ellipse(0, -4, 25, 13);
-    ellipse(0, 4, 25, 13);
-    fill("#fff6ee");
-    rect(-11, -2, 22, 4, 2);
+  static showMacaron(pg) {
+    pg.ellipse(0, -4, 25, 13);
+    pg.ellipse(0, 4, 25, 13);
+    pg.fill("#fff6ee");
+    pg.rect(-11, -2, 22, 4, 2);
   }
 
-  static drawHeart(size) {
-    beginShape();
-    vertex(0, -size * 0.38);
-    bezierVertex(-size, -size * 1.35, -size * 1.33, 0, 0, size * 0.87);
-    bezierVertex(size * 1.33, 0, size, -size * 1.35, 0, -size * 0.38);
-    endShape(CLOSE);
+  static drawHeart(pg, size) {
+    pg.beginShape();
+    pg.vertex(0, -size * 0.38);
+    pg.bezierVertex(-size, -size * 1.35, -size * 1.33, 0, 0, size * 0.87);
+    pg.bezierVertex(size * 1.33, 0, size, -size * 1.35, 0, -size * 0.38);
+    pg.endShape(CLOSE);
   }
 }

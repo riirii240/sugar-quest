@@ -2,18 +2,43 @@
 // C'est un Vehicle (ARCHITECTURE R2) : lancée dans une direction aléatoire, puis soumise à des forces
 // (frottement + gravité) ; elle s'estompe en ~1 s.
 class Particle extends Vehicle {
-  // kind : "crumb" | "sprinkle" | "feather" | "star"
-  constructor(x, y, kind) {
+  static limit = 300;
+  static allocated = 0;
+  static free = [];
+
+  static take(x, y, kind, tint) {
+    const particle = this.free.pop();
+    if (particle) {
+      particle.reset(x, y, kind, tint);
+      return particle;
+    }
+    if (this.allocated >= this.limit) return null;
+    this.allocated++;
+    return new Particle(x, y, kind, tint);
+  }
+
+  static release(particle) {
+    this.free.push(particle);
+  }
+  constructor(x, y, kind, tint) {
     super(x, y);
+    this.reset(x, y, kind, tint);
+  }
+
+  reset(x, y, kind, tint) {
+    this.pos.set(x, y);
+    this.acc.set(0, 0);
     this.kind = kind;
     this.maxSpeed = 10;
-    this.vel = p5.Vector.random2D().mult(random(2, 8));
+    const angle = random(TWO_PI);
+    const speed = random(2, 8);
+    this.vel.set(cos(angle) * speed, sin(angle) * speed);
     this.size = random(5, 9);
     this.rot = random(TWO_PI);
     this.spin = random(-0.25, 0.25);
     this.life = 1;                       // 1 -> 0
     this.decay = 1 / random(45, 70);     // ~0,75 à 1,2 s à 60 images/s
-    this.color = this.pickColor();
+    this.color = tint ?? this.pickColor();
     this.phase = random(TWO_PI);
   }
 
@@ -47,32 +72,28 @@ class Particle extends Vehicle {
   }
 
   show() {
-    const alpha = constrain(this.life, 0, 1) * 255;
-    push();
-    translate(this.pos.x, this.pos.y);
-    rotate(this.rot);
-    noStroke();
-    const c = color(this.color);
-    c.setAlpha(alpha);
-    fill(c);
+    const ctx = drawingContext;
     const s = this.size;
-    if (this.kind === "crumb") {
-      rect(-s / 2, -s / 2, s, s, 2);
-    } else if (this.kind === "sprinkle") {
-      rect(-s, -1.5, s * 2, 3, 1.5);
-    } else if (this.kind === "feather") {
-      stroke(210, 225, 245, alpha);
-      strokeWeight(1);
-      ellipse(0, 0, s * 2.4, s * 0.9);
-    } else {
-      beginShape();
-      for (let i = 0; i < 10; i++) {
-        const a = (i * PI) / 5 - HALF_PI;
-        const rad = i % 2 === 0 ? s * 1.2 : s * 0.5;
-        vertex(rad * cos(a), rad * sin(a));
+    ctx.save();
+    ctx.globalAlpha *= constrain(this.life, 0, 1);
+    ctx.fillStyle = this.color;
+    ctx.translate(this.pos.x, this.pos.y);
+    ctx.rotate(this.rot);
+    if (this.kind === "crumb") ctx.fillRect(-s / 2, -s / 2, s, s);
+    else if (this.kind === "sprinkle") ctx.fillRect(-s, -1.5, s * 2, 3);
+    else {
+      ctx.beginPath();
+      if (this.kind === "feather") ctx.ellipse(0, 0, s * 1.2, s * 0.45, 0, 0, TWO_PI);
+      else {
+        ctx.moveTo(0, -s * 1.2);
+        for (let i = 1; i < 10; i++) {
+          const angle = i * PI / 5 - HALF_PI;
+          const radius = i % 2 === 0 ? s * 1.2 : s * 0.5;
+          ctx.lineTo(radius * cos(angle), radius * sin(angle));
+        }
       }
-      endShape(CLOSE);
+      ctx.fill();
     }
-    pop();
+    ctx.restore();
   }
 }

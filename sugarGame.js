@@ -1,0 +1,518 @@
+class SugarGame {
+  constructor(scenery) {
+    this.scenery = scenery;
+    this.state = "title";
+    this.settings = { quality: "standard", scale: 1, volume: 0.35 };
+    this.playerGrid = new SpatialHash();
+    this.preyGrid = new SpatialHash();
+    this.captureGrid = new SpatialHash();
+    this.dangerGrid = new SpatialHash();
+    this.bestScore = this.readBest();
+    this.pointer = createVector();
+    this.lastPointer = createVector(-1, -1);
+    this.direction = createVector();
+    this.input = new Set();
+    this.trail = [];
+    this.preview = [new Monster(width * 0.21, height * 0.57), new Donut(width * 0.80, height * 0.40)];
+    this.ui = new GameInterface(this);
+  }
+
+  readBest() {
+    try { return Math.max(0, Number(localStorage.getItem("sugar-quest-best")) || 0); }
+    catch { return 0; }
+  }
+
+  saveBest() {
+    if (this.score <= this.bestScore) return;
+    this.bestScore = this.score;
+    try { localStorage.setItem("sugar-quest-best", String(this.bestScore)); }
+    catch { /* Le record reste disponible pour cette session. */ }
+  }
+
+  start() {
+    this.level = 1;
+    this.lives = 3;
+    this.score = 0;
+    this.party = Array.from({ length: 3 }, (_, i) => {
+      const monster = new Monster(width * 0.48, height * (0.49 + (i - 1) * 0.16));
+      monster.ribbon = new Ribbon(monster, 1);
+      return monster;
+    });
+    this.takeControl(this.party[0]);
+    this.beginLevel();
+    try {
+      this.audio ??= new AudioContext();
+      if (this.audio.state === "suspended") this.audio.resume().catch(() => {});
+    } catch { /* Le jeu fonctionne en silence. */ }
+  }
+
+  beginLevel() {
+    for (const explosion of this.explosions ?? []) explosion.release();
+    this.explosions = [];
+    this.popups = [];
+    this.waves = [];
+    this.pending = [];
+    this.powers = {};
+    this.prey = [];
+    this.dangers = [];
+    this.pickups = [];
+    this.trail.length = 0;
+    this.elapsed = 0;
+    this.worldTime = 0;
+    this.eaten = 0;
+    this.combo = 1;
+    this.bestCombo = 1;
+    this.lastBite = -Infinity;
+    this.hitStopUntil = 0;
+    this.invulnerableUntil = 0;
+    this.shake = 0;
+    this.nextPickup = 5500;
+    this.pickupIndex = floor(random(3));
+    this.goal = 15 + (this.level - 1) * 3;
+    this.jitter = min(0.61, 0.30 + (this.level - 1) * 0.04);
+    this.state = "play";
+    this.keyboard = false;
+    this.hudAt = 0;
+    this.input.clear();
+    for (const monster of this.party) monster.sprintStart = -Infinity;
+    this.addBatch("wing", min(12, 5 + this.level));
+    this.addBatch("bounce", min(7, 2 + this.level));
+    this.addBatch("candy", min(9, 4 + this.level));
+    this.addBatch("butterfly", min(3, 1 + floor(this.level / 3)));
+    this.addBatch("acid", min(7, 1 + this.level));
+    if (this.level >= 3) this.addBatch("ghost", this.level >= 7 ? 2 : 1);
+    this.ui.playing();
+    this.ui.renderHud();
+  }
+
+  nextLevel() {
+    if (this.state !== "victory") return;
+    this.level++;
+    this.beginLevel();
+  }
+
+  addBatch(type, count) {
+    for (let i = 0; i < count; i++) this.spawn(type);
+  }
+
+  spawn(type) {
+    const x = constrain(this.player.pos.x + (random() < 0.5 ? -1 : 1) * random(width * 0.27, width * 0.72), width * 0.08, width * 0.92);
+    const y = random(height * 0.18, height * 0.86);
+    let agent;
+    if (type === "wing") agent = new Donut(x, y);
+    else if (type === "bounce") agent = new BouncingDonut(x, y);
+    else if (type === "candy") agent = new Candy(x, y);
+    else if (SugarActor.pickupKinds.includes(type)) {
+      agent = new SugarActor(random(width * 0.17, width * 0.83), -20, type);
+      this.pickups.push(agent);
+    } else {
+      agent = new SugarActor(x, y, type);
+    }
+    agent.spawnType = type;
+    if (type === "acid" || type === "ghost") this.dangers.push(agent);
+    else if (!SugarActor.pickupKinds.includes(type)) this.prey.push(agent);
+    return agent;
+  }
+
+  active(power) {
+    return (this.powers[power] ?? -Infinity) > this.elapsed;
+  }
+
+  takeControl(monster) {
+    for (const ally of this.party) ally.selected = ally === monster;
+    this.player = monster;
+    this.trail.length = 0;
+  }
+
+  click(x, y) {
+    if (this.state !== "play") return;
+    const ally = this.party.find(monster => monster !== this.player && monster.contains(x, y));
+    if (ally) this.takeControl(ally);
+  }
+
+  keyName(event) {
+    return /^[a-z]$/i.test(event.key) ? "Key" + event.key.toUpperCase() : event.code;
+  }
+
+  keyDown(event) {
+    const code = this.keyName(event);
+    const direction = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyQ", "KeyD", "KeyZ", "KeyS"];
+    if (direction.includes(code) && this.state === "play") {
+      if (code === "KeyD" && !event.repeat) {
+        if (event.shiftKey) { Vehicle.debug = !Vehicle.debug; return false; }
+        this.dPressedAt = millis();
+        if (this.input.size) {
+          this.input.add(code);
+          this.keyboard = true;
+        }
+        return false;
+      }
+      if (code !== "KeyD" || this.dPressedAt !== undefined && millis() - this.dPressedAt > 160) {
+        this.input.add(code);
+        this.keyboard = true;
+      }
+      return false;
+    }
+    if (event.repeat) return true;
+    if (code === "Escape" || code === "KeyP") {
+      if (this.state === "pause") this.resume();
+      else if (this.state === "play") this.pause();
+      return false;
+    }
+    if (this.state !== "play") return true;
+    if (code === "KeyF") {
+      const ribbon = this.player.ribbon;
+      if (ribbon.formation || this.babyCount() + max(0, 5 - ribbon.babies.length) <= Ribbon.totalLimit) {
+        ribbon.toggleFormation();
+      }
+      return false;
+    }
+    if (code === "Space" && !event.target.closest?.("button")) {
+      this.player.trySprint(this.elapsed);
+      return false;
+    }
+    return true;
+  }
+
+  keyUp(event) {
+    const code = this.keyName(event);
+    if (code === "KeyD" && this.dPressedAt !== undefined) {
+      if (this.state === "play" && millis() - this.dPressedAt < 160 && !this.input.has("KeyD")) {
+        Vehicle.debug = !Vehicle.debug;
+      }
+      this.dPressedAt = undefined;
+    }
+    this.input.delete(code);
+  }
+
+  clearInput() {
+    this.input.clear();
+    this.dPressedAt = undefined;
+  }
+
+  pause() {
+    this.state = "pause";
+    this.clearInput();
+    this.ui.pause();
+  }
+
+  resume() {
+    if (this.state !== "pause") return;
+    this.state = "play";
+    this.ui.playing();
+  }
+
+  update(x, y, dt, now) {
+    if (this.state !== "play") return;
+    this.elapsed += min(dt, 100);
+    if (this.elapsed - this.lastBite > 1350) this.combo = 1;
+    if (this.elapsed >= 60000) {
+      this.elapsed = 60000;
+      this.finish(this.eaten >= this.goal);
+      return;
+    }
+    if (now >= this.hitStopUntil) {
+      const frozen = this.active("freeze");
+      if (!frozen) this.worldTime += min(dt, 100);
+      this.updateInput(x, y, now);
+      this.moveParty();
+      if (!frozen) this.moveWorld();
+      this.capture(now);
+      if (!frozen && this.state === "play") this.handleDangers();
+      this.handlePickups();
+      this.restock();
+      this.updateEffects(dt);
+    }
+    this.shake *= 0.79;
+    if (this.elapsed >= this.hudAt && this.state === "play") {
+      this.hudAt = this.elapsed + 70;
+      this.ui.renderHud();
+    }
+  }
+
+  updateInput(x, y, now) {
+    const movement = this.input;
+    const rightHeld = this.dPressedAt !== undefined && now - this.dPressedAt >= 160;
+    if (rightHeld) {
+      movement.add("KeyD");
+      this.keyboard = true;
+    }
+    if ((x !== this.lastPointer.x || y !== this.lastPointer.y) && !movement.size) this.keyboard = false;
+    this.lastPointer.set(x, y);
+    this.pointer.set(x, y);
+    const axis = (one, two) => Number(movement.has(one) || movement.has(two));
+    this.direction.set(axis("ArrowRight", "KeyD") - axis("ArrowLeft", "KeyQ"),
+      axis("ArrowDown", "KeyS") - axis("ArrowUp", "KeyZ"));
+  }
+
+  moveParty() {
+    const { scale } = this.settings;
+    const donuts = this.prey.filter(agent => agent instanceof Target);
+    this.preyGrid.rebuild(donuts);
+    this.dangerGrid.rebuild(this.dangers);
+    for (const monster of this.party) {
+      monster.clearSteeringDebug();
+      monster.setSize(scale * 0.78);
+      monster.maxSpeed = monster === this.player ? 9 : 6.3;
+      monster.maxForce = monster === this.player ? 0.83 : 0.48;
+      if (monster === this.player) {
+        monster.vision = null;
+        if (this.active("speed")) monster.maxSpeed *= 1.45;
+        monster.slowRadius = 78;
+        monster.pilot(this.pointer, this.keyboard ? this.direction : null, this.elapsed);
+        this.avoidDanger(monster);
+      } else {
+        const range = 350;
+        monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, PI * 1.15, this.jitter);
+      }
+      monster.update();
+      monster.constrainEdges();
+      monster.ribbon.update({ babySpeed: max(10, monster.maxSpeed + 1.5), babyForce: 1,
+        slowRadius: 70, tailSpacing: 25 }, 25, Vehicle.debug && monster.selected);
+    }
+    if (this.player.isDashing(this.elapsed)) {
+      this.trail.push({ x: this.player.pos.x, y: this.player.pos.y, at: this.elapsed });
+    }
+    while (this.trail.length && this.elapsed - this.trail[0].at > 205) this.trail.shift();
+  }
+
+  avoidDanger(monster) {
+    if (this.active("freeze")) return;
+    for (const danger of this.dangerGrid.near(monster.pos, 76)) {
+      if (monster.pos.dist(danger.pos) >= 76) continue;
+      monster.applyForce(monster.flee(danger.pos).mult(0.12));
+      break;
+    }
+  }
+
+  moveWorld() {
+    this.playerGrid.rebuild(this.party);
+    const scale = this.settings.scale;
+    for (const agent of this.prey) {
+      if (agent instanceof Target) {
+        agent.setSize(scale * 0.7);
+        agent.maxSpeed = min(7.2, 3.3 + this.level * 0.32);
+        agent.maxForce = min(0.62, 0.22 + this.level * 0.027);
+        if (agent instanceof Donut) {
+          const detectionRadius = 126;
+          agent.evadeMonsters(this.playerGrid.near(agent.pos, detectionRadius),
+            { detectionRadius, jitter: this.jitter }, this.worldTime);
+        } else agent.applyBehaviors();
+      } else if (agent instanceof Candy) {
+        agent.r = 12 * scale;
+        const magnet = this.active("magnet") && agent.pos.dist(this.player.pos) < 240 ? this.player : null;
+        agent.applyBehaviors(this.playerGrid.near(agent.pos, 100), 100, magnet);
+      } else {
+        agent.r = agent.baseRadius * scale;
+        agent.move(this);
+        continue;
+      }
+      agent.update();
+      agent.edges();
+    }
+    for (const agent of [...this.dangers, ...this.pickups]) {
+      agent.r = agent.baseRadius * scale;
+      agent.move(this);
+    }
+  }
+
+  indexCaptures() {
+    const agents = [...this.party];
+    for (const monster of this.party) {
+      const ribbon = monster.ribbon;
+      for (let i = 0; i < ribbon.activeCount; i++) agents.push(ribbon.babies[i]);
+    }
+    this.captureGrid.rebuild(agents);
+  }
+
+  touches(a, b) {
+    const dx = a.pos.x - b.pos.x;
+    const dy = a.pos.y - b.pos.y;
+    return dx * dx + dy * dy < (a.r + b.r) ** 2;
+  }
+
+  findBiter(agent) {
+    let baby = null;
+    for (const candidate of this.captureGrid.near(agent.pos, agent.r + 60)) {
+      if (!this.touches(candidate, agent)) continue;
+      if (!candidate.owner) return candidate;
+      baby ??= candidate;
+    }
+    return baby;
+  }
+
+  babyCount() {
+    return this.party.reduce((count, monster) => count + monster.ribbon.babies.length, 0);
+  }
+
+  grow(ribbon, amount) {
+    const before = ribbon.length;
+    ribbon.setLength(min(before + amount, ribbon.babies.length + Ribbon.totalLimit - this.babyCount()));
+    return (amount - (ribbon.length - before)) * 25;
+  }
+
+  capture(now) {
+    this.indexCaptures();
+    for (let i = this.prey.length - 1; i >= 0; i--) {
+      const prey = this.prey[i];
+      const biter = this.findBiter(prey);
+      if (!biter) continue;
+      const owner = biter.owner ?? biter;
+      const donut = prey instanceof Target;
+      if (donut) this.eaten++;
+      this.combo = this.elapsed - this.lastBite <= 1350 ? min(4, this.combo + 1) : 1;
+      this.lastBite = this.elapsed;
+      this.bestCombo = max(this.bestCombo, this.combo);
+      const points = (donut ? (biter.owner ? 50 : 100) : prey.points) * this.combo
+        + this.grow(owner.ribbon, donut ? 1 : prey.growth ?? 0);
+      this.score += points;
+      this.prey.splice(i, 1);
+      this.pending.push({ type: prey.spawnType, at: this.elapsed + 680 });
+      this.hitStopUntil = max(this.hitStopUntil, now + 80);
+      this.shake = max(this.shake, 3.5);
+      this.biteEffects(prey, points);
+    }
+  }
+
+  biteEffects(prey, points) {
+    const low = this.settings.quality === "low";
+    if (this.explosions.length < 12) {
+      this.explosions.push(new Explosion(prey.pos.x, prey.pos.y,
+        { particles: low ? 6 : 13, boom: false, flash: 0 }));
+    }
+    this.popups.push(new FloatingPoints({ pos: prey.pos, points }));
+    if (prey instanceof Candy && this.waves.length < 4) this.waves.push(new LightWave(prey));
+    this.playSound(430 + this.combo * 100);
+  }
+
+  handleDangers() {
+    if (this.elapsed < this.invulnerableUntil) return;
+    for (let i = this.dangers.length - 1; i >= 0; i--) {
+      const hazard = this.dangers[i];
+      if (!this.touches(this.player, hazard)) continue;
+      const ribbon = this.player.ribbon;
+      if (hazard.kind === "ghost") {
+        if (hazard.phase !== "charge") continue;
+        ribbon.setLength(max(0, ribbon.length - 3));
+        hazard.cooldown(this.worldTime);
+      } else {
+        this.lives--;
+        ribbon.setLength(floor(ribbon.length / 2));
+        this.dangers.splice(i, 1);
+        this.pending.push({ type: "acid", at: this.elapsed + 2100 });
+      }
+      this.invulnerableUntil = this.elapsed + 1150;
+      this.shake = 7;
+      this.playSound(170);
+      if (!this.lives) this.finish(false);
+      break;
+    }
+  }
+
+  handlePickups() {
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const pickup = this.pickups[i];
+      if (this.touches(this.player, pickup)) {
+        this.powers[pickup.kind] = this.elapsed + (pickup.kind === "freeze" ? 3000 : 5500);
+        this.playSound(980);
+        this.pickups.splice(i, 1);
+      } else if (pickup.pos.y > height + pickup.r) this.pickups.splice(i, 1);
+    }
+  }
+
+  restock() {
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      if (this.pending[i].at > this.elapsed) continue;
+      this.spawn(this.pending[i].type);
+      this.pending.splice(i, 1);
+    }
+    if (this.elapsed >= this.nextPickup) {
+      const types = SugarActor.pickupKinds;
+      this.spawn(types[this.pickupIndex++ % types.length]);
+      this.nextPickup = this.elapsed + 6800;
+    }
+  }
+
+  updateEffects(dt) {
+    for (const explosion of this.explosions) explosion.update();
+    this.explosions = this.explosions.filter(explosion => !explosion.isDone());
+    for (const popup of this.popups) {
+      popup.applyBehaviors();
+      popup.update(dt);
+    }
+    this.popups = this.popups.filter(popup => popup.age < popup.duration);
+    for (const wave of this.waves) wave.update(dt);
+    this.waves = this.waves.filter(wave => wave.age < wave.duration);
+  }
+
+  playSound(frequency) {
+    if (!this.settings.volume || this.audio?.state !== "running") return;
+    if (this.audio.currentTime - (this.lastSound ?? -Infinity) < 0.03) return;
+    const at = this.audio.currentTime;
+    this.lastSound = at;
+    const osc = this.audio.createOscillator();
+    const gain = this.audio.createGain();
+    osc.frequency.setValueAtTime(frequency, at);
+    osc.frequency.exponentialRampToValueAtTime(frequency * 0.72, at + 0.11);
+    gain.gain.setValueAtTime(this.settings.volume * 0.07, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.11);
+    osc.connect(gain).connect(this.audio.destination);
+    osc.start(at);
+    osc.stop(at + 0.12);
+  }
+
+  finish(passed) {
+    this.state = passed ? "victory" : "over";
+    this.clearInput();
+    this.saveBest();
+    const stars = passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
+      : Number(this.eaten >= this.goal * 0.5);
+    this.ui.renderHud();
+    this.ui.result(passed, stars);
+  }
+
+  show() {
+    const quality = this.settings.quality;
+    this.scenery.show(this.waves, quality === "high" ? 50 : 100, quality !== "low");
+    if (this.state === "title") {
+      for (const actor of this.preview) actor.show();
+      return;
+    }
+    push();
+    const zoom = quality === "low" ? 1 : 1 + (this.combo - 1) * 0.006;
+    translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));
+    scale(zoom);
+    translate(-width / 2, -height / 2);
+    noStroke();
+    for (const point of this.trail) {
+      fill(165, 91, 255, 105 * (1 - (this.elapsed - point.at) / 205));
+      circle(point.x, point.y, this.player.r * 1.75);
+    }
+    for (const actor of [...this.prey, ...this.dangers, ...this.pickups]) actor.show(this.elapsed);
+    for (const monster of this.party) monster.ribbon.show(Vehicle.debug && monster === this.player);
+    for (const monster of this.party) monster.show();
+    for (const effect of this.explosions) effect.show();
+    for (const popup of this.popups) popup.show();
+    if (!this.scenery.sky || quality === "low") for (const wave of this.waves) wave.show();
+    pop();
+    if (this.shake > 0.7 && quality !== "low") {
+      push();
+      noStroke();
+      fill(255, 111, 177, this.shake * 3);
+      rect(0, 0, width, height);
+      pop();
+    }
+  }
+
+  resize(scaleX, scaleY) {
+    if (this.state === "title") {
+      for (const actor of this.preview) actor.pos.set(actor.pos.x * scaleX, actor.pos.y * scaleY);
+      return;
+    }
+    for (const actor of [...this.party, ...this.prey, ...this.dangers, ...this.pickups, ...this.waves, ...this.popups]) {
+      actor.pos.set(actor.pos.x * scaleX, actor.pos.y * scaleY);
+    }
+    this.party.forEach(monster => monster.ribbon.resize(scaleX, scaleY));
+    this.trail.length = 0;
+  }
+}

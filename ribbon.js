@@ -1,7 +1,8 @@
 class Ribbon {
   // Les cinq positions locales de Sugar Ribbon.
   static offsets = [[-42, -36], [-42, 36], [-88, -72], [-88, 72], [-42, 0]];
-  static maxLength = 30;
+  static maxLength = 12;
+  static totalLimit = 40;
 
   constructor(leader, length, formation = false) {
     this.leader = leader;
@@ -31,10 +32,10 @@ class Ribbon {
     while (this.babies.length < count) {
       const anchor = this.babies.at(-1)?.pos ?? this.leader.pos;
       const separation = 18;
-      this.babies.push(new BabyMonster(
-        anchor.x - separation * cos(this.leader.heading),
-        anchor.y - separation * sin(this.leader.heading)
-      ));
+      const baby = new BabyMonster(anchor.x - separation * cos(this.leader.heading),
+        anchor.y - separation * sin(this.leader.heading));
+      baby.owner = this.leader;
+      this.babies.push(baby);
     }
     this.babies.length = count;
   }
@@ -43,6 +44,14 @@ class Ribbon {
     let previous = this.leader;
     for (let i = 0; i < this.activeCount; i++) {
       const baby = this.babies[i];
+      if ((baby.pos.x - this.leader.pos.x) ** 2 + (baby.pos.y - this.leader.pos.y) ** 2 > 400 ** 2) {
+        // Téléportation explicite près du chef quand le ruban décroche.
+        const distance = 12 + i * 4;
+        baby.pos.set(this.leader.pos.x - distance * cos(this.leader.heading),
+          this.leader.pos.y - distance * sin(this.leader.heading));
+        baby.vel.set(this.leader.vel);
+        baby.acc.set(0, 0);
+      }
       baby.r = this.formation ? 12 : lerp(15, 5, i / max(1, this.length - 1));
       baby.maxSpeed = this.formation ? max(settings.babySpeed, this.leader.maxSpeed + 3) : settings.babySpeed;
       baby.maxForce = settings.babyForce;
@@ -58,26 +67,24 @@ class Ribbon {
     }
   }
 
-  show(debug = false, stride = 1) {
+  show(debug = false) {
     if (this.formation) {
       for (let i = 0; i < this.activeCount; i++) this.babies[i].show(false);
       if (Vehicle.debug) this.showTargets();
       return;
     }
-    this.showLinks(stride);
-    const last = this.length - 1;
-    if (last > 0 && last % stride !== 0) this.babies[last].show(false);
-    for (let i = floor(last / stride) * stride; i >= 0; i -= stride) this.babies[i].show(debug && i === 0);
+    this.showLinks();
+    for (let i = this.length - 1; i >= 0; i--) this.babies[i].show(debug && i === 0);
   }
 
-  showLinks(stride) {
+  showLinks() {
     const ctx = drawingContext;
     ctx.save();
     strokeCap(ROUND);
     strokeJoin(ROUND);
     ctx.strokeStyle = "rgba(157, 93, 219, 0.52)";
     let previous = this.leader.pos;
-    for (let i = 0; i < this.length; i = min(i + stride, this.length - 1)) {
+    for (let i = 0; i < this.length; i++) {
       const baby = this.babies[i];
       ctx.lineWidth = baby.r * 2;
       ctx.beginPath();
@@ -85,7 +92,6 @@ class Ribbon {
       ctx.lineTo(baby.pos.x, baby.pos.y);
       ctx.stroke();
       previous = baby.pos;
-      if (i === this.length - 1) break;
     }
     ctx.restore();
   }
@@ -105,15 +111,6 @@ class Ribbon {
       endShape(CLOSE);
     }
     pop();
-  }
-
-  touches(target) {
-    for (let i = 0; i < this.activeCount; i++) {
-      const baby = this.babies[i];
-      const radius = baby.r + target.r;
-      if ((baby.pos.x - target.pos.x) ** 2 + (baby.pos.y - target.pos.y) ** 2 < radius ** 2) return true;
-    }
-    return false;
   }
 
   resize(scaleX, scaleY) {

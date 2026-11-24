@@ -5,103 +5,101 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
-body {
-  margin: 0;
-  overflow: hidden;
+:root {
   color: #542b62;
-  background: #f9d8eb;
   font: 16px Fredoka, "Trebuchet MS", sans-serif;
+  background: #f9d8eb;
 }
 
-canvas { display: block; }
+body { margin: 0; overflow: hidden; }
+canvas { display: block; touch-action: none; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #8b62dc; outline-offset: 3px; }
 
-.panel {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  width: min(275px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
-  padding: 13px 17px;
-  border: 1px solid #ffffffdd;
-  border-radius: 21px;
-  background: #fff8fbbb;
-  box-shadow: 0 9px 30px #80568a29;
-  backdrop-filter: blur(12px);
-}
-
-summary {
-  cursor: pointer;
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
-.panel[open] summary { margin-bottom: 12px; }
-
-.panel select {
-  display: block;
-  width: 100%;
-  min-height: 30px;
-  margin: 5px 0 12px;
-  border: 1px solid #c7a8cc;
-  border-radius: 9px;
-  background: #fffafd;
-}
-
-.size {
-  display: grid;
-  grid-template-columns: 1fr auto;
+.game-ui { position: fixed; inset: 0; pointer-events: none; }
+.game-hud { position: absolute; inset: 0; }
+.status-bar, .vital-bar {
+  position: absolute;
+  display: flex;
   align-items: center;
-  gap: 4px 10px;
-  margin: 12px 0;
-}
-
-.size label { grid-column: 1 / -1; }
-.size input { width: 100%; margin: 0; }
-.size output { min-width: 3.2em; text-align: right; }
-.panel input { accent-color: #a7428f; }
-
-.debug-legend { margin-top: 8px; font-size: 0.85rem; }
-.debug-legend span { display: block; }
-.velocity-current { color: #c52142; }
-.velocity-desired { color: #08734a; }
-.chase-banner, .chase-hud, .chase-message {
-  position: fixed;
-  z-index: 1;
-  border: 1px solid #ffffffdd;
+  gap: 12px;
+  padding: 6px 11px;
+  border: 1px solid #ffffff;
   border-radius: 16px;
   background: #fff8fbe6;
-  box-shadow: 0 4px 16px #80568a24;
-  padding: 8px 14px;
-  pointer-events: none;
+  box-shadow: 0 4px 14px #80568a24;
+}
+.status-bar { top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.level-tag, .score-tag { font-weight: 600; }
+.level-tag { color: #8e42a8; }
+.score-tag { color: #a13e78; }
+.vital-bar { top: 60px; left: 50%; transform: translateX(-50%); }
+.hearts { color: #b73473; letter-spacing: 2px; font-size: 1.17rem; white-space: nowrap; }
+.clock {
+  --time: 100%;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(#ad5dcc var(--time), #e9d7eb 0%);
+}
+.clock span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: white; }
+.vital-bar progress { width: 4.7rem; height: 0.7rem; accent-color: #a05cce; }
+.combo, .power-status { position: absolute; right: 12px; top: 18px; }
+.combo { color: #a13e78; font-size: clamp(2.5rem, 7vw, 5.5rem); font-weight: 700; text-shadow: 0 2px #fff6ef; }
+.power-status { top: clamp(76px, 13vw, 122px); padding: 4px 10px; border-radius: 11px; background: #fff8fbef; }
+.fps-badge { position: absolute; left: 12px; bottom: 12px; background: #fff8fbef; padding: 4px 8px; border-radius: 8px; font-size: 0.82rem; }
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: auto;
+  background: #5e326135;
+  backdrop-filter: blur(5px);
+}
+.game-overlay[data-kind="title"] { background: transparent; backdrop-filter: none; }
+.game-card {
+  width: min(420px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
   text-align: center;
+  border: 1px solid #fff;
+  border-radius: 26px;
+  padding: clamp(17px, 5vw, 36px);
+  background: #fff7fbf7;
+  box-shadow: 0 16px 40px #58286036;
 }
-
-.panel { z-index: 2; }
-
-.chase-banner {
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, max(180px, calc(100vw - 590px)));
-  font-size: 0.93rem;
+[data-kind="title"] .game-card { background: #fff7fbde; }
+[data-kind="title"] h1 { font-size: clamp(2.55rem, 8vw, 4rem); color: #9e3f9d; animation: titleFloat 2.6s ease-in-out infinite; }
+@keyframes titleFloat { 50% { transform: translateY(-5px); } }
+h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
+.game-card p { margin: 0 0 12px; }
+.game-actions { display: grid; gap: 8px; }
+.game-actions button {
+  border: 1px solid #e3c5e5;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #f4e4fa;
+  color: #542b62;
+  font-weight: 600;
 }
-
-.chase-hud { left: 16px; top: 16px; font-weight: 600; }
-
-.chase-message {
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 18px 28px;
-  font-size: 1.15rem;
+.game-actions button:first-child { color: white; background: #9342a4; border-color: #9342a4; }
+.game-actions button:hover { filter: brightness(0.96); }
+.rating { color: #ac6211; font-size: 2rem; letter-spacing: 3px; margin-bottom: 10px; }
+.game-setting { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; text-align: left; }
+.game-setting input, .game-setting select { width: 100%; min-width: 0; accent-color: #9342a4; }
+@media (max-width: 540px) {
+  .combo { top: 102px; right: 10px; }
+  .power-status { top: 158px; right: 10px; }
 }
-
-.chase-message strong { font-size: 2rem; color: #9c3b83; }
-
-@media (max-width: 790px) {
-  .chase-banner { top: 58px; width: min(340px, calc(100vw - 32px)); }
-  .panel { width: min(250px, calc(100vw - 32px)); }
-  .panel[open] { max-height: min(72dvh, calc(100dvh - 32px)); }
+@media (prefers-reduced-motion: reduce) {
+  [data-kind="title"] h1 { animation: none; }
 }

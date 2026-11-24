@@ -1,6 +1,8 @@
 class Scenery {
   constructor(vertexSource, fragmentSource) {
     this.rippleUniform = new Float32Array(12);
+    this.backdrop = document.createElement("canvas");
+    this.backdropContext = this.backdrop.getContext("2d", { alpha: false });
     this.resize();
     if (!vertexSource.length || !fragmentSource.length) return;
     try {
@@ -8,8 +10,6 @@ class Scenery {
       this.sky = createGraphics(w, h, WEBGL);
       this.sky.pixelDensity(1);
       this.sky.noStroke();
-      this.skyFrame = document.createElement("canvas");
-      this.resizeSkyFrame(w, h);
       this.cloud = this.sky.createShader(vertexSource.join("\n"), fragmentSource.join("\n"));
       this.sky.shader(this.cloud);
       const gl = this.sky.drawingContext;
@@ -23,40 +23,51 @@ class Scenery {
   }
 
   skySize() {
-    return [Math.max(1, Math.round(width * 0.5)), Math.max(1, Math.round(height * 0.5))];
+    const density = pixelDensity() * 0.5;
+    return [Math.max(1, Math.round(width * density)), Math.max(1, Math.round(height * density))];
   }
 
   useFallback(error) {
     console.warn("Sugar Quest · ciel 2D", error);
     if (this.sky) this.sky.remove();
     this.sky = null;
+    this.lastSkyFrame = -Infinity;
   }
 
   resize() {
-    const gradient = drawingContext.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, "#ded0fa");
-    gradient.addColorStop(0.52, "#fad0e7");
-    gradient.addColorStop(1, "#ffe0c8");
-    this.gradient = gradient;
+    const density = pixelDensity();
+    this.backdrop.width = Math.max(1, Math.round(width * density));
+    this.backdrop.height = Math.max(1, Math.round(height * density));
+    this.lastSkyFrame = -Infinity;
+    this.staticBackdrop = false;
     if (this.sky) {
       try {
         const [w, h] = this.skySize();
         this.sky.resizeCanvas(w, h);
-        this.resizeSkyFrame(w, h);
       } catch (error) {
         this.useFallback(error);
       }
     }
     if (this.land) this.land.remove();
     this.land = createGraphics(width, height);
-    this.land.pixelDensity(1);
+    this.land.pixelDensity(density);
     this.drawTerrain(this.land);
   }
 
-  resizeSkyFrame(w, h) {
-    this.skyFrame.width = w;
-    this.skyFrame.height = h;
-    this.lastSkyFrame = -Infinity;
+  cacheBackdrop(withShader = Boolean(this.sky)) {
+    const ctx = this.backdropContext;
+    const { width: w, height: h } = this.backdrop;
+    if (withShader) {
+      ctx.drawImage(this.sky.canvas, 0, 0, w, h);
+    } else {
+      const gradient = ctx.createLinearGradient(0, 0, w, h);
+      gradient.addColorStop(0, "#ded0fa");
+      gradient.addColorStop(0.52, "#fad0e7");
+      gradient.addColorStop(1, "#ffe0c8");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(this.land.canvas, 0, 0, w, h);
   }
 
   renderSky(waves, now) {
@@ -82,29 +93,37 @@ class Scenery {
     this.sky.vertex(1, 1);
     this.sky.vertex(1, -1);
     this.sky.endShape();
-    const ctx = this.skyFrame.getContext("2d");
-    ctx.drawImage(this.sky.canvas, 0, 0);
+    this.cacheBackdrop();
     this.lastSkyFrame = now;
   }
 
-  show(waves, interval = 0) {
+  show(waves, interval = waves?.length ? 65 : 100, animate = true) {
+    if (!animate) {
+      if (!this.staticBackdrop) this.cacheBackdrop(false);
+      this.staticBackdrop = true;
+      drawingContext.drawImage(this.backdrop, 0, 0, width, height);
+      return;
+    }
+    if (this.staticBackdrop) {
+      this.staticBackdrop = false;
+      this.lastSkyFrame = -Infinity;
+    }
     if (this.sky) {
       try {
         if (this.sky.drawingContext.isContextLost()) throw new Error("Contexte WebGL perdu.");
         const now = millis();
-        if (now - this.lastSkyFrame >= interval) this.renderSky(waves, now);
-        drawingContext.drawImage(this.skyFrame, 0, 0, width, height);
+        const latestWave = waves?.at(-1);
+        if (latestWave !== this.lastWave || now - this.lastSkyFrame >= interval) this.renderSky(waves, now);
+        this.lastWave = latestWave;
       } catch (error) {
         this.useFallback(error);
       }
     }
-    if (!this.sky) {
-      push();
-      drawingContext.fillStyle = this.gradient;
-      drawingContext.fillRect(0, 0, width, height);
-      pop();
+    if (!this.sky && this.lastSkyFrame === -Infinity) {
+      this.cacheBackdrop();
+      this.lastSkyFrame = 0;
     }
-    image(this.land, 0, 0);
+    drawingContext.drawImage(this.backdrop, 0, 0, width, height);
   }
 
   drawTerrain(pg) {

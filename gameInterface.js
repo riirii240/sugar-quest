@@ -1,0 +1,125 @@
+class GameInterface {
+  constructor(game) {
+    this.game = game;
+    this.root = createDiv().addClass("game-ui");
+    this.hud = createDiv().addClass("game-hud").parent(this.root);
+    const status = createDiv().addClass("status-bar").parent(this.hud);
+    this.level = createSpan().addClass("level-tag").parent(status);
+    this.objective = createSpan().parent(status);
+    this.score = createSpan().addClass("score-tag").parent(status);
+    const vital = createDiv().addClass("vital-bar").parent(this.hud);
+    this.hearts = createSpan().addClass("hearts").parent(vital);
+    this.clock = createDiv().addClass("clock").parent(vital);
+    this.time = createSpan().parent(this.clock);
+    this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
+    this.combo = createDiv().addClass("combo").parent(this.hud);
+    this.power = createDiv().addClass("power-status").parent(this.hud);
+    this.fps = createDiv().addClass("fps-badge").parent(this.root);
+    this.fps.elt.hidden = true;
+    this.modal = createDiv().addClass("game-overlay").parent(this.root);
+    this.card = createDiv().addClass("game-card").parent(this.modal);
+    this.card.attribute("role", "dialog");
+    this.card.attribute("aria-modal", "true");
+    this.titleScreen();
+  }
+
+  button(label, action) {
+    const button = createButton(label).parent(this.actions);
+    button.elt.addEventListener("click", action);
+    if (this.actions.elt.childElementCount === 1) button.elt.focus({ preventScroll: true });
+    return button;
+  }
+
+  open(kind, title, subtitle = "") {
+    this.modal.elt.hidden = false;
+    this.modal.elt.dataset.kind = kind;
+    this.card.elt.replaceChildren();
+    createElement("h1", title).parent(this.card);
+    if (subtitle) createP(subtitle).parent(this.card);
+    this.actions = createDiv().addClass("game-actions").parent(this.card);
+  }
+
+  titleScreen() {
+    this.hud.elt.hidden = true;
+    this.open("title", "Sugar Quest");
+    this.button("Jouer", () => this.game.start());
+  }
+
+  playing() {
+    this.hud.elt.hidden = false;
+    if (this.modal.elt.contains(document.activeElement)) document.activeElement.blur();
+    this.modal.elt.hidden = true;
+  }
+
+  pause() {
+    this.open("pause", "Pause");
+    this.button("Reprendre", () => this.game.resume());
+    this.button("Recommencer", () => this.game.start());
+    this.button("Réglages", () => this.settings());
+  }
+
+  settings() {
+    this.open("settings", "Réglages");
+    const game = this.game;
+    const quality = createSelect();
+    for (const [label, value] of [["Haute", "high"], ["Standard", "standard"], ["Légère", "low"]]) {
+      quality.option(label, value);
+    }
+    quality.selected(game.settings.quality);
+    this.setting("Qualité graphique", quality);
+    quality.changed(() => {
+      game.settings.quality = quality.value();
+      applyRenderQuality();
+    });
+    const scale = createSlider(0.65, 1.3, game.settings.scale, 0.05);
+    this.setting("Taille des personnages", scale);
+    scale.input(() => { game.settings.scale = Number(scale.value()); });
+    const volume = createSlider(0, 1, game.settings.volume, 0.05);
+    this.setting("Volume des effets", volume);
+    volume.input(() => { game.settings.volume = Number(volume.value()); });
+    this.button("Retour", () => this.pause());
+  }
+
+  setting(label, input) {
+    const row = createElement("label").addClass("game-setting").parent(this.actions);
+    createSpan(label).parent(row);
+    input.parent(row);
+  }
+
+  result(passed, stars) {
+    const game = this.game;
+    this.open("result", passed ? "Niveau réussi !" : "Partie terminée",
+      game.score + " points · Record " + game.bestScore);
+    const rating = createDiv("★".repeat(stars) + "☆".repeat(3 - stars)).addClass("rating").parent(this.card);
+    rating.attribute("aria-label", stars + " étoiles sur 3");
+    this.card.elt.insertBefore(rating.elt, this.actions.elt);
+    if (passed) this.button("Suivant", () => game.nextLevel());
+    this.button("Rejouer", () => game.start());
+  }
+
+  renderHud() {
+    const game = this.game;
+    const remaining = Math.max(0, 60000 - game.elapsed);
+    const label = Math.ceil(remaining / 1000);
+    this.setText(this.level, "Niv. " + game.level);
+    this.setText(this.objective, game.eaten + " / " + game.goal + " donuts");
+    this.setText(this.score, game.score.toLocaleString("fr-FR") + " pts");
+    this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives));
+    this.setText(this.time, label);
+    this.clock.elt.style.setProperty("--time", Math.floor(remaining / 600) + "%");
+    this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);
+    this.combo.elt.hidden = game.combo < 2;
+    this.setText(this.combo, "×" + game.combo);
+    const powers = [];
+    if (game.active("magnet")) powers.push("Aimant");
+    if (game.active("speed")) powers.push("Vitesse");
+    if (game.active("freeze")) powers.push("Temps gelé");
+    this.power.elt.hidden = powers.length === 0;
+    this.setText(this.power, powers.join(" · "));
+  }
+
+  setText(element, text) {
+    const value = String(text);
+    if (element.elt.textContent !== value) element.elt.textContent = value;
+  }
+}
