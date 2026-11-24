@@ -1,0 +1,31 @@
+# Phase 0 — Sugar Quest, La Reine des Monstres
+
+Six dossiers ont une fiche `Specification`. Pour les sept autres, les règles ci-dessous viennent du code local. Le suivi complexe est aussi décrit dans le README du TP.
+
+| TP | Méthode dans le dépôt | Paramètres clés |
+|---|---|---|
+| 1-Seek | Vitesse désirée vers la cible pour `seek`, à l’opposé pour `flee`, puis soustraction de la vitesse actuelle et limitation de la force. | `maxSpeed`, `maxForce`, rayon de fuite, vision. Le scénario de recherche change de direction toutes les 4 s. |
+| 2-PursueEvade | `seek` ou fuite sur la position prédite. La poursuite parfaite résout l’interception par la loi des sinus. La fiche ajoute lock et délock. | 10 frames dans le code, champ de vision et délock de 5 s. La fiche indique 400 px dans le corps et 300 px dans les critères. |
+| 3-Arrival | Freiner entre le rayon de ralentissement et la distance d’arrêt `d`. Les anneaux suivent leur prédécesseur. Les positions du V tournent avec le cap du chef. | `slowRadius`, `d`, nombre et taille des anneaux, vitesses et forces séparées pour la tête et les anneaux. |
+| 4-Wander | Cercle projeté sur le cap, puis `seek` d’un point sur son pourtour. Perturbation de l’angle pour l’image suivante. | Distance, rayon et amplitude de perturbation. Le sketch actuel démarre à 70 px, 44 px, 0,27 rad et propose aléatoire ou Perlin. |
+| 5-1-ScalarProjection | Produit scalaire sur l’axe normalisé, puis reconstruction du vecteur projeté. | Vecteur à projeter, origine et direction de l’axe. L’exemple utilise la direction (200, 60). |
+| 5-2-PathFollowing | Prédire la position, la projeter sur la droite du segment, puis viser la projection seulement hors du rayon. | `pos + vel × 20`, demi-largeur 40 px. |
+| 5-3-PathFollowingComplex | Projeter sur les segments d’une boucle et retenir la normale la plus proche. Hors rayon, viser en avant de cette normale. Hors segment, prendre le sommet suivant et sa direction. | Prévision de 25 px, cible 25 px plus loin, rayon initial du chemin 20 px, poids de suivi 2 et de séparation 1,2 pour le serpent. |
+| 5-TextToPoints | Échantillonner le contour d’une police, associer un véhicule à chaque point et le faire arriver. Répulsion temporaire, puis retour au point. | Taille de police, facteur d’échantillonnage 0,15 par défaut, rayon de freinage et rayon de répulsion. |
+| 6-ObstacleAvoidance | La méthode active repère l’obstacle le plus proche, compare le centre à l’origine et aux deux pointes, puis pousse du centre vers le point le plus proche. | `vel × 30` et `vel × 15`, largeur d’antenne `r / 2`, force initiale `maxForce / 2`, poids 3. |
+| 6-PursuitEvasion | Le chasseur poursuit la position future. La cible erre puis s’évade seulement quand le chasseur entre dans son cercle. Chacun reboucle aux bords. | Prédiction 0–30 frames, 10 par défaut. Cercle de 180 px par défaut, vitesses et forces indépendantes. |
+| 7-Boids | Vitesse moyenne pour l’alignement, position moyenne pour la cohésion, répulsion `écart / d²` pour la séparation. Somme pondérée avec confinement et évitement. | Rayons 25 px pour alignement et séparation, 50 px pour cohésion. Poids 1,5 / 1 / 2, plus confinement 10 et évitement 15. |
+| 8-EvolutionarySteeringBehavior | Quatre gènes pilotent attraction ou répulsion envers nourriture et poison, et leurs perceptions. Survie et clonage avec mutation. | Poids initiaux de −2 à 2, rayons de 0 à 100 px, mutation à 1 %, clonage à 0,2 % par image. |
+| 10-missiles genetic algo | Un vecteur de force par pas, sélection proportionnelle, croisement en un point, mutation par gène. Fitness `(1 / (temps × meilleure distance))⁴`, puis coefficient de collision ou d’arrivée. | TP à 50 individus, 300 pas, mutation 1 %, pénalité ×0,1 et bonus d’arrivée ×2. L’arène adaptera la population à 100. |
+
+## Architecture proposée
+
+- `sceneManager.js` pilote `titleScene.js`, `worldMapScene.js`, `world1Scene.js` à `world5Scene.js`, `geneticArenaScene.js` et `victoryScene.js`. `sketch.js` reste le point d’entrée p5. `gameInterface.js` fournit HUD, pause et réglages communs. `progressStore.js` conserve les déblocages, les scores et le champion, avec repli en mémoire. Parcours proposé : titre → carte → mondes 1–4 → arène → monde 5 → victoire.
+- `vehicle.js` calcule les forces et garde les données du debug. `sugarGame.js`, les personnages et `ribbon.js` fournissent le noyau jouable au monde 1. Les autres mondes réemploient la simulation et spécialisent leurs acteurs. `caramelPath.js` et `candyGuard.js` servent au monde 2. `cakeObstacle.js`, `flockDonut.js`, `candyBird.js` et `acidQueen.js` portent les nouveaux acteurs. Chaque méthode de cours reçoit un commentaire `// TP: <dossier>`.
+- `textCandy.js` réutilise la même correspondance véhicule-point pour le titre et la victoire. `arenaDna.js`, `arenaPopulation.js` et `arenaRunner.js` isolent l’évolution de la boucle d’affichage. Le parcours du donut d’or conserve l’ADN de forces du TP 10. Pour utiliser aussi le TP 8 fidèlement, l’arène propose une épreuve de survie avec poids héréditaires, nourriture et poison.
+- L’évitement du monde 3 reprend le calcul des antennes du TP. Un contrôle de collision balayée reste indépendant de cette force et empêche le passage à grande vitesse. Dans le monde 4, la grille parcourt les voisins à partir du plus grand rayon et réutilise les mêmes candidats pour les trois forces. En arène, « Accélérer ×10 » exécute dix pas fixes avant de dessiner une fois.
+- Les caches de sprites, le ciel à demi-résolution, le pool de particules et le compteur FPS restent communs. `D` montre les repères propres à la scène. Les mesures avec 200 boids et à vitesse génétique ×10 seront faites quand ces scènes seront jouables.
+
+Le suivi complexe fixe la direction par la boucle du TP. Les gardes orienteront leur tangente de déplacement dans ce sens. La collision balayée est un complément de gameplay à la force d’évitement. Pour Pursue/Evade, 400 px correspond au réglage du corps de la fiche, tandis que les rayons de gameplay restent spécifiques à chaque agent.
+
+Référence mesurée sur le jeu unifié avant la phase 1, avec 36 bébés, à 1422 × 748 sur Intel Iris Xe dans Chrome headless : 59,3 FPS en standard, 60,0 en standard avec debug et 60,1 en qualité légère avec debug.
