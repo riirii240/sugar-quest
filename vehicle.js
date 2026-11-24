@@ -28,6 +28,46 @@ class Vehicle {
     return this.steer(desired);
   }
 
+  arrive(target, slowRadius = 100) {
+    const desired = p5.Vector.sub(target, this.pos);
+    return this.steer(desired.setMag(this.maxSpeed * min(1, desired.mag() / slowRadius)));
+  }
+
+  predictPosition(target, frames) {
+    return p5.Vector.add(target.pos, p5.Vector.mult(target.vel, frames));
+  }
+
+  pursue(target, frames = 10) {
+    const point = this.predictPosition(target, frames);
+    this.markPrediction(point, "#08734a");
+    return this.seek(point);
+  }
+
+  evade(pursuer, frames = 10) {
+    const point = this.predictPosition(pursuer, frames);
+    this.markPrediction(point, "#c52142");
+    return this.flee(point);
+  }
+
+  // Interception à vitesses constantes, d'après la poursuite parfaite de Monstres vs Donuts.
+  pursuePerfect(target) {
+    const offset = p5.Vector.sub(target.pos, this.pos);
+    const a = target.vel.magSq() - this.maxSpeed ** 2;
+    const b = 2 * offset.dot(target.vel);
+    const c = offset.magSq();
+    const delta = b * b - 4 * a * c;
+    const times = abs(a) < 1e-9 ? [-c / b] :
+      [(-b - sqrt(delta)) / (2 * a), (-b + sqrt(delta)) / (2 * a)];
+    const time = Math.min(...times.filter(t => Number.isFinite(t) && t >= 0));
+    const point = Number.isFinite(time) ? this.predictPosition(target, time) : target.pos;
+    this.markPrediction(point, "#08734a");
+    return this.seek(point);
+  }
+
+  markPrediction(point, tint) {
+    if (Vehicle.debug) this.debugPrediction = { point, tint };
+  }
+
   applyForce(force) {
     this.acc.add(p5.Vector.div(force, this.mass));
   }
@@ -62,6 +102,16 @@ class Vehicle {
     noFill();
     stroke("#653787");
     circle(0, 0, this.r * 2);
+    if (this.debugPrediction) {
+      const { point, tint } = this.debugPrediction;
+      const x = point.x - this.pos.x;
+      const y = point.y - this.pos.y;
+      stroke(tint);
+      strokeWeight(1);
+      line(0, 0, x, y);
+      fill(tint);
+      circle(x, y, 8);
+    }
     this.drawDebugArrow(this.vel, "#c52142");
     if (this.debugDesired) {
       drawingContext.setLineDash([4, 4]);

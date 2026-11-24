@@ -5,10 +5,26 @@ const params = {
   donutSize: 1,
   maxSpeed: 6,
   maxForce: 0.2,
-  fleeRadius: 150
+  fleeRadius: 150,
+  chaseMonsterCount: 3,
+  donutCount: 6,
+  bouncingCount: 2,
+  bouncingSize: 1,
+  monsterSpeed: 5.5,
+  monsterForce: 0.38,
+  donutSpeed: 3.3,
+  donutForce: 0.22,
+  predictionFrames: 10,
+  detectionRadius: 150,
+  unlockSeconds: 5,
+  visionRange: 390,
+  visionAngle: 170,
+  nearestOnly: false,
+  keyboard: false
 };
 
 let scenery;
+let chase;
 let preview;
 let monsters = [];
 let donuts;
@@ -24,7 +40,8 @@ function preload() {
 
 function setup() {
   pixelDensity(1);
-  createCanvas(windowWidth, windowHeight);
+  const canvas = createCanvas(windowWidth, windowHeight);
+  canvas.mousePressed(event => chase?.selectAt(mouseX, mouseY, event.shiftKey));
   pointer = createVector();
   preview = [new Monster(width * 0.3, height * 0.63), new Donut(width * 0.7, height * 0.47)];
   donuts = Array.from({ length: 12 }, () => new Donut(random(width), random(height)));
@@ -34,7 +51,15 @@ function setup() {
 }
 
 function setParam(name, value) {
+  const previous = params[name];
   params[name] = value;
+  if (name === "mode") {
+    chase?.remove();
+    chase = CHASE_MODES[value] ? new ChaseScene(value, params) : null;
+    if (chase) setDebug(true);
+  } else if (chase?.rules.game) {
+    chase.syncCounts(name, value, previous);
+  }
   if (params.mode === "seek" && (name === "mode" || name === "monsterCount")) {
     while (monsters.length < params.monsterCount) {
       monsters.push(new Monster(random(width), random(height)));
@@ -44,8 +69,13 @@ function setParam(name, value) {
 }
 
 function draw() {
-  scenery.show();
   pointer.set(mouseX, mouseY);
+  if (chase) {
+    chase.step(pointer);
+    chase.show(scenery);
+    return;
+  }
+  scenery.show();
   const seekMode = params.mode === "seek";
   const fleeMode = params.mode === "flee";
   const agents = seekMode ? monsters : fleeMode ? donuts : preview;
@@ -78,6 +108,8 @@ function setDebug(enabled) {
 
 function keyPressed(event) {
   if (!event.repeat && (key === "d" || key === "D")) setDebug(!Vehicle.debug);
+  if (event.target.closest?.("input, select, button, summary")) return;
+  return chase?.keyPressed(event);
 }
 
 function windowResized() {
@@ -88,5 +120,6 @@ function windowResized() {
   for (const agent of [...preview, ...monsters, ...donuts]) {
     agent.pos.set(agent.pos.x * width / oldWidth, agent.pos.y * height / oldHeight);
   }
+  chase?.resize(width / oldWidth, height / oldHeight);
   scenery.resize();
 }

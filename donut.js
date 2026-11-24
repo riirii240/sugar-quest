@@ -1,86 +1,61 @@
-class Donut extends Vehicle {
-  constructor(x, y) {
-    super(x, y);
-    this.baseRadius = 34;
-    this.setSize(1);
-    const colors = ["#fff1af", "#e5dcff", "#a8efe4", "#fff9fd"];
-    // Les vermicelles gardent les mêmes positions d'une image à l'autre.
-    this.sprinkles = Array.from({ length: 16 }, (_, i) => ({
-      angle: i * TWO_PI / 16 + random(-0.12, 0.12),
-      distance: random(0.47, 0.78),
-      rotation: random(TWO_PI),
-      color: colors[i % colors.length]
-    }));
-  }
-
+class Donut extends Target {
   applyBehaviors(threat, radius) {
     const dx = this.pos.x - threat.x;
     const dy = this.pos.y - threat.y;
-    // Hors du rayon, la vitesse souhaitée est nulle : le donut freine.
-    const force = dx * dx + dy * dy < radius * radius
-      ? this.flee(threat)
-      : this.steer(createVector());
+    const force = dx * dx + dy * dy < radius * radius ? this.flee(threat) : this.steer(createVector());
     this.applyForce(force);
   }
 
-  setSize(scale) {
-    this.r = this.baseRadius * scale;
+  evadeMonsters(monsters, settings, now) {
+    this.detectionRadius = settings.detectionRadius;
+    const inRange = monsters.filter(monster => this.pos.dist(monster.pos) < this.detectionRadius);
+    if (inRange.length) this.lastDetection = now;
+    this.locked = inRange.length > 0 || now - (this.lastDetection ?? -Infinity) < settings.unlockSeconds * 1000;
+
+    if (!inRange.length) {
+      // Le halo garde la mémoire du lock pendant que le donut freine.
+      this.applyForce(this.steer(createVector()));
+    } else if (settings.nearestOnly || inRange.length === 1) {
+      const closest = inRange.reduce((a, b) => this.pos.dist(a.pos) <= this.pos.dist(b.pos) ? a : b);
+      this.applyForce(this.evade(closest, settings.predictionFrames));
+    } else {
+      // La moyenne des vitesses d'évasion tient compte de toutes les menaces à portée.
+      const predictions = inRange.map(monster => this.predictPosition(monster, settings.predictionFrames));
+      const desired = createVector();
+      for (const point of predictions) desired.add(p5.Vector.sub(this.pos, point).setMag(this.maxSpeed));
+      if (Vehicle.debug) this.debugThreats = predictions;
+      this.applyForce(this.steer(desired.div(predictions.length)));
+    }
   }
 
   show() {
-    push();
-    translate(this.pos.x, this.pos.y);
-    scale(this.r / this.baseRadius);
-    const r = this.baseRadius;
-    const flap = sin(millis() * 0.012) * 0.45;
-
-    for (const side of [-1, 1]) {
+    if (this.detectionRadius !== undefined) {
       push();
-      translate(side * r * 0.85, -r * 0.15);
-      rotate(side * (-0.5 + flap));
-      stroke("#d2e1f5");
-      strokeWeight(2);
-      fill("#ffffff");
-      ellipse(side * r * 0.45, -r * 0.15, r * 1.15, r * 0.55);
+      noFill();
+      if (Vehicle.debug) {
+        drawingContext.setLineDash([5, 5]);
+        stroke("#78529888");
+        circle(this.pos.x, this.pos.y, this.detectionRadius * 2);
+        drawingContext.setLineDash([]);
+      }
+      stroke(this.locked ? "#e7415c" : "#2b9d70");
+      strokeWeight(4);
+      drawingContext.shadowBlur = 12;
+      drawingContext.shadowColor = this.locked ? "#ff8298" : "#86eac2";
+      circle(this.pos.x, this.pos.y, this.r * 2.25);
       pop();
     }
-
-    stroke("#c98a44");
-    strokeWeight(2.5);
-    fill("#e0a060");
-    circle(0, 0, r * 2);
-    noStroke();
-    fill("#ff6fa5");
-    beginShape();
-    for (let a = 0; a < TWO_PI; a += 0.12) {
-      const radius = r * (0.84 + 0.055 * sin(7 * a));
-      vertex(cos(a) * radius, sin(a) * radius);
-    }
-    endShape(CLOSE);
-
-    for (const sprinkle of this.sprinkles) {
+    super.show();
+    if (Vehicle.debug && this.debugThreats) {
       push();
-      translate(cos(sprinkle.angle) * sprinkle.distance * r, sin(sprinkle.angle) * sprinkle.distance * r);
-      rotate(sprinkle.rotation);
-      fill(sprinkle.color);
-      rect(-3.5, -1, 7, 2, 1);
-      pop();
-    }
-
-    stroke("#c98a44");
-    strokeWeight(2);
-    fill("#fff4d6");
-    circle(0, 0, r * 0.62);
-    for (const side of [-1, 1]) {
-      stroke("#87546c");
+      stroke("#c52142");
       strokeWeight(1);
-      fill("#ffffff");
-      circle(side * r * 0.36, -r * 0.55, 9);
-      noStroke();
-      fill("#3b2415");
-      circle(side * r * 0.36, -r * 0.55, 4);
+      fill("#c52142");
+      for (const point of this.debugThreats) {
+        line(this.pos.x, this.pos.y, point.x, point.y);
+        circle(point.x, point.y, 8);
+      }
+      pop();
     }
-    pop();
-    this.showDebug();
   }
 }

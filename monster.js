@@ -3,10 +3,71 @@ class Monster extends Vehicle {
     super(x, y);
     this.baseRadius = 43;
     this.setSize(1);
+    this.heading = 0;
+    this.sprintStart = -Infinity;
   }
 
   applyBehaviors(target) {
     this.applyForce(this.seek(target));
+  }
+
+  // Sélection, sprint et pilotage repris de Monstres vs Donuts.
+  trySprint(now) {
+    if (now - this.sprintStart >= 4000) this.sprintStart = now;
+  }
+
+  pilot(pointer, direction, now) {
+    if (now - this.sprintStart < 1000) {
+      this.maxSpeed *= 1.6;
+      this.maxForce *= 1.6;
+    }
+    const force = direction
+      ? this.steer(direction.copy().setMag(this.maxSpeed))
+      : this.arrive(pointer);
+    this.applyForce(force);
+  }
+
+  pursueNearest(targets, frames, range, angle) {
+    this.vision = Number.isFinite(range) ? { range, angle } : null;
+    let nearest = null;
+    let best = range ** 2;
+    for (const target of targets) {
+      const offset = p5.Vector.sub(target.pos, this.pos);
+      const distance = offset.magSq();
+      const angleToTarget = offset.heading() - this.heading;
+      if (distance < best && (distance === 0 || cos(angleToTarget) >= cos(angle / 2) - 1e-9)) {
+        nearest = target;
+        best = distance;
+      }
+    }
+    if (nearest) {
+      this.applyForce(this.pursue(nearest, frames));
+    } else {
+      // Balayage sur place pendant que le monstre freine, en attendant l'étape Wander.
+      const force = this.steer(createVector());
+      this.applyForce(force);
+      if (this.vel.magSq() < 0.0001) this.heading += 0.025;
+    }
+    return nearest;
+  }
+
+  update() {
+    super.update();
+    if (this.vel.magSq() > 0.0001) this.heading = this.vel.heading();
+  }
+
+  constrainEdges() {
+    // Le monstre bute sur le bord et perd seulement la composante sortante.
+    const x = min(this.r, width / 2);
+    const y = min(this.r, height / 2);
+    if ((this.pos.x <= x && this.vel.x < 0) || (this.pos.x >= width - x && this.vel.x > 0)) this.vel.x = 0;
+    if ((this.pos.y <= y && this.vel.y < 0) || (this.pos.y >= height - y && this.vel.y > 0)) this.vel.y = 0;
+    this.pos.x = constrain(this.pos.x, x, width - x);
+    this.pos.y = constrain(this.pos.y, y, height - y);
+  }
+
+  contains(x, y) {
+    return dist(this.pos.x, this.pos.y, x, y) <= max(this.r, 24);
   }
 
   setSize(scale) {
@@ -18,6 +79,12 @@ class Monster extends Vehicle {
     const squash = 1 + 0.045 * sin(millis() * 0.004);
     push();
     translate(this.pos.x, this.pos.y);
+    if (this.selected) {
+      noFill();
+      stroke("#ffffff");
+      strokeWeight(4);
+      ellipse(0, 0, this.r * 2.3, this.r * 2.1);
+    }
     scale(this.r / this.baseRadius);
     const r = this.baseRadius;
 
@@ -59,6 +126,14 @@ class Monster extends Vehicle {
     triangle(-11, 15, -4, 15, -7, 21);
     triangle(4, 15, 11, 15, 7, 21);
     pop();
+    if (Vehicle.debug && this.vision) {
+      const { range, angle } = this.vision;
+      push();
+      fill(130, 71, 160, 26);
+      stroke("#8554a788");
+      arc(this.pos.x, this.pos.y, range * 2, range * 2, this.heading - angle / 2, this.heading + angle / 2, PIE);
+      pop();
+    }
     this.showDebug();
   }
 }

@@ -66,3 +66,42 @@ summary {
 .debug-legend span { display: block; }
 .velocity-current { color: #c52142; }
 .velocity-desired { color: #08734a; }
+.chase-banner, .chase-hud, .chase-message {
+  position: fixed;
+  z-index: 1;
+  border: 1px solid #ffffffdd;
+  border-radius: 16px;
+  background: #fff8fbe6;
+  box-shadow: 0 4px 16px #80568a24;
+  padding: 8px 14px;
+  pointer-events: none;
+  text-align: center;
+}
+
+.panel { z-index: 2; }
+
+.chase-banner {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, max(180px, calc(100vw - 590px)));
+  font-size: 0.93rem;
+}
+
+.chase-hud { left: 16px; top: 16px; font-weight: 600; }
+
+.chase-message {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 28px;
+  font-size: 1.15rem;
+}
+
+.chase-message strong { font-size: 2rem; color: #9c3b83; }
+
+@media (max-width: 790px) {
+  .chase-banner { top: 58px; width: min(340px, calc(100vw - 32px)); }
+  .panel { width: min(250px, calc(100vw - 32px)); }
+  .panel[open] { max-height: min(72dvh, calc(100dvh - 32px)); }
+}
