@@ -5,6 +5,10 @@ class Monster extends Vehicle {
     this.setSize(1);
   }
 
+  applyBehaviors(target) {
+    this.applyForce(this.seek(target));
+  }
+
   setSize(scale) {
     this.r = this.baseRadius * scale;
   }

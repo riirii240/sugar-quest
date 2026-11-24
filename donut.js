@@ -13,6 +13,16 @@ class Donut extends Vehicle {
     }));
   }
 
+  applyBehaviors(threat, radius) {
+    const dx = this.pos.x - threat.x;
+    const dy = this.pos.y - threat.y;
+    // Hors du rayon, la vitesse souhaitée est nulle : le donut freine.
+    const force = dx * dx + dy * dy < radius * radius
+      ? this.flee(threat)
+      : this.steer(createVector());
+    this.applyForce(force);
+  }
+
   setSize(scale) {
     this.r = this.baseRadius * scale;
   }

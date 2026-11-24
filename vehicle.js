@@ -13,7 +13,19 @@ class Vehicle {
 
   // La force de pilotage corrige l'écart entre les deux vitesses.
   steer(desired) {
+    if (Vehicle.debug) this.debugDesired = desired;
     return p5.Vector.sub(desired, this.vel).limit(this.maxForce);
+  }
+
+  seek(target) {
+    const desired = p5.Vector.sub(target, this.pos).setMag(this.maxSpeed);
+    return this.steer(desired);
+  }
+
+  flee(target) {
+    // On inverse la direction désirée avant de soustraire la vitesse actuelle.
+    const desired = p5.Vector.sub(this.pos, target).setMag(this.maxSpeed);
+    return this.steer(desired);
   }
 
   applyForce(force) {
@@ -50,9 +62,26 @@ class Vehicle {
     noFill();
     stroke("#653787");
     circle(0, 0, this.r * 2);
-    stroke("#c52142");
+    this.drawDebugArrow(this.vel, "#c52142");
+    if (this.debugDesired) {
+      drawingContext.setLineDash([4, 4]);
+      this.drawDebugArrow(this.debugDesired, "#08734a");
+    }
+    pop();
+  }
+
+  drawDebugArrow(vector, tint) {
+    if (vector.magSq() === 0) return;
+    push();
+    rotate(vector.heading());
+    const length = vector.mag() * 10;
+    const tip = min(6, length * 0.45);
+    stroke(tint);
     strokeWeight(2);
-    line(0, 0, this.vel.x * 10, this.vel.y * 10);
+    line(0, 0, length, 0);
+    drawingContext.setLineDash([]);
+    line(length, 0, length - tip, -tip * 0.55);
+    line(length, 0, length - tip, tip * 0.55);
     pop();
   }
 }
