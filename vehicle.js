@@ -9,6 +9,7 @@ class Vehicle {
     this.maxSpeed = 6;
     this.maxForce = 0.2;
     this.r = 16;
+    this.slowRadius = 100;
   }
 
   // La force de pilotage corrige l'écart entre les deux vitesses.
@@ -28,9 +29,30 @@ class Vehicle {
     return this.steer(desired);
   }
 
-  arrive(target, slowRadius = 100) {
+  arrive(target, d = 0, showDebug = true) {
     const desired = p5.Vector.sub(target, this.pos);
-    return this.steer(desired.setMag(this.maxSpeed * min(1, desired.mag() / slowRadius)));
+    const distance = desired.mag();
+    let speed = this.maxSpeed;
+    if (distance <= d) speed = 0;
+    else if (distance < this.slowRadius) speed = map(distance, d, this.slowRadius, 0, this.maxSpeed);
+
+    if (Vehicle.debug && showDebug) this.arrivalDebug = { target, d };
+    return this.steer(desired.setMag(speed));
+  }
+
+  showArrivalDebug() {
+    if (!Vehicle.debug || !this.arrivalDebug) return;
+    const { target, d } = this.arrivalDebug;
+    push();
+    noFill();
+    strokeWeight(1);
+    stroke("#65378799");
+    circle(target.x, target.y, this.slowRadius * 2);
+    if (d > 0) {
+      drawingContext.setLineDash([3, 4]);
+      circle(target.x, target.y, d * 2);
+    }
+    pop();
   }
 
   predictPosition(target, frames) {
@@ -69,7 +91,7 @@ class Vehicle {
   }
 
   applyForce(force) {
-    this.acc.add(p5.Vector.div(force, this.mass));
+    this.acc.add(this.mass === 1 ? force : p5.Vector.div(force, this.mass));
   }
 
   update() {

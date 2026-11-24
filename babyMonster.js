@@ -1,0 +1,45 @@
+class BabyMonster extends Vehicle {
+  static sprite;
+
+  constructor(x, y) {
+    super(x, y);
+    if (!BabyMonster.sprite) BabyMonster.sprite = BabyMonster.createSprite();
+  }
+
+  static createSprite() {
+    // Les 300 bébés peuvent partager le même dessin à toutes les tailles.
+    const pg = createGraphics(48, 48);
+    pg.pixelDensity(1);
+    pg.stroke("#fff7ff");
+    pg.strokeWeight(2);
+    pg.fill("#ad75ec");
+    pg.circle(24, 24, 45);
+    pg.noStroke();
+    pg.fill("#dcb6ff");
+    pg.ellipse(15, 13, 11, 6);
+    pg.fill("#fff9ff");
+    pg.circle(24, 22, 19);
+    pg.fill("#492168");
+    pg.circle(25, 23, 9);
+    pg.fill("#ffffff");
+    pg.circle(23.5, 21.5, 3);
+    pg.fill("#7b3f8e");
+    pg.arc(24, 32, 10, 7, 0, PI);
+    return pg.canvas;
+  }
+
+  follow(target, distance, showDebug) {
+    this.arrivalDebug = null;
+    this.applyForce(this.arrive(target, distance, showDebug));
+    this.update();
+  }
+
+  show(debug) {
+    const { x, y } = this.pos;
+    drawingContext.drawImage(BabyMonster.sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
+    if (debug) {
+      this.showArrivalDebug();
+      this.showDebug();
+    }
+  }
+}

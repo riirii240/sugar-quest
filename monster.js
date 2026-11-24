@@ -21,13 +21,15 @@ class Monster extends Vehicle {
       this.maxSpeed *= 1.6;
       this.maxForce *= 1.6;
     }
+    this.arrivalDebug = null;
     const force = direction
       ? this.steer(direction.copy().setMag(this.maxSpeed))
-      : this.arrive(pointer);
+      : this.arrive(pointer, this.stopDistance ?? 0);
     this.applyForce(force);
   }
 
   pursueNearest(targets, frames, range, angle) {
+    this.arrivalDebug = null;
     this.vision = Number.isFinite(range) ? { range, angle } : null;
     let nearest = null;
     let best = range ** 2;
@@ -134,6 +136,7 @@ class Monster extends Vehicle {
       arc(this.pos.x, this.pos.y, range * 2, range * 2, this.heading - angle / 2, this.heading + angle / 2, PIE);
       pop();
     }
+    this.showArrivalDebug();
     this.showDebug();
   }
 }

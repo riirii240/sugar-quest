@@ -1,6 +1,6 @@
 class ChaseScene {
-  constructor(mode, settings) {
-    this.rules = CHASE_MODES[mode];
+  constructor(mode, settings, rules = CHASE_MODES[mode]) {
+    this.rules = rules;
     this.settings = settings;
     this.banner = createDiv(this.rules.description).addClass("chase-banner");
     this.hud = createDiv().addClass("chase-hud");
@@ -71,7 +71,8 @@ class ChaseScene {
 
   moveAgents(pointer) {
     const settings = this.settings;
-    const targets = [...this.donuts, ...this.bouncing];
+    const donuts = [...this.donuts, ...this.bouncing];
+    const targets = this.pursuitTargets(donuts);
     const direction = settings.keyboard ? createVector(
       Number(keyIsDown(RIGHT_ARROW)) - Number(keyIsDown(LEFT_ARROW)),
       Number(keyIsDown(DOWN_ARROW)) - Number(keyIsDown(UP_ARROW))
@@ -90,7 +91,7 @@ class ChaseScene {
           this.rules.vision ? radians(settings.visionAngle) : TWO_PI);
       }
     }
-    for (const target of targets) {
+    for (const target of donuts) {
       target.maxSpeed = settings.donutSpeed;
       target.maxForce = settings.donutForce;
       target.setSize(target.hasWings ? settings.donutSize : settings.bouncingSize);
@@ -100,11 +101,15 @@ class ChaseScene {
       else if (this.rules.evade) target.evadeMonsters(this.monsters, settings, this.elapsed);
       else if (this.rules.cruise) target.applyForce(target.steer(createVector(target.maxSpeed, 0)));
     }
-    for (const agent of [...this.monsters, ...targets]) {
+    for (const agent of [...this.monsters, ...donuts]) {
       agent.update();
       if (agent instanceof Monster) agent.constrainEdges();
       else agent.edges();
     }
+  }
+
+  pursuitTargets(donuts) {
+    return donuts;
   }
 
   captureDonuts() {
@@ -112,7 +117,8 @@ class ChaseScene {
     for (const group of [this.donuts, this.bouncing]) {
       for (let i = group.length - 1; i >= 0; i--) {
         const donut = group[i];
-        if (!this.monsters.some(monster => monster.pos.dist(donut.pos) < monster.r + donut.r)) continue;
+        const capture = this.findCapture(donut);
+        if (!capture) continue;
         this.explosions.push(new Explosion(donut.pos.x, donut.pos.y));
         this.shake = 8;
         if (this.rules.respawn) {
@@ -123,15 +129,32 @@ class ChaseScene {
           group[i] = new Donut(x, y);
         } else {
           group.splice(i, 1);
-          this.score += 100;
+          this.rewardDonut(capture);
         }
       }
     }
+    this.checkVictory();
+  }
+
+  findCapture(target) {
+    const leader = this.monsters.find(monster => monster.pos.dist(target.pos) < monster.r + target.r);
+    return leader ? { leader, points: 100 } : null;
+  }
+
+  rewardDonut(capture) {
+    this.score += capture.points;
+  }
+
+  checkVictory() {
     if (!this.donuts.length && !this.bouncing.length) {
       this.finished = true;
-      this.message.html("<strong>Bravo !</strong><br>Tous les donuts sont mangés.<br>R pour rejouer");
+      this.message.html(this.victoryMessage());
       this.message.elt.hidden = false;
     }
+  }
+
+  victoryMessage() {
+    return "<strong>Bravo !</strong><br>Tous les donuts sont mangés.<br>R pour rejouer";
   }
 
   show(scenery) {
@@ -141,18 +164,31 @@ class ChaseScene {
       background("#f9d8eb");
       translate(random(-shake, shake), random(-shake, shake));
     }
-    scenery.show();
-    for (const agent of [...this.donuts, ...this.bouncing, ...this.monsters]) agent.show();
+    this.showScenery(scenery);
+    this.showAgents(scenery);
     for (const explosion of this.explosions) explosion.show();
     pop();
     for (const explosion of this.explosions) explosion.showFlash();
   }
 
+  showScenery(scenery) {
+    scenery.show();
+  }
+
+  showAgents() {
+    for (const agent of [...this.donuts, ...this.bouncing, ...this.monsters]) agent.show();
+  }
+
   updateHud() {
     if (!this.rules.game) return;
+    const label = this.hudText();
+    if (this.hud.elt.textContent !== label) this.hud.elt.textContent = label;
+  }
+
+  hudText() {
     const seconds = floor(this.elapsed / 1000);
     const time = floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-    this.hud.elt.textContent = "Score " + this.score + " · " + time;
+    return "Score " + this.score + " · " + time;
   }
 
   selectOnly(monster) {

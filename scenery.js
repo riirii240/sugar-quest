@@ -1,5 +1,6 @@
 class Scenery {
   constructor(vertexSource, fragmentSource) {
+    this.rippleUniform = new Float32Array(12);
     this.resize();
     if (!vertexSource.length || !fragmentSource.length) return;
     try {
@@ -7,6 +8,8 @@ class Scenery {
       this.sky = createGraphics(w, h, WEBGL);
       this.sky.pixelDensity(1);
       this.sky.noStroke();
+      this.skyFrame = document.createElement("canvas");
+      this.resizeSkyFrame(w, h);
       this.cloud = this.sky.createShader(vertexSource.join("\n"), fragmentSource.join("\n"));
       this.sky.shader(this.cloud);
       const gl = this.sky.drawingContext;
@@ -37,7 +40,9 @@ class Scenery {
     this.gradient = gradient;
     if (this.sky) {
       try {
-        this.sky.resizeCanvas(...this.skySize());
+        const [w, h] = this.skySize();
+        this.sky.resizeCanvas(w, h);
+        this.resizeSkyFrame(w, h);
       } catch (error) {
         this.useFallback(error);
       }
@@ -48,20 +53,47 @@ class Scenery {
     this.drawTerrain(this.land);
   }
 
-  show() {
+  resizeSkyFrame(w, h) {
+    this.skyFrame.width = w;
+    this.skyFrame.height = h;
+    this.lastSkyFrame = -Infinity;
+  }
+
+  renderSky(waves, now) {
+    this.sky.shader(this.cloud);
+    this.cloud.setUniform("u_time", now / 1000);
+    this.cloud.setUniform("u_aspect", width / max(1, height));
+    const ripples = this.rippleUniform;
+    ripples.fill(-1);
+    if (waves) {
+      // Reprendre les ondes de Sugar Ribbon en coordonnées normalisées du ciel.
+      const count = min(4, waves.length);
+      for (let i = 0; i < count; i++) {
+        const wave = waves[waves.length - 1 - i];
+        ripples[i * 3] = wave.pos.x / width;
+        ripples[i * 3 + 1] = 1 - wave.pos.y / height;
+        ripples[i * 3 + 2] = wave.age / wave.duration;
+      }
+    }
+    this.cloud.setUniform("u_ripples", ripples);
+    this.sky.beginShape(TRIANGLE_STRIP);
+    this.sky.vertex(-1, 1);
+    this.sky.vertex(-1, -1);
+    this.sky.vertex(1, 1);
+    this.sky.vertex(1, -1);
+    this.sky.endShape();
+    const ctx = this.skyFrame.getContext("2d");
+    ctx.drawImage(this.sky.canvas, 0, 0);
+    this.lastSkyFrame = now;
+  }
+
+  show(waves, interval = 0) {
     if (this.sky) {
       try {
         if (this.sky.drawingContext.isContextLost()) throw new Error("Contexte WebGL perdu.");
-        this.sky.shader(this.cloud);
-        this.cloud.setUniform("u_time", millis() / 1000);
-        this.cloud.setUniform("u_aspect", width / max(1, height));
-        this.sky.beginShape(TRIANGLE_STRIP);
-        this.sky.vertex(-1, 1);
-        this.sky.vertex(-1, -1);
-        this.sky.vertex(1, 1);
-        this.sky.vertex(1, -1);
-        this.sky.endShape();
-        image(this.sky, 0, 0, width, height);
+        const now = millis();
+        if (now - this.lastSkyFrame >= interval) this.renderSky(waves, now);
+        drawingContext.drawImage(this.skyFrame, 0, 0, width, height);
       } catch (error) {
         this.useFallback(error);
       }

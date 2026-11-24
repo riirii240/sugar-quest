@@ -20,7 +20,14 @@ const params = {
   visionRange: 390,
   visionAngle: 170,
   nearestOnly: false,
-  keyboard: false
+  keyboard: false,
+  slowRadius: 100,
+  stopDistance: 0,
+  snakeLength: 1,
+  tailSpacing: 25,
+  babySpeed: 8,
+  babyForce: 0.65,
+  candyDetection: 115
 };
 
 let scenery;
@@ -41,7 +48,7 @@ function preload() {
 function setup() {
   pixelDensity(1);
   const canvas = createCanvas(windowWidth, windowHeight);
-  canvas.mousePressed(event => chase?.selectAt(mouseX, mouseY, event.shiftKey));
+  canvas.mousePressed(event => chase?.selectAt?.(mouseX, mouseY, event.shiftKey));
   pointer = createVector();
   preview = [new Monster(width * 0.3, height * 0.63), new Donut(width * 0.7, height * 0.47)];
   donuts = Array.from({ length: 12 }, () => new Donut(random(width), random(height)));
@@ -55,8 +62,12 @@ function setParam(name, value) {
   params[name] = value;
   if (name === "mode") {
     chase?.remove();
-    chase = CHASE_MODES[value] ? new ChaseScene(value, params) : null;
+    if (value === "ribbon-game") chase = new RibbonGame(params);
+    else if (ARRIVAL_MODES[value]) chase = new ArrivalScene(value, params);
+    else chase = CHASE_MODES[value] ? new ChaseScene(value, params) : null;
     if (chase) setDebug(true);
+  } else if (name === "snakeLength") {
+    chase?.setLength?.(value);
   } else if (chase?.rules.game) {
     chase.syncCounts(name, value, previous);
   }
