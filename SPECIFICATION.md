@@ -37,4 +37,17 @@ Les réglages graphiques bornent le nombre de pixels traités sur les grandes fe
 
 ## Campagne · phase 1
 
-Le titre se construit avec des bonbons qui rejoignent chacun un point de la police Fredoka via textToPoints et arrive (5-TextToPoints et 3-Arrival). D affiche les repères d’arrivée du premier bonbon. La carte affiche les cinq mondes. Finir la Prairie débloque la Route du Caramel et mémorise les meilleures étoiles de la Prairie. La Route sera jouable à la phase 2. La pause et la carte de résultat ramènent à la carte des mondes.
+Le titre se construit avec des bonbons qui rejoignent chacun un point de la police Fredoka via textToPoints et arrive (5-TextToPoints et 3-Arrival). D affiche les repères d’arrivée du premier bonbon. La carte affiche les cinq mondes. Finir la Prairie débloque la Route du Caramel et mémorise les meilleures étoiles de la Prairie. La pause et la carte de résultat ramènent à la carte des mondes.
+
+## Campagne · phase 2
+
+La Route du Caramel s'ouvre après une victoire dans la Prairie. L'objectif est de voler 10 donuts dans le temps imparti. Les gardes portent les donuts, patrouillent sur une rivière de caramel, poursuivent le monstre contrôlé dans leur cône et reviennent au point projeté quand ils le perdent. Les alliés suivent la route entre deux interceptions. La victoire débloque la Forêt de Gâteaux sur la carte. La Forêt sera jouable à la phase 3.
+
+| Comportement | Utilisation | TP |
+|---|---|---|
+| Projection scalaire | Normale au segment du chemin | 5-1-ScalarProjection |
+| Suivi d'un segment | Correction locale des alliés à partir de la position dans 20 frames | 5-2-PathFollowing |
+| Suivi d'une boucle | Projection la plus proche, anticipation de 25 px et cible 25 px plus loin | 5-3-PathFollowingComplex |
+| Pursue et seek | Poursuite en alerte et retour du garde sur le chemin | 2-PursueEvade et 6-PursuitEvasion |
+
+D affiche la ligne médiane, les cônes, le segment retenu, la position prédite orange, la normale verte et la cible violette. Un point d'exclamation identifie les gardes en alerte.

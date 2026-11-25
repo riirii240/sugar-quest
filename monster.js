@@ -29,7 +29,7 @@ class Monster extends Vehicle {
     this.applyForce(force);
   }
 
-  pursueNearest(targets, frames, range, angle, jitter = 0.3) {
+  pursueNearest(targets, frames, range, angle, jitter = 0.3, patrol) {
     this.arrivalDebug = null;
     this.vision = Number.isFinite(range) ? { range, angle } : null;
     let nearest = null;
@@ -48,6 +48,8 @@ class Monster extends Vehicle {
     }
     if (nearest) {
       this.applyForce(this.pursue(nearest, frames));
+    } else if (patrol) {
+      this.applyForce(patrol());
     } else {
       const margin = this.r + 35;
       const nextX = this.pos.x + 15 * this.vel.x;

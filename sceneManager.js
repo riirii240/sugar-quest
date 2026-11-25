@@ -2,14 +2,23 @@ class SceneManager {
   constructor(scenery, font) {
     this.progress = new ProgressStore();
     this.title = new TitleScene(font, scenery, () => this.change(this.map));
-    this.map = new WorldMapScene(scenery, this.progress, () => this.change(this.world), () => this.change(this.title));
+    this.map = new WorldMapScene(scenery, this.progress, number => this.playWorld(number), () => this.change(this.title));
     this.world = new World1Scene(scenery, this.progress, () => this.change(this.map));
+    this.world2 = new World2Scene(scenery, this.progress, () => this.change(this.map));
+    this.world2.settings = this.world.settings;
+    this.activeWorld = this.world;
     this.change(this.title);
+  }
+
+  playWorld(number) {
+    const scene = [this.world, this.world2][number - 1];
+    if (scene && number <= this.progress.unlocked) this.change(scene);
   }
 
   change(scene) {
     this.current?.leave();
     this.current = scene;
+    if (scene instanceof SugarGame) this.activeWorld = scene;
     scene.enter();
   }
 
@@ -22,7 +31,7 @@ class SceneManager {
   }
 
   keyDown(event) {
-    if (this.current === this.world) return this.world.keyDown(event);
+    if (this.current instanceof SugarGame) return this.current.keyDown(event);
     if (!event.repeat && event.key.toLowerCase() === "d") {
       Vehicle.debug = !Vehicle.debug;
       return false;
@@ -32,6 +41,7 @@ class SceneManager {
 
   resize(scaleX, scaleY) {
     this.title.resize();
-    if (this.current === this.world) this.world.resize(scaleX, scaleY);
+    if (this.current instanceof SugarGame) this.current.resize(scaleX, scaleY);
+    else this.world2.path?.resize();
   }
 }

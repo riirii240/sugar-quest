@@ -4,6 +4,7 @@ let scenes;
 let titleFont;
 let vertexSource;
 let fragmentSource;
+let fpsBadge;
 let fpsAt = 0;
 let fpsFrames = 0;
 
@@ -24,6 +25,7 @@ function applyRenderQuality() {
   if (density === pixelDensity()) return;
   pixelDensity(density);
   scenery.resize();
+  scenes.activeWorld.path?.paint();
 }
 
 function setup() {
@@ -32,7 +34,9 @@ function setup() {
   frameRate(60);
   scenery = new Scenery(vertexSource, fragmentSource);
   scenes = new SceneManager(scenery, titleFont);
-  game = scenes.world;
+  game = scenes.activeWorld;
+  fpsBadge = createDiv().addClass("fps-badge");
+  fpsBadge.elt.hidden = true;
   canvas.mousePressed(event => scenes.click(event.offsetX, event.offsetY));
   window.addEventListener("blur", () => game.clearInput());
   describe("Sugar Quest. Attrape les donuts dans le temps imparti. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
@@ -40,12 +44,13 @@ function setup() {
 
 function draw() {
   const now = millis();
+  game = scenes.activeWorld;
   scenes.frame(mouseX, mouseY, deltaTime, now);
   showFps(now);
 }
 
 function showFps(now) {
-  const badge = game.ui.fps.elt;
+  const badge = fpsBadge.elt;
   if (badge.hidden === Vehicle.debug) {
     badge.hidden = !Vehicle.debug;
     fpsAt = now;
@@ -65,7 +70,7 @@ function keyPressed(event) {
 }
 
 function keyReleased(event) {
-  game?.keyUp(event);
+  scenes?.activeWorld.keyUp(event);
 }
 
 function windowResized() {

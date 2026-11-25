@@ -8,7 +8,7 @@ class WorldMapScene {
     const names = ["Prairie Sucrée", "Route du Caramel", "Forêt de Gâteaux", "Ciel des Nuées", "Château Acide"];
     this.entries = names.map((name, i) => {
       const button = createButton(name).addClass("campaign-button").parent(card);
-      if (i === 0) button.elt.addEventListener("click", play);
+      button.elt.addEventListener("click", () => play(i + 1));
       return { name, button };
     });
     createButton("Titre").addClass("campaign-button").parent(card).elt.addEventListener("click", back);
@@ -18,10 +18,10 @@ class WorldMapScene {
   enter() {
     for (const [i, { name, button }] of this.entries.entries()) {
       const available = i + 1 <= this.progress.unlocked;
-      const status = i === 0 ? (this.progress.stars ? " · " + this.progress.stars + " ★" : "")
-        : available ? " · Débloqué, bientôt jouable" : " · Verrouillé";
+      const stars = i === 0 ? this.progress.stars : i === 1 ? this.progress.caramelStars : 0;
+      const status = !available ? " · Verrouillé" : i >= 2 ? " · Débloqué, bientôt jouable" : stars ? " · " + stars + " ★" : "";
       button.elt.textContent = name + status;
-      button.elt.disabled = i !== 0;
+      button.elt.disabled = !available || i >= 2;
     }
     this.root.elt.hidden = false;
     this.entries[0].button.elt.focus({ preventScroll: true });

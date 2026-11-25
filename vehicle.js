@@ -71,9 +71,33 @@ class Vehicle {
     return this.seek(target);
   }
 
+  // TP: 5-1-ScalarProjection — Projection sur l'axe unitaire du segment.
+  projectOnSegmentAxis(point, a, direction) {
+    return p5.Vector.sub(point, a).dot(direction);
+  }
+
+  // TP: 5-3-PathFollowingComplex — La correction ne s'applique que hors de la route.
+  follow(path) {
+    const predicted = this.vel.copy().setMag(25).add(this.pos);
+    const projection = path.project(predicted, this);
+    const target = p5.Vector.add(projection.point, p5.Vector.mult(projection.segment.direction, 25));
+    if (Vehicle.debug) this.pathDebug = { predicted, target, ...projection };
+    return projection.distanceSq > path.radius ** 2 ? this.seek(target) : createVector();
+  }
+
+  // TP: 5-2-PathFollowing — Sur un segment, projeter pos + vel × 20.
+  followSegment(segment, radius) {
+    const predicted = this.predictPosition(this, 20);
+    const offset = this.projectOnSegmentAxis(predicted, segment.a, segment.direction);
+    const point = p5.Vector.add(segment.a, p5.Vector.mult(segment.direction, offset));
+    if (Vehicle.debug) this.pathDebug = { predicted, point, target: point, segment };
+    return predicted.dist(point) > radius ? this.seek(point) : createVector();
+  }
+
   clearSteeringDebug() {
     this.debugPrediction = null;
     this.wanderDebug = null;
+    this.pathDebug = null;
   }
 
   predictPosition(target, frames) {
@@ -141,8 +165,30 @@ class Vehicle {
     this.showDebug();
   }
 
+  showPathDebug() {
+    if (!Vehicle.debug || !this.pathDebug) return;
+    const { predicted, point, target, segment } = this.pathDebug;
+    push();
+    stroke("#82462799");
+    strokeWeight(3);
+    line(segment.a.x, segment.a.y, segment.b.x, segment.b.y);
+    strokeWeight(1);
+    line(this.pos.x, this.pos.y, predicted.x, predicted.y);
+    line(predicted.x, predicted.y, point.x, point.y);
+    line(point.x, point.y, target.x, target.y);
+    noStroke();
+    fill("#f5a035");
+    circle(predicted.x, predicted.y, 7);
+    fill("#49bfa2");
+    circle(point.x, point.y, 8);
+    fill("#a452bc");
+    circle(target.x, target.y, 7);
+    pop();
+  }
+
   showDebug() {
     if (!Vehicle.debug) return;
+    this.showPathDebug();
     push();
     translate(this.pos.x, this.pos.y);
     noFill();

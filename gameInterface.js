@@ -14,8 +14,6 @@ class GameInterface {
     this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
     this.combo = createDiv().addClass("combo").parent(this.hud);
     this.power = createDiv().addClass("power-status").parent(this.hud);
-    this.fps = createDiv().addClass("fps-badge");
-    this.fps.elt.hidden = true;
     this.modal = createDiv().addClass("game-overlay").parent(this.root);
     this.card = createDiv().addClass("game-card").parent(this.modal);
     this.card.attribute("role", "dialog");

@@ -29,6 +29,7 @@ class SugarGame {
   }
 
   start() {
+    this.bestScore = Math.max(this.bestScore, this.readBest());
     this.level = 1;
     this.lives = 3;
     this.score = 0;
@@ -67,21 +68,29 @@ class SugarGame {
     this.shake = 0;
     this.nextPickup = 5500;
     this.pickupIndex = floor(random(3));
-    this.goal = 15 + (this.level - 1) * 3;
+    this.goal = this.roundGoal();
     this.jitter = min(0.61, 0.30 + (this.level - 1) * 0.04);
     this.state = "play";
     this.keyboard = false;
     this.hudAt = 0;
     this.input.clear();
     for (const monster of this.party) monster.sprintStart = -Infinity;
+    this.populate();
+    this.ui.playing();
+    this.ui.renderHud();
+  }
+
+  roundGoal() {
+    return 15 + (this.level - 1) * 3;
+  }
+
+  populate() {
     this.addBatch("wing", min(12, 5 + this.level));
     this.addBatch("bounce", min(7, 2 + this.level));
     this.addBatch("candy", min(9, 4 + this.level));
     this.addBatch("butterfly", min(3, 1 + floor(this.level / 3)));
     this.addBatch("acid", min(7, 1 + this.level));
     if (this.level >= 3) this.addBatch("ghost", this.level >= 7 ? 2 : 1);
-    this.ui.playing();
-    this.ui.renderHud();
   }
 
   nextLevel() {
@@ -261,8 +270,7 @@ class SugarGame {
         monster.pilot(this.pointer, this.keyboard ? this.direction : null, this.elapsed);
         this.avoidDanger(monster);
       } else {
-        const range = 350;
-        monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, PI * 1.15, this.jitter);
+        this.moveAlly(monster);
       }
       monster.update();
       monster.constrainEdges();
@@ -273,6 +281,11 @@ class SugarGame {
       this.trail.push({ x: this.player.pos.x, y: this.player.pos.y, at: this.elapsed });
     }
     while (this.trail.length && this.elapsed - this.trail[0].at > 205) this.trail.shift();
+  }
+
+  moveAlly(monster) {
+    const range = 350;
+    monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, PI * 1.15, this.jitter);
   }
 
   avoidDanger(monster) {
@@ -292,11 +305,7 @@ class SugarGame {
         agent.setSize(scale * 0.7);
         agent.maxSpeed = min(7.2, 3.3 + this.level * 0.32);
         agent.maxForce = min(0.62, 0.22 + this.level * 0.027);
-        if (agent instanceof Donut) {
-          const detectionRadius = 126;
-          agent.evadeMonsters(this.playerGrid.near(agent.pos, detectionRadius),
-            { detectionRadius, jitter: this.jitter }, this.worldTime);
-        } else agent.applyBehaviors();
+        this.moveTarget(agent);
       } else if (agent instanceof Candy) {
         agent.r = 12 * scale;
         const magnet = this.active("magnet") && agent.pos.dist(this.player.pos) < 240 ? this.player : null;
@@ -313,6 +322,14 @@ class SugarGame {
       agent.r = agent.baseRadius * scale;
       agent.move(this);
     }
+  }
+
+  moveTarget(agent) {
+    if (agent instanceof Donut) {
+      const detectionRadius = 126;
+      agent.evadeMonsters(this.playerGrid.near(agent.pos, detectionRadius),
+        { detectionRadius, jitter: this.jitter }, this.worldTime);
+    } else agent.applyBehaviors();
   }
 
   indexCaptures() {
@@ -479,6 +496,7 @@ class SugarGame {
     translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));
     scale(zoom);
     translate(-width / 2, -height / 2);
+    this.showTerrain?.();
     noStroke();
     for (const point of this.trail) {
       fill(165, 91, 255, 105 * (1 - (this.elapsed - point.at) / 205));
