@@ -103,4 +103,6 @@ La Prairie affiche quatre bulles de tutoriel pendant le jeu. Le stockage garde l
 
 Le bouton ⚙ et une pression brève sur S ouvrent le panneau latéral. Maintenir S déplace le chef vers le bas. Joueur, alliés, proies, ennemis, Wander et affichage se règlent pendant la manche. Modifier un effectif conserve le chef, le score et le niveau. Le compteur d'effectif inclut les agents qui attendent de réapparaître. Les effectifs par défaut suivent le niveau tant que leur curseur reste inchangé. Réinitialiser restaure les réglages de référence du niveau en cours. La case de pause arrête la simulation et le chrono tant que le panneau est ouvert.
 
-La section Obstacles conserve ses valeurs pour le point 3, qui introduira les obstacles et leur évitement dans la Prairie.
+La section Obstacles règle en direct le nombre, la taille, la mobilité, la longueur de l'antenne principale et le poids de l'évitement. La Prairie réserve les zones de départ et laisse des passages entre piliers, rochers, sucettes et tasses. La taille peut être réduite si la place manque. D affiche les antennes, la menace en rouge et la ligne violette vers l'abri du donut.
+
+Le TP 6 reste la référence pour la force : obstacle le plus proche, origine et deux pointes, avec une seconde antenne deux fois plus courte. Un balayage de collision arrête les traversées rapides. En fuite, les donuts visent un point à l'opposé du monstre derrière un obstacle, longent le bord si nécessaire et conservent leur abri jusqu'au délock.

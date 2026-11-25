@@ -15,7 +15,14 @@ class Donut extends Target {
     }
     if (closest) this.lastDetection = now;
     this.locked = Boolean(closest) || now - (this.lastDetection ?? -Infinity) < (settings.unlockSeconds ?? 5) * 1000;
-    this.applyForce(closest ? this.evade(closest, 10) : this.wander(settings.jitter, 55, 30));
+    const field = this.obstacleField;
+    if (closest) this.hidingFrom = closest;
+    else if (!this.locked || !field?.actors.includes(this.hidingFrom)) this.hidingFrom = null;
+    const threat = closest ?? (this.hideCover ? this.hidingFrom : null);
+    const shelter = threat && field?.hideDonuts ? this.hide(threat, field.obstacles) : null;
+    if (!shelter && !closest) this.hideCover = null;
+    const force = shelter ?? (closest ? this.evade(closest, 10) : this.wander(settings.jitter, 55, 30));
+    this.applyForce(force);
   }
 
   show() {

@@ -1,0 +1,66 @@
+class PrairieObstacleField extends ObstacleField {
+  static kinds = ["cake", "chocolate", "lollipop", "cup"];
+
+  constructor(tuning) {
+    super([]);
+    this.tuning = tuning;
+    this.hideDonuts = true;
+  }
+
+  rebuild(actors, starts) {
+    this.actors = actors;
+    this.obstacles = [];
+    const count = this.tuning.obstacleCount;
+    const baseRadius = min(width, height) * 0.052 * this.tuning.obstacleScale;
+    const candidates = [];
+    for (let row = 0; row < 6; row++) {
+      for (let column = 0; column < 9; column++) {
+        candidates.push({ x: width * (0.085 + column * 0.83 / 8), y: height * (0.23 + row * 0.61 / 5) });
+      }
+    }
+    let placed = [];
+    // Choisir la première densité qui laisse un passage entre les obstacles et les agents.
+    for (const compression of [1, 0.88, 0.76, 0.65]) {
+      const next = [];
+      while (next.length < count) {
+        const kind = PrairieObstacleField.kinds[next.length % PrairieObstacleField.kinds.length];
+        const rolling = this.tuning.mobileObstacles && next.length % 4 === 3;
+        const r = baseRadius * compression * (rolling ? 0.72 : [1.05, 1, 0.85, 0.95][next.length % 4]);
+        let point = null;
+        let best = -1;
+        for (const candidate of candidates) {
+          const { x, y } = candidate;
+          if (x < r + 13 || x > width - r - 13 || y < r + 13 || y > height - r - 13) continue;
+          if (starts.some(start => (x - start.x * width) ** 2 + (y - start.y * height) ** 2 < (r + 78) ** 2)) continue;
+          if (actors.some(actor => (x - actor.pos.x) ** 2 + (y - actor.pos.y) ** 2 < (r + actor.r + 11) ** 2)) continue;
+          let clearance = (x - width / 2) ** 2 + (y - height / 2) ** 2;
+          if (next.length) {
+            clearance = Infinity;
+            for (const item of next) {
+              const gap = (x - item.x) ** 2 + (y - item.y) ** 2;
+              if (gap < (r + item.r + 17) ** 2) {
+                clearance = -1;
+                break;
+              }
+              clearance = min(clearance, gap);
+            }
+          }
+          if (clearance > best) {
+            point = candidate;
+            best = clearance;
+          }
+        }
+        if (!point) break;
+        next.push({ ...point, r, kind, rolling });
+      }
+      if (next.length >= placed.length) placed = next;
+      if (placed.length === count) break;
+    }
+    this.obstacles = placed.map(({ x, y, r, kind, rolling }) => {
+      const obstacle = new CakeObstacle(x, y, r, kind, rolling);
+      if (rolling) obstacle.obstacleField = this;
+      return obstacle;
+    });
+    for (const actor of actors) this.place(actor);
+  }
+}

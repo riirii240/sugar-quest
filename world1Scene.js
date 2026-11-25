@@ -60,10 +60,13 @@ class World1Scene extends SugarGame {
       super.populate();
       return;
     }
+    this.field = null;
     this.applyLevelRoster();
     this.resizePracticeAllies();
+    this.practiceStarts = this.party.map(head => ({ x: head.pos.x / width, y: head.pos.y / height }));
+    this.field = new PrairieObstacleField(this.practice);
+    this.rebuildPracticeObstacles();
     for (const key of World1Scene.roster) this.resizePracticeRoster(key);
-    this.refreshPracticeParty();
     this.practicePanel.sync();
   }
 
@@ -86,6 +89,7 @@ class World1Scene extends SugarGame {
     }
     while (this.party.length < wanted) {
       const head = new Monster(random(width * 0.2, width * 0.8), random(height * 0.27, height * 0.74));
+      this.field?.place(head);
       head.ribbon = new Ribbon(head, min(1, Ribbon.totalLimit - this.babyCount()));
       this.party.push(head);
     }
@@ -116,7 +120,10 @@ class World1Scene extends SugarGame {
 
   spawn(type) {
     const actor = super.spawn(type);
-    if (this.practice) actor.wanderSettings = this.practice;
+    if (this.practice) {
+      actor.wanderSettings = this.practice;
+      this.field?.place(actor);
+    }
     return actor;
   }
 
@@ -140,6 +147,7 @@ class World1Scene extends SugarGame {
       }
       if (key === "allies") this.resizePracticeAllies();
       if (key === "tailLimit") this.refreshPracticeParty();
+      if (["obstacleCount", "obstacleScale", "mobileObstacles"].includes(key)) this.rebuildPracticeObstacles();
     }
     this.practicePanel.write(key, value);
   }
@@ -162,6 +170,7 @@ class World1Scene extends SugarGame {
     this.changePracticeSetting("debug", false);
     this.changePracticeSetting("scale", 1);
     this.changePracticeSetting("quality", "standard");
+    this.rebuildPracticeObstacles();
     this.practicePanel.sync();
   }
 
@@ -195,6 +204,36 @@ class World1Scene extends SugarGame {
   clearInput() {
     super.clearInput();
     this.sPressedAt = undefined;
+  }
+
+  practiceBodies() {
+    const actors = [...this.party, ...this.prey, ...this.dangers, ...this.pickups];
+    for (const head of this.party) {
+      for (let i = 0; i < head.ribbon.activeCount; i++) actors.push(head.ribbon.babies[i]);
+    }
+    return actors;
+  }
+
+  rebuildPracticeObstacles() {
+    if (!this.field) return;
+    this.field.rebuild(this.practiceBodies(), this.practiceStarts);
+  }
+
+  moveWorld() {
+    if (this.practice && this.field) {
+      this.field.actors = this.practiceBodies();
+      for (const obstacle of this.field.obstacles) obstacle.advance();
+    }
+    super.moveWorld();
+  }
+
+  showTerrain() {
+    if (this.practice) this.field?.show();
+  }
+
+  resize(scaleX, scaleY) {
+    super.resize(scaleX, scaleY);
+    if (this.practice) this.rebuildPracticeObstacles();
   }
 
   onVictory(stars) {

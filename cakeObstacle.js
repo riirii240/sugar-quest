@@ -27,6 +27,22 @@ class CakeObstacle extends Vehicle {
       pg.ellipse(9, 14, 89, 60);
       return pg;
     }
+    if (kind === "cup") {
+      pg.noFill();
+      pg.stroke("#ad7385");
+      pg.strokeWeight(13);
+      pg.arc(36, 0, 49, 47, -HALF_PI, HALF_PI);
+      pg.stroke("#fff0dd");
+      pg.strokeWeight(4);
+      pg.fill("#d990ab");
+      pg.ellipse(-8, 0, 105, 119);
+      pg.fill("#8b4f49");
+      pg.ellipse(-9, -17, 78, 68);
+      pg.noFill();
+      pg.stroke("#f1d19c");
+      pg.arc(-14, -21, 44, 31, PI, TWO_PI);
+      return pg;
+    }
     const colors = { cake: ["#d88eac", "#ffbfdf"], chocolate: ["#894f4d", "#c37864"],
       lollipop: ["#ac74dc", "#efb5ff"], rolling: ["#f28f6f", "#ffd19c"] };
     const [body, icing] = colors[kind];

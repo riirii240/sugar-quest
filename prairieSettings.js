@@ -70,7 +70,7 @@ class PrairieSettings {
       const section = createElement("details").parent(this.panel);
       section.elt.open = title === "Joueur";
       createElement("summary", title).parent(section);
-      if (title === "Obstacles") createP("Ces valeurs seront utilisées au point 3, quand les obstacles arriveront dans la Prairie.").parent(section);
+      if (title === "Obstacles") createP("D affiche les antennes, les obstacles détectés et les abris des donuts.").parent(section);
       for (const row of rows) this.addRow(section, row);
     }
     const reset = createButton("Réinitialiser").parent(this.panel);

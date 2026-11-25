@@ -103,6 +103,7 @@ class Vehicle {
     this.debugPrediction = null;
     this.wanderDebug = null;
     this.pathDebug = null;
+    this.hideDebug = null;
   }
 
   predictPosition(target, frames) {
@@ -234,9 +235,9 @@ class Vehicle {
   }
 
   // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
-  avoid(obstacles, debug = Vehicle.debug) {
-    const ahead = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 30));
-    const ahead2 = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 15));
+  avoid(obstacles, debug = Vehicle.debug, antenna = 30) {
+    const ahead = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, antenna));
+    const ahead2 = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, antenna / 2));
     let obstacle = null;
     let best = Infinity;
     for (const candidate of obstacles) {
@@ -259,6 +260,46 @@ class Vehicle {
     }
     if (debug) this.avoidDebug = { ahead, ahead2, hit, force: force.copy() };
     return force;
+  }
+
+  // Reynolds — Chercher un abri du côté opposé à la menace.
+  hide(threat, obstacles) {
+    let best = Infinity;
+    let cover = null;
+    let spot = null;
+    for (const obstacle of obstacles) {
+      const offset = p5.Vector.sub(obstacle.pos, threat.pos);
+      if (offset.magSq() < 1 || offset.magSq() > 330 ** 2) continue;
+      const target = offset.setMag(obstacle.r + this.r + 12).add(obstacle.pos);
+      if (target.x < this.r || target.x > width - this.r || target.y < this.r || target.y > height - this.r) continue;
+      if (obstacles.some(other => other !== obstacle && target.dist(other.pos) < this.r + other.r + 5)) continue;
+      const distance = this.pos.dist(target) - (obstacle === this.hideCover ? 15 : 0);
+      if (distance < best) {
+        best = distance;
+        cover = obstacle;
+        spot = target;
+      }
+    }
+    if (!cover) {
+      this.hideCover = null;
+      return null;
+    }
+
+    // Si la ligne droite coupe l'abri, longer son périmètre avant de viser l'arrière.
+    const travel = p5.Vector.sub(spot, this.pos);
+    const fromCenter = p5.Vector.sub(this.pos, cover.pos);
+    const closestAt = constrain(-fromCenter.dot(travel) / Math.max(1, travel.magSq()), 0, 1);
+    const nearest = p5.Vector.add(fromCenter, p5.Vector.mult(travel, closestAt));
+    const radius = cover.r + this.r;
+    let waypoint = spot;
+    if (nearest.magSq() < radius ** 2) {
+      const cross = fromCenter.x * travel.y - fromCenter.y * travel.x;
+      if (cover !== this.hideCover || !this.hideSide) this.hideSide = cross < 0 ? -1 : 1;
+      waypoint = fromCenter.setMag(radius + 15).rotate(this.hideSide * 0.53).add(cover.pos);
+    }
+    this.hideCover = cover;
+    if (Vehicle.debug) this.hideDebug = { spot, waypoint };
+    return waypoint === spot ? this.arrive(spot, 0, false) : this.seek(waypoint);
   }
 
   update() {
@@ -323,7 +364,7 @@ class Vehicle {
     circle(ahead2.x, ahead2.y, 5);
     if (hit) {
       noFill();
-      stroke("#df5474");
+      stroke("#bc2945");
       strokeWeight(2);
       circle(hit.pos.x, hit.pos.y, hit.r * 2 + 5);
       line(this.pos.x, this.pos.y, this.pos.x + force.x * 65, this.pos.y + force.y * 65);
@@ -331,10 +372,22 @@ class Vehicle {
     pop();
   }
 
+  showHideDebug() {
+    if (!this.hideDebug) return;
+    const { spot, waypoint } = this.hideDebug;
+    push();
+    stroke("#6c4097");
+    line(this.pos.x, this.pos.y, waypoint.x, waypoint.y);
+    noFill();
+    circle(spot.x, spot.y, 12);
+    pop();
+  }
+
   showDebug() {
     if (!Vehicle.debug) return;
     this.showPathDebug();
     this.showAvoidDebug();
+    this.showHideDebug();
     push();
     translate(this.pos.x, this.pos.y);
     noFill();

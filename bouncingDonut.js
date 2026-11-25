@@ -23,5 +23,6 @@ class BouncingDonut extends Target {
     }
     this.pos.x = constrain(this.pos.x, x, width - x);
     this.pos.y = constrain(this.pos.y, y, height - y);
+    this.obstacleField?.clearOverlap(this);
   }
 }
