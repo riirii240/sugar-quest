@@ -264,18 +264,19 @@ class SugarGame {
 
   moveParty() {
     const { scale } = this.settings;
+    const practice = this.practice;
     const donuts = this.prey.filter(agent => agent instanceof Target);
     this.preyGrid.rebuild(donuts);
     this.dangerGrid.rebuild(this.dangers);
     for (const monster of this.party) {
       monster.clearSteeringDebug();
       monster.setSize(scale * 0.78);
-      monster.maxSpeed = monster === this.player ? 9 : 6.3;
-      monster.maxForce = monster === this.player ? 0.83 : 0.48;
+      monster.maxSpeed = monster === this.player ? (practice?.playerSpeed ?? 9) : (practice?.allySpeed ?? 6.3);
+      monster.maxForce = monster === this.player ? (practice?.playerForce ?? 0.83) : 0.48;
       if (monster === this.player) {
         monster.vision = null;
         if (this.active("speed")) monster.maxSpeed *= 1.45;
-        monster.slowRadius = 78;
+        monster.slowRadius = practice?.playerSlow ?? 78;
         monster.pilot(this.pointer, this.keyboard ? this.direction : null, this.elapsed);
         this.avoidDanger(monster);
       } else {
@@ -284,7 +285,7 @@ class SugarGame {
       monster.update();
       monster.constrainEdges();
       monster.ribbon.update({ babySpeed: max(10, monster.maxSpeed + 1.5), babyForce: 1,
-        slowRadius: 70, tailSpacing: 25, babySeparation: this.babySeparation }, 25, Vehicle.debug && monster.selected);
+        slowRadius: 70, tailSpacing: practice?.spacing ?? 25, babySeparation: this.babySeparation }, undefined, Vehicle.debug && monster.selected);
     }
     if (this.player.isDashing(this.elapsed)) {
       this.trail.push({ x: this.player.pos.x, y: this.player.pos.y, at: this.elapsed });
@@ -293,8 +294,9 @@ class SugarGame {
   }
 
   moveAlly(monster) {
-    const range = 350;
-    monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, PI * 1.15, this.jitter);
+    const range = this.practice?.allyRange ?? 350;
+    const angle = this.practice ? radians(this.practice.allyAngle) : PI * 1.15;
+    monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, angle, this.jitter);
   }
 
   avoidDanger(monster) {
@@ -312,13 +314,13 @@ class SugarGame {
     for (const agent of this.prey) {
       if (agent instanceof Target) {
         agent.setSize(scale * 0.7);
-        agent.maxSpeed = min(7.2, 3.3 + this.level * 0.32);
+        agent.maxSpeed = min(7.2, 3.3 + this.level * 0.32) * (this.practice?.preySpeed ?? 1);
         agent.maxForce = min(0.62, 0.22 + this.level * 0.027);
         this.moveTarget(agent);
       } else if (agent instanceof Candy) {
         agent.r = 12 * scale;
         const magnet = this.active("magnet") && agent.pos.dist(this.player.pos) < 240 ? this.player : null;
-        agent.applyBehaviors(this.playerGrid.near(agent.pos, 100), 100, magnet);
+        agent.applyBehaviors(this.playerGrid.near(agent.pos, 100), 100, magnet, this.practice?.preySpeed);
       } else {
         agent.r = agent.baseRadius * scale;
         agent.move(this);
@@ -335,9 +337,9 @@ class SugarGame {
 
   moveTarget(agent) {
     if (agent instanceof Donut) {
-      const detectionRadius = 126;
+      const detectionRadius = this.practice?.detectionRadius ?? 126;
       agent.evadeMonsters(this.playerGrid.near(agent.pos, detectionRadius),
-        { detectionRadius, jitter: this.jitter }, this.worldTime);
+        { detectionRadius, jitter: this.jitter, unlockSeconds: this.practice?.unlockSeconds }, this.worldTime);
     } else agent.applyBehaviors();
   }
 

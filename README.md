@@ -19,6 +19,7 @@ Ouvre ensuite `http://localhost:8000`. La carte sauvegarde les mondes débloqué
 | Souris, flèches ou ZQSD | Diriger le chef. |
 | Clic sur un allié | Prendre le contrôle de cet allié. |
 | F | Passer du serpent à la formation V. |
+| ⚙ ou S brièvement dans la Prairie | Ouvrir les réglages en direct. Maintenir S dirige vers le bas. |
 | Espace | Dasher. |
 | P ou Échap | Mettre en pause et accéder aux réglages. |
 | D brièvement ou Maj+D | Afficher les forces et le compteur FPS. Maintenir D dirige vers la droite. |

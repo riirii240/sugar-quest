@@ -17,7 +17,7 @@ class Ribbon {
   }
 
   setLength(length) {
-    this.length = constrain(length, 0, Ribbon.maxLength);
+    this.length = constrain(length, 0, this.lengthLimit ?? Ribbon.maxLength);
     this.syncBabies();
   }
 

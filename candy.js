@@ -27,7 +27,7 @@ class Candy extends Vehicle {
     return "wrapped";
   }
 
-  applyBehaviors(monsters, detection, magnet) {
+  applyBehaviors(monsters, detection, magnet, speedScale = 1) {
     let closest = null;
     let distance = detection;
     this.clearSteeringDebug();
@@ -38,7 +38,7 @@ class Candy extends Vehicle {
         distance = gap;
       }
     }
-    this.maxSpeed = magnet ? 8.5 : closest ? 3.8 : 1.05;
+    this.maxSpeed = (magnet ? 8.5 : closest ? 3.8 : 1.05) * speedScale;
     this.maxForce = magnet ? 0.65 : 0.15;
     if (magnet) this.applyForce(this.arrive(magnet.pos));
     else if (closest) this.applyForce(this.flee(closest.pos));

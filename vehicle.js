@@ -60,6 +60,11 @@ class Vehicle {
 
   // TP: 4-Wander
   wander(jitter = 0.25, distance = 65, radius = 24) {
+    if (this.wanderSettings) {
+      jitter = this.wanderSettings.wanderJitter;
+      distance = this.wanderSettings.wanderDistance;
+      radius = this.wanderSettings.wanderRadius;
+    }
     // Reynolds : un point perturbé sur un cercle placé devant le véhicule.
     this.wanderAngle ??= random(TWO_PI);
     this.wanderAngle += random(-jitter, jitter);

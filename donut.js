@@ -14,7 +14,7 @@ class Donut extends Target {
       }
     }
     if (closest) this.lastDetection = now;
-    this.locked = now - (this.lastDetection ?? -Infinity) < 5000;
+    this.locked = Boolean(closest) || now - (this.lastDetection ?? -Infinity) < (settings.unlockSeconds ?? 5) * 1000;
     this.applyForce(closest ? this.evade(closest, 10) : this.wander(settings.jitter, 55, 30));
   }
 

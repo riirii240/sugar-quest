@@ -98,3 +98,9 @@ Après la victoire, Voir la victoire forme VICTOIRE en bonbons par textToPoints 
 ## Campagne · phase 7
 
 La Prairie affiche quatre bulles de tutoriel pendant le jeu. Le stockage garde l’état de chaque bulle après son premier affichage. Réglages permet de couper les effets ou de régler leur volume. Les bouchées, combos, explosions, alertes et bonus utilisent une seule instance Web Audio partagée par les mondes.
+
+## Prairie · réglages en direct
+
+Le bouton ⚙ et une pression brève sur S ouvrent le panneau latéral. Maintenir S déplace le chef vers le bas. Joueur, alliés, proies, ennemis, Wander et affichage se règlent pendant la manche. Modifier un effectif conserve le chef, le score et le niveau. Le compteur d'effectif inclut les agents qui attendent de réapparaître. Les effectifs par défaut suivent le niveau tant que leur curseur reste inchangé. Réinitialiser restaure les réglages de référence du niveau en cours. La case de pause arrête la simulation et le chrono tant que le panneau est ouvert.
+
+La section Obstacles conserve ses valeurs pour le point 3, qui introduira les obstacles et leur évitement dans la Prairie.
