@@ -22,7 +22,10 @@ class PrairieSettings {
     ]],
     ["Ennemis", [
       ["acid", "Bonbons acides", 0, 14, 1, 2],
-      ["ghost", "Fantômes de sucre", 0, 8, 1, 0],
+      ["ghost", "Fantômes de sucre (niveau 3+)", 0, 8, 1, 0],
+      ["licorice", "Chasseurs réglisse", 0, 10, 1, 1],
+      ["gelatin", "Gardiens gélatine", 0, 10, 1, 1],
+      ["swarm", "Piquants (niveau 4+)", 0, 16, 1, 0],
       ["enemySpeed", "Vitesse des ennemis (×)", 0.25, 2.5, 0.05, 1]
     ]],
     ["Obstacles", [

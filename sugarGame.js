@@ -331,7 +331,7 @@ class SugarGame {
     }
     for (const agent of [...this.dangers, ...this.pickups]) {
       agent.r = agent.baseRadius * scale;
-      agent.move(this);
+      if (!this.isStunned?.(agent)) agent.move(this);
     }
   }
 
@@ -503,9 +503,19 @@ class SugarGame {
       fill(165, 91, 255, 105 * (1 - (this.elapsed - point.at) / 205));
       circle(point.x, point.y, this.player.r * 1.75);
     }
-    for (const actor of [...this.prey, ...this.dangers, ...this.pickups]) actor.show(this.elapsed);
+    for (const actor of [...this.prey, ...this.dangers, ...this.pickups]) {
+      actor.show(this.elapsed);
+      this.showEnemyState?.(actor);
+    }
     for (const monster of this.party) monster.ribbon.show(Vehicle.debug && monster === this.player);
-    for (const monster of this.party) monster.show();
+    for (const monster of this.party) {
+      if (this.blinkingPlayer?.(monster)) {
+        push();
+        drawingContext.globalAlpha = 0.3;
+        monster.show();
+        pop();
+      } else monster.show();
+    }
     for (const effect of this.explosions) effect.show();
     for (const popup of this.popups) popup.show();
     if (!this.scenery.sky || quality === "low") for (const wave of this.waves) wave.show();

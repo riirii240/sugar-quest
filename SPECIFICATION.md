@@ -11,7 +11,7 @@ Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaqu
 - Une pression brève sur **D** ou **Maj+D** bascule le debug. Maintenir **D** dirige le monstre vers la droite.
 - Dans la Prairie, seules les captures du monstre contrôlé et de ses bébés déclenchent un combo, plafonné à ×4. Deux secondes sans prise du joueur le ramènent à ×1. Les alliés contribuent au score et au quota avec un multiplicateur de ×1. Chaque capture arrête le mouvement 80 ms, sans suspendre le chrono. Le cœur rare vaut 100 points et le papillon de sucre 250 avant le combo.
 - L’aimant attire les bonbons proches, le bonus de vitesse accélère le chef, et le temps gelé immobilise le monde pendant trois secondes. Le joueur conserve le contrôle.
-- Un bonbon acide retire une vie et la moitié de la queue. Le fantôme signale sa charge par une pulsation de 0,5 s, puis peut voler trois bébés. Trois vies au départ.
+- Un bonbon acide retire une vie et la moitié de la queue. Le fantôme signale sa charge par une pulsation de 0,5 s. Dans la Prairie, son contact retire une vie et la moitié du ruban comme les autres ennemis. Trois vies au départ.
 - Le résultat d’un niveau indique de 0 à 3 étoiles. Un niveau réussi vaut une étoile, avec une étoile supplémentaire pour les trois vies conservées et une pour un combo ×4. Le record est enregistré dans le navigateur quand le stockage local est disponible.
 
 ## Comportements en jeu
@@ -106,3 +106,15 @@ Le bouton ⚙ et une pression brève sur S ouvrent le panneau latéral. Mainteni
 La section Obstacles règle en direct le nombre, la taille, la mobilité, la longueur de l'antenne principale et le poids de l'évitement. La Prairie réserve les zones de départ et laisse des passages entre piliers, rochers, sucettes et tasses. La taille peut être réduite si la place manque. D affiche les antennes, la menace en rouge et la ligne violette vers l'abri du donut.
 
 Le TP 6 reste la référence pour la force : obstacle le plus proche, origine et deux pointes, avec une seconde antenne deux fois plus courte. Un balayage de collision arrête les traversées rapides. En fuite, les donuts visent un point à l'opposé du monstre derrière un obstacle, longent le bord si nécessaire et conservent leur abri jusqu'au délock.
+
+## Prairie · ennemis
+
+| Ennemi | Comportement |
+|---|---|
+| Chasseur réglisse | Errance, puis Pursue avec 14 frames de prédiction. |
+| Gardien gélatine | Garde un cercle de 118 px, charge dès que le joueur y entre et rejoint son poste après la sortie. |
+| Bonbon acide | Seek quand le chef est proche. |
+| Fantôme de sucre | À partir du niveau 3, pulsation avant la charge prédictive. |
+| Piquants | À partir du niveau 4, groupes coordonnés et charge vers le joueur à portée. |
+
+Les ennemis combinent leurs forces avec l'évitement. Un contact avec un obstacle mobile les assomme pendant trois secondes. Un anneau doré signale qu'ils sont inoffensifs. Un ennemi actif fait perdre une vie et la moitié de la queue, arrondie à l'entier inférieur. Le monstre contrôlé clignote pendant les 1,5 secondes d'invincibilité. Le panneau Ennemis règle en direct les effectifs autorisés au niveau courant.

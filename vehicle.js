@@ -236,29 +236,39 @@ class Vehicle {
 
   // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
   avoid(obstacles, debug = Vehicle.debug, antenna = 30) {
-    const ahead = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, antenna));
-    const ahead2 = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, antenna / 2));
+    const { x, y } = this.pos;
+    const vx = this.vel.x * antenna;
+    const vy = this.vel.y * antenna;
     let obstacle = null;
-    let best = Infinity;
+    let nearest = Infinity;
     for (const candidate of obstacles) {
       if (candidate === this) continue;
-      const d = this.pos.dist(candidate.pos);
-      if (d < best) {
-        best = d;
+      const distance = (candidate.pos.x - x) ** 2 + (candidate.pos.y - y) ** 2;
+      if (distance < nearest) {
+        nearest = distance;
         obstacle = candidate;
       }
     }
-    let force = createVector();
+    const force = createVector();
     let hit = null;
     if (obstacle) {
-      const points = [ahead, ahead2, this.pos];
-      const nearest = points.reduce((a, b) => obstacle.pos.dist(a) <= obstacle.pos.dist(b) ? a : b);
-      if (obstacle.pos.dist(nearest) < obstacle.r + this.r / 2) {
+      const dx = x - obstacle.pos.x;
+      const dy = y - obstacle.pos.y;
+      const distanceAhead = (dx + vx) ** 2 + (dy + vy) ** 2;
+      const distanceHalf = (dx + vx / 2) ** 2 + (dy + vy / 2) ** 2;
+      const best = Math.min(distanceAhead, distanceHalf, nearest);
+      if (best < (obstacle.r + this.r / 2) ** 2) {
         hit = obstacle;
-        force = p5.Vector.sub(nearest, obstacle.pos).setMag(this.maxForce / 2);
+        const offset = best === distanceAhead ? 1 : best === distanceHalf ? 0.5 : 0;
+        force.set(dx + vx * offset, dy + vy * offset).setMag(this.maxForce / 2);
       }
     }
-    if (debug) this.avoidDebug = { ahead, ahead2, hit, force: force.copy() };
+    if (debug) this.avoidDebug = {
+      ahead: createVector(x + vx, y + vy),
+      ahead2: createVector(x + vx / 2, y + vy / 2),
+      hit,
+      force: force.copy()
+    };
     return force;
   }
 

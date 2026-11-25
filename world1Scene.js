@@ -11,6 +11,7 @@ class World1Scene extends SugarGame {
       this.tutorial = new PrairieTutorial(progress, this.ui.hud);
       this.practice = { ...PrairieSettings.defaults(), pauseSettings: false };
       this.changedRoster = new Set();
+      this.swarmGrid = new SpatialHash(62);
       this.practicePanel = new PrairieSettings(this);
     }
   }
@@ -53,7 +54,8 @@ class World1Scene extends SugarGame {
     this.show();
   }
 
-  static roster = ["wing", "bounce", "candy", "butterfly", "acid", "ghost"];
+  static enemyTypes = ["acid", "ghost", "licorice", "gelatin", "swarm"];
+  static roster = ["wing", "bounce", "candy", "butterfly", ...World1Scene.enemyTypes];
 
   populate() {
     if (!this.practice) {
@@ -74,7 +76,9 @@ class World1Scene extends SugarGame {
     const defaults = {
       wing: min(12, 5 + this.level), bounce: min(7, 2 + this.level),
       candy: min(9, 4 + this.level), butterfly: min(3, 1 + floor(this.level / 3)),
-      acid: min(7, 1 + this.level), ghost: this.level >= 7 ? 2 : Number(this.level >= 3)
+      acid: min(7, 1 + this.level), ghost: this.level >= 7 ? 2 : Number(this.level >= 3),
+      licorice: min(4, 1 + floor(this.level / 2)), gelatin: min(5, 1 + floor(this.level / 3)),
+      swarm: this.level >= 4 ? min(12, 4 + (this.level - 4) * 2) : 0
     };
     for (const [key, count] of Object.entries(defaults)) {
       if (!this.changedRoster.has(key)) this.practice[key] = count;
@@ -105,25 +109,37 @@ class World1Scene extends SugarGame {
   }
 
   resizePracticeRoster(type) {
-    const group = type === "acid" || type === "ghost" ? this.dangers : this.prey;
+    const group = World1Scene.enemyTypes.includes(type) ? this.dangers : this.prey;
+    const locked = (type === "ghost" && this.level < 3) || (type === "swarm" && this.level < 4);
+    const wanted = locked ? 0 : this.practice[type];
     const pending = item => item.type === type;
     const present = actor => actor.spawnType === type;
     let count = group.filter(present).length + this.pending.filter(pending).length;
-    while (count > this.practice[type]) {
+    while (count > wanted) {
       const index = this.pending.findLastIndex(pending);
       if (index >= 0) this.pending.splice(index, 1);
       else group.splice(group.findLastIndex(present), 1);
       count--;
     }
-    for (; count < this.practice[type]; count++) this.spawn(type);
+    for (; count < wanted; count++) this.spawn(type);
   }
 
   spawn(type) {
-    const actor = super.spawn(type);
-    if (this.practice) {
-      actor.wanderSettings = this.practice;
-      this.field?.place(actor);
+    if (!this.practice) return super.spawn(type);
+    let actor;
+    if (["licorice", "gelatin", "swarm"].includes(type)) {
+      const x = type === "swarm" ? width * random(0.72, 0.83)
+        : constrain(this.player.pos.x + (random() < 0.5 ? -1 : 1) * width * 0.26, width * 0.12, width * 0.88);
+      const y = type === "swarm" ? height * random(0.38, 0.55) : height * random(0.28, 0.72);
+      actor = new PrairieEnemy(x, y, type);
+      this.dangers.push(actor);
+    } else {
+      actor = super.spawn(type);
     }
+    actor.prairieEnemy = World1Scene.enemyTypes.includes(type);
+    actor.wanderSettings = this.practice;
+    this.field?.place(actor);
+    if (actor.anchor) actor.anchor.set(actor.pos);
     return actor;
   }
 
@@ -221,10 +237,54 @@ class World1Scene extends SugarGame {
 
   moveWorld() {
     if (this.practice && this.field) {
+      this.field.time = this.elapsed;
       this.field.actors = this.practiceBodies();
+      this.swarmGrid.rebuild(this.dangers.filter(agent => agent.kind === "swarm"));
       for (const obstacle of this.field.obstacles) obstacle.advance();
     }
     super.moveWorld();
+  }
+
+  isStunned(agent) {
+    return Boolean(this.practice && agent.prairieEnemy && (agent.stunnedUntil ?? 0) > this.elapsed);
+  }
+
+  handleDangers() {
+    if (!this.practice) {
+      super.handleDangers();
+      return;
+    }
+    if (this.elapsed < this.invulnerableUntil) return;
+    const index = this.dangers.findIndex(enemy => !this.isStunned(enemy) && this.touches(this.player, enemy));
+    if (index < 0) return;
+    const enemy = this.dangers[index];
+    this.lives--;
+    this.player.ribbon.setLength(floor(this.player.ribbon.length / 2));
+    this.dangers.splice(index, 1);
+    this.pending.push({ type: enemy.spawnType, at: this.elapsed + 2100 });
+    this.invulnerableUntil = this.elapsed + 1500;
+    this.shake = 7;
+    this.effects?.play("explosion");
+    if (!this.lives) this.finish(false);
+  }
+
+  blinkingPlayer(monster) {
+    return Boolean(this.practice && monster === this.player && this.elapsed < this.invulnerableUntil
+      && floor(this.elapsed / 105) % 2 === 0);
+  }
+
+  showEnemyState(enemy) {
+    if (!this.isStunned(enemy)) return;
+    push();
+    noFill();
+    stroke("#ffdb6a");
+    strokeWeight(3);
+    ellipse(enemy.pos.x, enemy.pos.y - enemy.r, enemy.r * 2, 9);
+    noStroke();
+    fill("#fff5a5");
+    const cx = enemy.pos.x + cos(this.elapsed * 0.012) * enemy.r;
+    circle(cx, enemy.pos.y - enemy.r - 7, 6);
+    pop();
   }
 
   showTerrain() {
@@ -233,7 +293,10 @@ class World1Scene extends SugarGame {
 
   resize(scaleX, scaleY) {
     super.resize(scaleX, scaleY);
-    if (this.practice) this.rebuildPracticeObstacles();
+    if (this.practice) {
+      for (const enemy of this.dangers) if (enemy.anchor) enemy.anchor.set(enemy.anchor.x * scaleX, enemy.anchor.y * scaleY);
+      this.rebuildPracticeObstacles();
+    }
   }
 
   onVictory(stars) {

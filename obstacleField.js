@@ -90,13 +90,14 @@ class ObstacleField {
     if (!hit) {
       agent.blockedSteps = 0;
       agent.escapeSide = undefined;
-      return;
+      return null;
     }
     const normal = p5.Vector.sub(agent.pos, hit.obstacle.pos).normalize();
     const inward = agent.vel.dot(normal);
     if (inward < 0) agent.vel.sub(normal.copy().mult(inward));
     agent.contactNormal = normal;
     agent.blockedSteps = (agent.blockedSteps ?? 0) + 1;
+    return hit;
   }
 
   resize(scaleX, scaleY) {

@@ -5,6 +5,20 @@ class PrairieObstacleField extends ObstacleField {
     super([]);
     this.tuning = tuning;
     this.hideDonuts = true;
+    this.time = 0;
+  }
+
+  integrate(agent) {
+    const hit = super.integrate(agent);
+    if (!hit) return null;
+    const enemy = agent.rolling && hit.obstacle.prairieEnemy ? hit.obstacle
+      : agent.prairieEnemy && hit.obstacle.rolling ? agent : null;
+    if (enemy && (enemy.stunnedUntil ?? 0) <= this.time) {
+      enemy.stunnedUntil = this.time + 3000;
+      enemy.vel.set(0, 0);
+      enemy.acc.set(0, 0);
+    }
+    return hit;
   }
 
   rebuild(actors, starts) {
