@@ -4,12 +4,12 @@ Jeu autonome en p5.js. Ouvrir `Projet-SugarQuest/index.html` avec Live Server, p
 
 ## Partie
 
-Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaque niveau dure 60 secondes et fixe un nombre de donuts à manger, en commençant par 15. Les captures des alliés et des bébés contribuent à cet objectif. Les donuts, bonbons et papillons réapparaissent au cours du niveau. La difficulté augmente avec le niveau et le fantôme apparaît à partir du niveau 3.
+Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaque niveau de la Prairie fixe un quota de donuts à manger en 60 secondes maximum, en commençant par 15. La carte de victoire apparaît dès que le quota est atteint. Les captures des alliés et des bébés contribuent à cet objectif. Les donuts, bonbons et papillons réapparaissent au cours du niveau. La difficulté augmente avec le niveau et le fantôme apparaît à partir du niveau 3.
 
 - **Souris ou flèches / ZQSD** pour piloter. Cliquer sur un allié échange le monstre contrôlé.
 - **F** alterne serpent et V. **Espace** déclenche le dash, rechargeable en deux secondes. **P** ou **Échap** ouvre la pause et les réglages.
 - Une pression brève sur **D** ou **Maj+D** bascule le debug. Maintenir **D** dirige le monstre vers la droite.
-- Les captures rapprochées donnent un combo plafonné à ×4. Chaque capture arrête le mouvement 80 ms, sans suspendre le chrono. Le cœur rare vaut 100 points et le papillon de sucre 250 avant le combo.
+- Dans la Prairie, seules les captures du monstre contrôlé et de ses bébés déclenchent un combo, plafonné à ×4. Deux secondes sans prise du joueur le ramènent à ×1. Les alliés contribuent au score et au quota avec un multiplicateur de ×1. Chaque capture arrête le mouvement 80 ms, sans suspendre le chrono. Le cœur rare vaut 100 points et le papillon de sucre 250 avant le combo.
 - L’aimant attire les bonbons proches, le bonus de vitesse accélère le chef, et le temps gelé immobilise le monde pendant trois secondes. Le joueur conserve le contrôle.
 - Un bonbon acide retire une vie et la moitié de la queue. Le fantôme signale sa charge par une pulsation de 0,5 s, puis peut voler trois bébés. Trois vies au départ.
 - Le résultat d’un niveau indique de 0 à 3 étoiles. Un niveau réussi vaut une étoile, avec une étoile supplémentaire pour les trois vies conservées et une pour un combo ×4. Le record est enregistré dans le navigateur quand le stockage local est disponible.
@@ -31,7 +31,7 @@ Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaqu
 | ADN de poids et perceptions | 8-EvolutionarySteeringBehavior | Épreuve de survie, nourriture, poison, mutation et clonage. | D · rayons de perception |
 | ADN de forces | 10-missiles genetic algo | Cent bébés cherchent le donut d’or. Sélection, croisement et mutation à chaque génération. | D · trajectoire de référence supplémentaire |
 
-Les comportements de steering sont calculés par `Vehicle`. Le clavier applique une force au chef. Les bébés ne subissent aucune contrainte de bord. Au-delà de 400 px du chef, ils sont replacés près de lui et reprennent le suivi.
+Les comportements de steering sont calculés par `Vehicle`. Le clavier applique une force au chef. Dans la Prairie, une légère séparation locale s'ajoute à l'arrivée vers le prédécesseur en mode serpent. Les bébés ne subissent aucune contrainte de bord. Au-delà de 400 px du chef, ils sont replacés près de lui et reprennent le suivi.
 
 ## Rendu et limites
 

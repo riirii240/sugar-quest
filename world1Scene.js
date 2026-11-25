@@ -3,7 +3,13 @@ class World1Scene extends SugarGame {
     super(scenery);
     this.progress = progress;
     this.exitToMap = exitToMap;
-    if (new.target === World1Scene) this.tutorial = new PrairieTutorial(progress, this.ui.hud);
+    if (new.target === World1Scene) {
+      this.finishOnQuota = true;
+      this.comboWindow = 2000;
+      this.playerComboOnly = true;
+      this.babySeparation = 0.24;
+      this.tutorial = new PrairieTutorial(progress, this.ui.hud);
+    }
   }
 
   enter() {

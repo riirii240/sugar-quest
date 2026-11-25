@@ -214,7 +214,11 @@ class SugarGame {
   update(x, y, dt, now) {
     if (this.state !== "play") return;
     this.elapsed += min(dt, 100);
-    if (this.elapsed - this.lastBite > 1350) this.combo = 1;
+    if (this.elapsed - this.lastBite >= (this.comboWindow ?? 1350)) this.combo = 1;
+    if (this.finishOnQuota && this.canFinishRound()) {
+      this.finish(true);
+      return;
+    }
     if (this.elapsed >= 60000) {
       this.elapsed = 60000;
       this.finish(this.canFinishRound());
@@ -227,6 +231,10 @@ class SugarGame {
       this.moveParty();
       if (!frozen) this.moveWorld();
       this.capture(now);
+      if (this.finishOnQuota && this.canFinishRound()) {
+        this.finish(true);
+        return;
+      }
       if (!frozen && this.state === "play") this.handleDangers();
       this.handlePickups();
       this.restock();
@@ -276,7 +284,7 @@ class SugarGame {
       monster.update();
       monster.constrainEdges();
       monster.ribbon.update({ babySpeed: max(10, monster.maxSpeed + 1.5), babyForce: 1,
-        slowRadius: 70, tailSpacing: 25 }, 25, Vehicle.debug && monster.selected);
+        slowRadius: 70, tailSpacing: 25, babySeparation: this.babySeparation }, 25, Vehicle.debug && monster.selected);
     }
     if (this.player.isDashing(this.elapsed)) {
       this.trail.push({ x: this.player.pos.x, y: this.player.pos.y, at: this.elapsed });
@@ -377,17 +385,22 @@ class SugarGame {
       const owner = biter.owner ?? biter;
       const donut = prey instanceof Target;
       if (donut) this.eaten++;
-      this.combo = this.elapsed - this.lastBite <= 1350 ? min(4, this.combo + 1) : 1;
-      this.lastBite = this.elapsed;
-      this.bestCombo = max(this.bestCombo, this.combo);
-      const points = (donut ? (biter.owner ? 50 : 100) : prey.points) * this.combo
+      let multiplier = 1;
+      if (!this.playerComboOnly || owner === this.player) {
+        this.combo = this.elapsed - this.lastBite < (this.comboWindow ?? 1350) ? min(4, this.combo + 1) : 1;
+        this.lastBite = this.elapsed;
+        this.bestCombo = max(this.bestCombo, this.combo);
+        multiplier = this.combo;
+      }
+      const points = (donut ? (biter.owner ? 50 : 100) : prey.points) * multiplier
         + this.grow(owner.ribbon, donut ? 1 : prey.growth ?? 0);
       this.score += points;
       this.prey.splice(i, 1);
       this.pending.push({ type: prey.spawnType, at: this.elapsed + 680 });
       this.hitStopUntil = max(this.hitStopUntil, now + 80);
       this.shake = max(this.shake, 3.5);
-      this.biteEffects(prey, points);
+      this.biteEffects(prey, points, multiplier > 1 ? "combo" : "bite");
+      if (this.finishOnQuota && this.canFinishRound()) break;
     }
   }
 

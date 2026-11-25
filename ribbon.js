@@ -65,7 +65,10 @@ class Ribbon {
         const target = this.targets[i].set(x, y).rotate(this.leader.heading).add(this.leader.pos);
         baby.follow(target, 0, false);
       } else {
-        baby.follow(previous.pos, spacing, debug && i === 0);
+        // Le chef guide le premier bébé. Chaque autre anneau vise le précédent.
+        const separation = settings.babySeparation && this.length > 1
+          ? baby.separateRibbon(this.babies, settings.babySeparation, i, this.leader.heading) : null;
+        baby.follow(previous.pos, spacing, debug && i === 0, separation);
       }
       previous = baby;
     }

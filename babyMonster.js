@@ -28,9 +28,10 @@ class BabyMonster extends Vehicle {
     return pg;
   }
 
-  follow(target, distance, showDebug) {
+  follow(target, distance, showDebug, separation) {
     this.arrivalDebug = null;
     this.applyForce(this.arrive(target, distance, showDebug));
+    if (separation) this.applyForce(separation);
     this.update();
   }
 

@@ -142,6 +142,30 @@ class Vehicle {
     this.acc.add(this.mass === 1 ? force : p5.Vector.div(force, this.mass));
   }
 
+  // TP: 7-Boids — Séparation courte, pondérée par l'inverse du carré de la distance.
+  separateRibbon(neighbors, strength, index, heading) {
+    let x = 0, y = 0;
+    for (const other of neighbors) {
+      if (other === this) continue;
+      const dx = this.pos.x - other.pos.x;
+      const dy = this.pos.y - other.pos.y;
+      const sq = dx * dx + dy * dy;
+      const range = (this.r + other.r) * 0.82;
+      if (sq >= range * range) continue;
+      if (sq < 0.0001) {
+        const side = index % 2 === 0 ? -1 : 1;
+        x += -sin(heading) * side;
+        y += cos(heading) * side;
+      } else {
+        const weight = (1 - Math.sqrt(sq) / range) / sq;
+        x += dx * weight;
+        y += dy * weight;
+      }
+    }
+    const force = this.ribbonSeparationForce ??= createVector();
+    return force.set(x, y).mult(12).limit(this.maxForce * strength);
+  }
+
   // TP: 7-Boids — Un seul parcours des voisins pour les trois comportements.
   flockForces(neighbors, radius) {
     let alignX = 0, alignY = 0, sepX = 0, sepY = 0;
