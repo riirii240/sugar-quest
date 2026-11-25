@@ -36,6 +36,13 @@ class BabyMonster extends Vehicle {
 
   show(debug) {
     const { x, y } = this.pos;
+    if (this.champion) {
+      push();
+      noStroke();
+      fill("#ffd875aa");
+      circle(x, y, this.r * 2.45);
+      pop();
+    }
     image(BabyMonster.sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
     if (debug) {
       this.showArrivalDebug();

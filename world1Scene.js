@@ -10,6 +10,15 @@ class World1Scene extends SugarGame {
     this.start();
   }
 
+  start() {
+    super.start();
+    if (this.progress.champion) {
+      this.player.championInRibbon = true;
+      this.player.ribbon.setLength(this.player.ribbon.length + 1);
+      this.player.ribbon.babies[0].champion = true;
+    }
+  }
+
   leave() {
     this.clearInput();
     this.ui.root.elt.hidden = true;

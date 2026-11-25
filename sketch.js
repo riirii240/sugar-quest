@@ -65,6 +65,13 @@ function showFps(now) {
   }
 }
 
+function mouseDragged() {
+  if (scenes.current === scenes.arena) {
+    scenes.click(mouseX, mouseY);
+    return false;
+  }
+}
+
 function keyPressed(event) {
   return scenes?.keyDown(event);
 }

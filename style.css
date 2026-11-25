@@ -121,3 +121,13 @@ h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
 .campaign-map { position: fixed; z-index: 3; }
 .campaign-map .campaign-button:disabled { color: #765f7b; background: #f2eaf3; cursor: default; }
 .fps-badge { position: fixed; z-index: 4; }
+
+.arena-ui { position: fixed; inset: 0; z-index: 3; pointer-events: none; text-align: center; }
+.arena-heading { margin: 7px auto 0; padding: 3px 12px; width: max-content; max-width: calc(100% - 16px); border-radius: 13px; background: #fff8fbef; }
+.arena-heading h1 { font-size: clamp(1.05rem, 3vw, 1.45rem); margin: 0 0 3px; }
+.arena-heading div { font-size: clamp(0.72rem, 2vw, 0.87rem); }
+.arena-controls { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; align-items: center; flex-wrap: wrap; width: min(820px, 96%); gap: 6px; }
+.arena-controls button, .arena-settings { pointer-events: auto; background: #fff8fb; color: #542b62; padding: 5px 9px; border: 1px solid #d8b5e1; border-radius: 10px; font-size: 0.83rem; }
+.arena-settings summary { cursor: pointer; }
+.arena-settings label { display: flex; align-items: center; }
+.arena-settings input { width: 100px; }

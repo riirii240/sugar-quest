@@ -70,4 +70,15 @@ Le Ciel des Nuées s'ouvre après la Forêt. Le joueur et ses alliés doivent pr
 | Confinement et évitement | Poids 10 et 15. La force de confinement soustrait la vitesse actuelle conformément au modèle de Vehicle. | 7-Boids et 6-ObstacleAvoidance |
 | Evade et pursue | Les donuts s'écartent du joueur. Les oiseaux anticipent leur proie. | 6-PursuitEvasion |
 
-Avec D actif, cliquer sur un donut montre ses deux rayons et ses trois forces : séparation en rose, alignement en bleu, cohésion en vert. Le diagnostic s'applique à un seul donut pour garder la nuée lisible. La victoire débloque l'Arène génétique sur la carte avant le Château Acide. L'arène sera jouable en phase 5.
+Avec D actif, cliquer sur un donut montre ses deux rayons et ses trois forces : séparation en rose, alignement en bleu, cohésion en vert. Le diagnostic s'applique à un seul donut pour garder la nuée lisible. La victoire débloque l'Arène génétique sur la carte avant le Château Acide.
+
+## Campagne · phase 5
+
+L'Arène génétique se débloque après le Ciel des Nuées. Avant de lancer l'évolution, dessiner ou glisser sur le plateau pour poser des obstacles. Réglages permet de changer la mutation, par défaut à 1 %. Échap ouvre ou ferme les réglages et suspend les pas de simulation pendant leur ouverture. Le bouton ×10 exécute dix pas avant chaque image.
+
+| Épreuve | Règles | TP |
+|---|---|---|
+| Donut d'or | 100 bébés, 300 forces par ADN, sélection par fitness, croisement en un point et mutation par gène. Plus courte distance atteinte et temps alimentent la fitness à la puissance 4, collision ×0,1 et arrivée ×2. | 10-missiles genetic algo |
+| Survie | Quatre gènes déterminent les poids et rayons de perception de la nourriture et du poison. Santé décroissante, nourriture +0,2, poison −1, clonage à 0,2 % par pas. L'objectif est d'avoir au moins un survivant à 300 pas. | 8-EvolutionarySteeringBehavior |
+
+Le graphique montre la meilleure fitness de chaque génération sur une échelle logarithmique. D affiche aussi les trajectoires de référence et les perceptions en survie. Réussir les deux épreuves conserve le champion dans la progression, l'ajoute aux queues des mondes ordinaires avec +8 % de vitesse et débloque le Château Acide. Le Château sera jouable en phase 6.
