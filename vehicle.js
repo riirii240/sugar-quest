@@ -142,9 +142,39 @@ class Vehicle {
     this.acc.add(this.mass === 1 ? force : p5.Vector.div(force, this.mass));
   }
 
+  // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
+  avoid(obstacles) {
+    const ahead = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 30));
+    const ahead2 = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 15));
+    let obstacle = null;
+    let best = Infinity;
+    for (const candidate of obstacles) {
+      if (candidate === this) continue;
+      const d = this.pos.dist(candidate.pos);
+      if (d < best) {
+        best = d;
+        obstacle = candidate;
+      }
+    }
+    let force = createVector();
+    let hit = null;
+    if (obstacle) {
+      const points = [ahead, ahead2, this.pos];
+      const nearest = points.reduce((a, b) => obstacle.pos.dist(a) <= obstacle.pos.dist(b) ? a : b);
+      if (obstacle.pos.dist(nearest) < obstacle.r + this.r / 2) {
+        hit = obstacle;
+        force = p5.Vector.sub(nearest, obstacle.pos).setMag(this.maxForce / 2);
+      }
+    }
+    if (Vehicle.debug) this.avoidDebug = { ahead, ahead2, hit, force: force.copy() };
+    return force;
+  }
+
   update() {
+    if (this.obstacleField) this.obstacleField.steer(this);
     this.vel.add(this.acc).limit(this.maxSpeed);
-    this.pos.add(this.vel);
+    if (this.obstacleField) this.obstacleField.integrate(this);
+    else this.pos.add(this.vel);
     this.acc.set(0, 0);
   }
 
@@ -186,9 +216,34 @@ class Vehicle {
     pop();
   }
 
+  showAvoidDebug() {
+    if (!Vehicle.debug || !this.avoidDebug) return;
+    const { ahead, ahead2, hit, force } = this.avoidDebug;
+    push();
+    strokeWeight(1);
+    stroke("#e69b35a8");
+    line(this.pos.x, this.pos.y, ahead.x, ahead.y);
+    stroke("#7448a6a8");
+    line(this.pos.x, this.pos.y, ahead2.x, ahead2.y);
+    noStroke();
+    fill("#f6a821");
+    circle(ahead.x, ahead.y, 5);
+    fill("#9c6bd1");
+    circle(ahead2.x, ahead2.y, 5);
+    if (hit) {
+      noFill();
+      stroke("#df5474");
+      strokeWeight(2);
+      circle(hit.pos.x, hit.pos.y, hit.r * 2 + 5);
+      line(this.pos.x, this.pos.y, this.pos.x + force.x * 65, this.pos.y + force.y * 65);
+    }
+    pop();
+  }
+
   showDebug() {
     if (!Vehicle.debug) return;
     this.showPathDebug();
+    this.showAvoidDebug();
     push();
     translate(this.pos.x, this.pos.y);
     noFill();

@@ -3,11 +3,13 @@ class ProgressStore {
     this.unlocked = 1;
     this.stars = 0;
     this.caramelStars = 0;
+    this.forestStars = 0;
     try {
       const record = JSON.parse(localStorage.getItem("sugar-quest-worlds"));
       if (Number.isInteger(record?.unlocked)) this.unlocked = Math.min(5, Math.max(1, record.unlocked));
       if (Number.isInteger(record?.stars)) this.stars = Math.min(3, Math.max(0, record.stars));
       if (Number.isInteger(record?.caramelStars)) this.caramelStars = Math.min(3, Math.max(0, record.caramelStars));
+      if (Number.isInteger(record?.forestStars)) this.forestStars = Math.min(3, Math.max(0, record.forestStars));
     } catch { /* La progression reste disponible en mémoire. */ }
   }
 
@@ -23,9 +25,15 @@ class ProgressStore {
     this.save();
   }
 
+  completeForest(stars) {
+    this.unlocked = Math.max(4, this.unlocked);
+    this.forestStars = Math.max(this.forestStars, stars);
+    this.save();
+  }
+
   save() {
     try {
-      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars }));
+      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars, forestStars: this.forestStars }));
     } catch { /* Le déblocage reste visible pendant la session. */ }
   }
 }

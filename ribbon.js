@@ -35,6 +35,7 @@ class Ribbon {
       const baby = new BabyMonster(anchor.x - separation * cos(this.leader.heading),
         anchor.y - separation * sin(this.leader.heading));
       baby.owner = this.leader;
+      this.leader.obstacleField?.place(baby);
       this.babies.push(baby);
     }
     this.babies.length = count;
@@ -51,6 +52,7 @@ class Ribbon {
           this.leader.pos.y - distance * sin(this.leader.heading));
         baby.vel.set(this.leader.vel);
         baby.acc.set(0, 0);
+        baby.obstacleField?.clearOverlap(baby);
       }
       baby.r = this.formation ? 12 : lerp(15, 5, i / max(1, this.length - 1));
       baby.maxSpeed = this.formation ? max(settings.babySpeed, this.leader.maxSpeed + 3) : settings.babySpeed;

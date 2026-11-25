@@ -74,6 +74,7 @@ class Monster extends Vehicle {
     if ((this.pos.y <= y && this.vel.y < 0) || (this.pos.y >= height - y && this.vel.y > 0)) this.vel.y = 0;
     this.pos.x = constrain(this.pos.x, x, width - x);
     this.pos.y = constrain(this.pos.y, y, height - y);
+    this.obstacleField?.clearOverlap(this);
   }
 
   contains(x, y) {

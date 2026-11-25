@@ -1,0 +1,68 @@
+class CakeObstacle extends Vehicle {
+  static sprites = new Map();
+
+  constructor(x, y, radius, kind, rolling = false) {
+    super(x, y);
+    this.r = radius;
+    this.kind = kind;
+    this.rolling = rolling;
+    this.maxSpeed = rolling ? 0.85 : 0;
+    this.maxForce = 0.075;
+    if (!CakeObstacle.sprites.has(kind)) CakeObstacle.sprites.set(kind, CakeObstacle.paint(kind));
+  }
+
+  static paint(kind) {
+    const pg = createGraphics(144, 144);
+    pg.pixelDensity(1);
+    pg.translate(72, 72);
+    pg.stroke("#fff0dd");
+    pg.strokeWeight(4);
+    const colors = { cake: ["#d88eac", "#ffbfdf"], chocolate: ["#894f4d", "#c37864"],
+      lollipop: ["#ac74dc", "#efb5ff"], rolling: ["#f28f6f", "#ffd19c"] };
+    const [body, icing] = colors[kind];
+    pg.fill(body);
+    pg.circle(0, 0, 133);
+    pg.noStroke();
+    pg.fill(icing);
+    pg.circle(0, -5, 102);
+    if (kind === "lollipop" || kind === "rolling") {
+      pg.noFill();
+      pg.stroke("#fff5db");
+      pg.strokeWeight(6);
+      pg.beginShape();
+      for (let i = 0; i <= 50; i++) {
+        const angle = i * 0.29;
+        const radius = i * 0.92;
+        pg.vertex(cos(angle) * radius, sin(angle) * radius - 5);
+      }
+      pg.endShape();
+    } else {
+      pg.fill(body);
+      pg.rect(-44, -22, 88, 9, 4);
+      pg.rect(-40, 8, 80, 9, 4);
+      pg.fill("#fff2da");
+      pg.ellipse(-22, -36, 29, 9);
+      pg.ellipse(12, 31, 24, 7);
+    }
+    return pg;
+  }
+
+  advance() {
+    if (!this.rolling) return;
+    const margin = this.r + 25;
+    const goal = this.pos.x < margin || this.pos.x > width - margin
+      || this.pos.y < margin || this.pos.y > height - margin;
+    this.applyForce(goal ? this.seek(createVector(width / 2, height / 2)) : this.wander(0.18, 34, 15));
+    this.update();
+  }
+
+  show() {
+    push();
+    translate(this.pos.x, this.pos.y);
+    if (this.rolling) rotate(this.pos.x * 0.045);
+    const size = this.r * 2.16;
+    image(CakeObstacle.sprites.get(this.kind), -size / 2, -size / 2, size, size);
+    pop();
+    if (this.rolling) this.showDebug();
+  }
+}

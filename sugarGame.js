@@ -415,7 +415,7 @@ class SugarGame {
         this.lives--;
         ribbon.setLength(floor(ribbon.length / 2));
         this.dangers.splice(i, 1);
-        this.pending.push({ type: "acid", at: this.elapsed + 2100 });
+        this.pending.push({ type: hazard.spawnType ?? "acid", at: this.elapsed + 2100 });
       }
       this.invulnerableUntil = this.elapsed + 1150;
       this.shake = 7;

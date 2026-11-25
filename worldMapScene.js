@@ -18,10 +18,10 @@ class WorldMapScene {
   enter() {
     for (const [i, { name, button }] of this.entries.entries()) {
       const available = i + 1 <= this.progress.unlocked;
-      const stars = i === 0 ? this.progress.stars : i === 1 ? this.progress.caramelStars : 0;
-      const status = !available ? " · Verrouillé" : i >= 2 ? " · Débloqué, bientôt jouable" : stars ? " · " + stars + " ★" : "";
+      const stars = i === 0 ? this.progress.stars : i === 1 ? this.progress.caramelStars : i === 2 ? this.progress.forestStars : 0;
+      const status = !available ? " · Verrouillé" : i >= 3 ? " · Débloqué, bientôt jouable" : stars ? " · " + stars + " ★" : "";
       button.elt.textContent = name + status;
-      button.elt.disabled = !available || i >= 2;
+      button.elt.disabled = !available || i >= 3;
     }
     this.root.elt.hidden = false;
     this.entries[0].button.elt.focus({ preventScroll: true });

@@ -41,7 +41,7 @@ Le titre se construit avec des bonbons qui rejoignent chacun un point de la poli
 
 ## Campagne · phase 2
 
-La Route du Caramel s'ouvre après une victoire dans la Prairie. L'objectif est de voler 10 donuts dans le temps imparti. Les gardes portent les donuts, patrouillent sur une rivière de caramel, poursuivent le monstre contrôlé dans leur cône et reviennent au point projeté quand ils le perdent. Les alliés suivent la route entre deux interceptions. La victoire débloque la Forêt de Gâteaux sur la carte. La Forêt sera jouable à la phase 3.
+La Route du Caramel s'ouvre après une victoire dans la Prairie. L'objectif est de voler 10 donuts dans le temps imparti. Les gardes portent les donuts, patrouillent sur une rivière de caramel, poursuivent le monstre contrôlé dans leur cône et reviennent au point projeté quand ils le perdent. Les alliés suivent la route entre deux interceptions. La victoire débloque la Forêt de Gâteaux sur la carte.
 
 | Comportement | Utilisation | TP |
 |---|---|---|
@@ -51,3 +51,11 @@ La Route du Caramel s'ouvre après une victoire dans la Prairie. L'objectif est 
 | Pursue et seek | Poursuite en alerte et retour du garde sur le chemin | 2-PursueEvade et 6-PursuitEvasion |
 
 D affiche la ligne médiane, les cônes, le segment retenu, la position prédite orange, la normale verte et la cible violette. Un point d'exclamation identifie les gardes en alerte.
+
+## Campagne · phase 3
+
+La Forêt de Gâteaux s'ouvre après la Route du Caramel. Il faut y attraper 12 donuts dans le temps imparti. Ils apparaissent de l'autre côté des piliers par rapport au monstre contrôlé. Six obstacles fixes et deux bonbons roulants découpent la forêt. Les chasseurs patrouillent puis poursuivent à portée.
+
+Tous les agents de jeu, y compris les bébés et les chasseurs, combinent leur pilotage avec l'évitement du TP 6. Un balayage indépendant trouve le premier contact et retire la composante de vitesse qui pénètre l'obstacle. Une petite force tangentielle aide à sortir d'un blocage prolongé. Les obstacles roulants balayent aussi les autres agents avant d'avancer.
+
+D affiche les antennes ahead / ahead2, l'obstacle repéré et la force d'évitement. Une victoire débloque le Ciel des Nuées sur la carte. Le Ciel sera jouable en phase 4.

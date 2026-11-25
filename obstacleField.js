@@ -1,0 +1,106 @@
+class ObstacleField {
+  static layout = [
+    [0.25, 0.31, 0.059, "cake"], [0.69, 0.32, 0.065, "chocolate"],
+    [0.36, 0.64, 0.068, "chocolate"], [0.65, 0.70, 0.054, "lollipop"],
+    [0.83, 0.57, 0.055, "cake"], [0.13, 0.65, 0.042, "lollipop"],
+    [0.52, 0.20, 0.029, "rolling"], [0.52, 0.85, 0.029, "rolling"]
+  ];
+
+  constructor() {
+    this.actors = [];
+    this.obstacles = ObstacleField.layout.map(([x, y, r, kind]) =>
+      new CakeObstacle(width * x, height * y, min(width, height) * r, kind, kind === "rolling"));
+    for (const obstacle of this.obstacles) if (obstacle.rolling) obstacle.obstacleField = this;
+  }
+
+  place(agent) {
+    agent.obstacleField = this;
+    this.clearOverlap(agent);
+  }
+
+  clearOverlap(agent) {
+    // Repositionnement de sécurité pour les apparitions et redimensionnements.
+    for (let pass = 0; pass < this.obstacles.length; pass++) {
+      let moved = false;
+      for (const obstacle of this.obstacles) {
+        if (obstacle === agent) continue;
+        const dx = agent.pos.x - obstacle.pos.x;
+        const dy = agent.pos.y - obstacle.pos.y;
+        const distanceSq = dx * dx + dy * dy;
+        const radius = agent.r + obstacle.r + 0.25;
+        if (distanceSq >= radius * radius) continue;
+        const distance = Math.sqrt(distanceSq);
+        agent.pos.set(obstacle.pos.x + (distance ? dx / distance : 1) * radius,
+          obstacle.pos.y + (distance ? dy / distance : 0) * radius);
+        moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+
+  steer(agent) {
+    agent.applyForce(agent.avoid(this.obstacles).mult(3));
+    if ((agent.blockedSteps ?? 0) > 10 && agent.contactNormal) {
+      // Petite poussée tangentielle pour sortir de l'axe du pilier.
+      const side = agent.escapeSide ??= random() < 0.5 ? -1 : 1;
+      agent.applyForce(createVector(-agent.contactNormal.y, agent.contactNormal.x)
+        .mult(side * agent.maxForce * random(0.45, 0.85)));
+    }
+  }
+
+  firstHit(agent, candidates) {
+    const { x: vx, y: vy } = agent.vel;
+    const speedSq = vx * vx + vy * vy;
+    if (speedSq < 1e-9) return null;
+    let first = null;
+    let when = 1;
+    for (const obstacle of candidates) {
+      if (obstacle === agent) continue;
+      const dx = agent.pos.x - obstacle.pos.x;
+      const dy = agent.pos.y - obstacle.pos.y;
+      const radius = agent.r + obstacle.r;
+      // Balayage du disque : premier instant où les deux cercles se touchent.
+      const approach = dx * vx + dy * vy;
+      if (approach >= 0) continue;
+      const gap = dx * dx + dy * dy - radius * radius;
+      const delta = approach * approach - speedSq * gap;
+      if (delta < 0) continue;
+      const t = Math.max(0, (-approach - Math.sqrt(delta)) / speedSq);
+      if (t <= when) {
+        when = t;
+        first = obstacle;
+      }
+    }
+    return first ? { obstacle: first, when } : null;
+  }
+
+  integrate(agent) {
+    const candidates = agent.rolling ? [...this.obstacles, ...this.actors] : this.obstacles;
+    if (agent.obstacleField === this) this.clearOverlap(agent);
+    const hit = this.firstHit(agent, candidates);
+    const t = hit ? Math.max(0, hit.when - 0.003) : 1;
+    agent.pos.set(agent.pos.x + agent.vel.x * t, agent.pos.y + agent.vel.y * t);
+    if (!hit) {
+      agent.blockedSteps = 0;
+      agent.escapeSide = undefined;
+      return;
+    }
+    const normal = p5.Vector.sub(agent.pos, hit.obstacle.pos).normalize();
+    const inward = agent.vel.dot(normal);
+    if (inward < 0) agent.vel.sub(normal.copy().mult(inward));
+    agent.contactNormal = normal;
+    agent.blockedSteps = (agent.blockedSteps ?? 0) + 1;
+  }
+
+  resize(scaleX, scaleY) {
+    this.obstacles.forEach((obstacle, i) => {
+      obstacle.pos.set(obstacle.pos.x * scaleX, obstacle.pos.y * scaleY);
+      obstacle.r = min(width, height) * ObstacleField.layout[i][2];
+    });
+    for (const agent of this.actors) this.clearOverlap(agent);
+  }
+
+  show() {
+    for (const obstacle of this.obstacles) obstacle.show();
+  }
+}

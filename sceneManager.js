@@ -5,13 +5,14 @@ class SceneManager {
     this.map = new WorldMapScene(scenery, this.progress, number => this.playWorld(number), () => this.change(this.title));
     this.world = new World1Scene(scenery, this.progress, () => this.change(this.map));
     this.world2 = new World2Scene(scenery, this.progress, () => this.change(this.map));
-    this.world2.settings = this.world.settings;
+    this.world3 = new World3Scene(scenery, this.progress, () => this.change(this.map));
+    this.world2.settings = this.world3.settings = this.world.settings;
     this.activeWorld = this.world;
     this.change(this.title);
   }
 
   playWorld(number) {
-    const scene = [this.world, this.world2][number - 1];
+    const scene = [this.world, this.world2, this.world3][number - 1];
     if (scene && number <= this.progress.unlocked) this.change(scene);
   }
 
