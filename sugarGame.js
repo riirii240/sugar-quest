@@ -84,6 +84,10 @@ class SugarGame {
     return 15 + (this.level - 1) * 3;
   }
 
+  canFinishRound() {
+    return this.eaten >= this.goal;
+  }
+
   populate() {
     this.addBatch("wing", min(12, 5 + this.level));
     this.addBatch("bounce", min(7, 2 + this.level));
@@ -216,7 +220,7 @@ class SugarGame {
     if (this.elapsed - this.lastBite > 1350) this.combo = 1;
     if (this.elapsed >= 60000) {
       this.elapsed = 60000;
-      this.finish(this.eaten >= this.goal);
+      this.finish(this.canFinishRound());
       return;
     }
     if (now >= this.hitStopUntil) {

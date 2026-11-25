@@ -58,4 +58,16 @@ La Forêt de Gâteaux s'ouvre après la Route du Caramel. Il faut y attraper 12 
 
 Tous les agents de jeu, y compris les bébés et les chasseurs, combinent leur pilotage avec l'évitement du TP 6. Un balayage indépendant trouve le premier contact et retire la composante de vitesse qui pénètre l'obstacle. Une petite force tangentielle aide à sortir d'un blocage prolongé. Les obstacles roulants balayent aussi les autres agents avant d'avancer.
 
-D affiche les antennes ahead / ahead2, l'obstacle repéré et la force d'évitement. Une victoire débloque le Ciel des Nuées sur la carte. Le Ciel sera jouable en phase 4.
+D affiche les antennes ahead / ahead2, l'obstacle repéré et la force d'évitement. Une victoire débloque le Ciel des Nuées sur la carte.
+
+## Campagne · phase 4
+
+Le Ciel des Nuées s'ouvre après la Forêt. Le joueur et ses alliés doivent prendre au moins 24 donuts et devancer les trois oiseaux-bonbons. Les donuts se renouvellent après les prises. Ils apparaissent par groupes autour de quatre points, puis se dispersent face au joueur et se reforment par cohésion. Un donut isolé se capture à plus grande distance. Le dash permet de traverser une nuée et de conserver cette portée.
+
+| Comportement | Utilisation | TP |
+|---|---|---|
+| Séparation, alignement, cohésion | Rayons 25, 25 et 50 px et poids 2, 1,5 et 1. Calcul groupé avec grille spatiale. | 7-Boids |
+| Confinement et évitement | Poids 10 et 15. La force de confinement soustrait la vitesse actuelle conformément au modèle de Vehicle. | 7-Boids et 6-ObstacleAvoidance |
+| Evade et pursue | Les donuts s'écartent du joueur. Les oiseaux anticipent leur proie. | 6-PursuitEvasion |
+
+Avec D actif, cliquer sur un donut montre ses deux rayons et ses trois forces : séparation en rose, alignement en bleu, cohésion en vert. Le diagnostic s'applique à un seul donut pour garder la nuée lisible. La victoire débloque l'Arène génétique sur la carte avant le Château Acide. L'arène sera jouable en phase 5.

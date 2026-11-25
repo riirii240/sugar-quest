@@ -17,6 +17,16 @@ class CakeObstacle extends Vehicle {
     pg.translate(72, 72);
     pg.stroke("#fff0dd");
     pg.strokeWeight(4);
+    if (kind === "cloud") {
+      pg.fill("#e1d1fa");
+      pg.circle(0, 0, 132);
+      pg.noStroke();
+      pg.fill("#fff7fe");
+      pg.ellipse(-19, -8, 70, 57);
+      pg.ellipse(16, -16, 74, 66);
+      pg.ellipse(9, 14, 89, 60);
+      return pg;
+    }
     const colors = { cake: ["#d88eac", "#ffbfdf"], chocolate: ["#894f4d", "#c37864"],
       lollipop: ["#ac74dc", "#efb5ff"], rolling: ["#f28f6f", "#ffd19c"] };
     const [body, icing] = colors[kind];

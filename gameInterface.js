@@ -96,7 +96,7 @@ class GameInterface {
     const remaining = Math.max(0, 60000 - game.elapsed);
     const label = Math.ceil(remaining / 1000);
     this.setText(this.level, "Niv. " + game.level);
-    this.setText(this.objective, game.eaten + " / " + game.goal + " donuts");
+    this.setText(this.objective, game.objectiveText?.() ?? game.eaten + " / " + game.goal + " donuts");
     this.setText(this.score, game.score.toLocaleString("fr-FR") + " pts");
     this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives));
     this.setText(this.time, label);

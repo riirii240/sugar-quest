@@ -59,7 +59,7 @@ class World3Scene extends World1Scene {
 
   update(x, y, dt, now) {
     super.update(x, y, dt, now);
-    if (this.state === "play" && this.eaten >= this.goal) this.finish(true);
+    if (this.state === "play" && this.canFinishRound()) this.finish(true);
   }
 
   onVictory(stars) {

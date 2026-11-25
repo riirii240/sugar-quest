@@ -6,9 +6,10 @@ class ObstacleField {
     [0.52, 0.20, 0.029, "rolling"], [0.52, 0.85, 0.029, "rolling"]
   ];
 
-  constructor() {
+  constructor(layout = ObstacleField.layout) {
+    this.layout = layout;
     this.actors = [];
-    this.obstacles = ObstacleField.layout.map(([x, y, r, kind]) =>
+    this.obstacles = layout.map(([x, y, r, kind]) =>
       new CakeObstacle(width * x, height * y, min(width, height) * r, kind, kind === "rolling"));
     for (const obstacle of this.obstacles) if (obstacle.rolling) obstacle.obstacleField = this;
   }
@@ -39,7 +40,7 @@ class ObstacleField {
   }
 
   steer(agent) {
-    agent.applyForce(agent.avoid(this.obstacles).mult(3));
+    agent.applyForce(agent.avoid(this.obstacles, Vehicle.debug && agent.debugTracked !== false).mult(agent.avoidWeight ?? 3));
     if ((agent.blockedSteps ?? 0) > 10 && agent.contactNormal) {
       // Petite poussée tangentielle pour sortir de l'axe du pilier.
       const side = agent.escapeSide ??= random() < 0.5 ? -1 : 1;
@@ -95,7 +96,7 @@ class ObstacleField {
   resize(scaleX, scaleY) {
     this.obstacles.forEach((obstacle, i) => {
       obstacle.pos.set(obstacle.pos.x * scaleX, obstacle.pos.y * scaleY);
-      obstacle.r = min(width, height) * ObstacleField.layout[i][2];
+      obstacle.r = min(width, height) * this.layout[i][2];
     });
     for (const agent of this.actors) this.clearOverlap(agent);
   }

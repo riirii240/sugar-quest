@@ -142,8 +142,70 @@ class Vehicle {
     this.acc.add(this.mass === 1 ? force : p5.Vector.div(force, this.mass));
   }
 
+  // TP: 7-Boids — Un seul parcours des voisins pour les trois comportements.
+  flockForces(neighbors, radius) {
+    let alignX = 0, alignY = 0, sepX = 0, sepY = 0;
+    let centerX = 0, centerY = 0, close = 0, surrounding = 0;
+    const nearSq = radius * radius;
+    const farSq = 4 * nearSq;
+    for (const neighbor of neighbors) {
+      if (neighbor === this) continue;
+      const dx = this.pos.x - neighbor.pos.x;
+      const dy = this.pos.y - neighbor.pos.y;
+      const distanceSq = dx * dx + dy * dy;
+      if (distanceSq >= farSq) continue;
+      centerX += neighbor.pos.x;
+      centerY += neighbor.pos.y;
+      surrounding++;
+      if (distanceSq >= nearSq) continue;
+      alignX += neighbor.vel.x;
+      alignY += neighbor.vel.y;
+      if (distanceSq > 0.0001) {
+        sepX += dx / distanceSq;
+        sepY += dy / distanceSq;
+      }
+      close++;
+    }
+    this.flock ??= { separation: createVector(), alignment: createVector(), cohesion: createVector() };
+    this.flock.count = close;
+    this.separation(sepX, sepY, close);
+    this.alignment(alignX, alignY, close);
+    this.cohesion(centerX, centerY, surrounding);
+    return this.flock;
+  }
+
+  // TP: 7-Boids — Écart pondéré par l'inverse du carré de la distance.
+  separation(x, y, count) {
+    this.flockVector(this.flock.separation, x, y, count);
+  }
+
+  // TP: 7-Boids — Vitesse moyenne du voisinage proche.
+  alignment(x, y, count) {
+    this.flockVector(this.flock.alignment, x, y, count);
+  }
+
+  // TP: 7-Boids — Viser le barycentre du voisinage élargi.
+  cohesion(x, y, count) {
+    this.flockVector(this.flock.cohesion, count ? x / count - this.pos.x : 0,
+      count ? y / count - this.pos.y : 0, count ? 1 : 0);
+  }
+
+  flockVector(force, x, y, count) {
+    force.set(0, 0);
+    if (count) force.set(x / count, y / count).setMag(this.maxSpeed).sub(this.vel).limit(this.maxForce);
+  }
+
+  // TP: 7-Boids — Remplacer la composante du cap qui pointe vers le bord.
+  flockBoundary(margin) {
+    if (this.pos.y < margin) return this.steer(createVector(this.vel.x, this.maxSpeed).setMag(this.maxSpeed));
+    if (this.pos.y > height - margin) return this.steer(createVector(this.vel.x, -this.maxSpeed).setMag(this.maxSpeed));
+    if (this.pos.x < margin) return this.steer(createVector(this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
+    if (this.pos.x > width - margin) return this.steer(createVector(-this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
+    return null;
+  }
+
   // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
-  avoid(obstacles) {
+  avoid(obstacles, debug = Vehicle.debug) {
     const ahead = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 30));
     const ahead2 = p5.Vector.add(this.pos, p5.Vector.mult(this.vel, 15));
     let obstacle = null;
@@ -166,7 +228,7 @@ class Vehicle {
         force = p5.Vector.sub(nearest, obstacle.pos).setMag(this.maxForce / 2);
       }
     }
-    if (Vehicle.debug) this.avoidDebug = { ahead, ahead2, hit, force: force.copy() };
+    if (debug) this.avoidDebug = { ahead, ahead2, hit, force: force.copy() };
     return force;
   }
 
