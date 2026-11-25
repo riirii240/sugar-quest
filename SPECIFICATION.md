@@ -81,4 +81,12 @@ L'Arène génétique se débloque après le Ciel des Nuées. Avant de lancer l'�
 | Donut d'or | 100 bébés, 300 forces par ADN, sélection par fitness, croisement en un point et mutation par gène. Plus courte distance atteinte et temps alimentent la fitness à la puissance 4, collision ×0,1 et arrivée ×2. | 10-missiles genetic algo |
 | Survie | Quatre gènes déterminent les poids et rayons de perception de la nourriture et du poison. Santé décroissante, nourriture +0,2, poison −1, clonage à 0,2 % par pas. L'objectif est d'avoir au moins un survivant à 300 pas. | 8-EvolutionarySteeringBehavior |
 
-Le graphique montre la meilleure fitness de chaque génération sur une échelle logarithmique. D affiche aussi les trajectoires de référence et les perceptions en survie. Réussir les deux épreuves conserve le champion dans la progression, l'ajoute aux queues des mondes ordinaires avec +8 % de vitesse et débloque le Château Acide. Le Château sera jouable en phase 6.
+Le graphique montre la meilleure fitness de chaque génération sur une échelle logarithmique. D affiche aussi les trajectoires de référence et les perceptions en survie. Réussir les deux épreuves conserve le champion dans la progression, l'ajoute aux queues des mondes ordinaires avec +8 % de vitesse et débloque le Château Acide.
+
+## Campagne · phase 6
+
+Le Château Acide s'ouvre au retour de l'Arène. La Reine a trois barres successives de 3, 4 et 5 coups. Elle poursuit le joueur avec une prédiction de 10, 14 ou 18 frames selon la phase. Les sbires errent puis chargent avec Seek. Les piliers temporaires apparaissent à distance des agents, expirent après environ cinq secondes et participent à l'évitement et aux collisions balayées.
+
+Pour blesser la Reine, touche-la pendant un dash, ou place un bébé en V au contact avec un allié à moins de 185 px. La Reine est brièvement protégée après un coup. Un contact ordinaire coûte une vie et la moitié du ruban. Les trois barres doivent tomber avant la fin du chrono.
+
+Après la victoire, Voir la victoire forme VICTOIRE en bonbons par textToPoints et arrive, puis révèle les crédits et le total des meilleurs scores sauvegardés dans les cinq mondes. Les scores des parties antérieures à la phase 6 ne figuraient pas dans le stockage. Rejouer un monde permet de l'ajouter au total.

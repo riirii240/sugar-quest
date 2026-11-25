@@ -51,7 +51,7 @@ class World2Scene extends World1Scene {
   }
 
   onVictory(stars) {
-    this.progress.completeCaramel(stars);
+    this.progress.completeCaramel(stars, this.score);
   }
 
   nextLevel() {

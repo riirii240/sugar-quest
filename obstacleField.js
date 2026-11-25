@@ -96,7 +96,7 @@ class ObstacleField {
   resize(scaleX, scaleY) {
     this.obstacles.forEach((obstacle, i) => {
       obstacle.pos.set(obstacle.pos.x * scaleX, obstacle.pos.y * scaleY);
-      obstacle.r = min(width, height) * this.layout[i][2];
+      obstacle.r = this.layout[i] ? min(width, height) * this.layout[i][2] : obstacle.r * min(scaleX, scaleY);
     });
     for (const agent of this.actors) this.clearOverlap(agent);
   }

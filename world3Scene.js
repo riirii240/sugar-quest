@@ -63,7 +63,7 @@ class World3Scene extends World1Scene {
   }
 
   onVictory(stars) {
-    this.progress.completeForest(stars);
+    this.progress.completeForest(stars, this.score);
   }
 
   nextLevel() {

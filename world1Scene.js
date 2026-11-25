@@ -32,6 +32,6 @@ class World1Scene extends SugarGame {
   }
 
   onVictory(stars) {
-    this.progress.completePrairie(stars);
+    this.progress.completePrairie(stars, this.score);
   }
 }

@@ -12,6 +12,10 @@ class GameInterface {
     this.clock = createDiv().addClass("clock").parent(vital);
     this.time = createSpan().parent(this.clock);
     this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
+    this.boss = createDiv().addClass("boss-status").parent(this.hud);
+    this.bossHint = createDiv("Dash ou V avec un allié à portée").parent(this.boss);
+    this.bossMeters = [3, 4, 5].map((maxHealth, i) => createElement("progress")
+      .attribute("max", String(maxHealth)).attribute("aria-label", "Phase " + (i + 1)).parent(this.boss));
     this.combo = createDiv().addClass("combo").parent(this.hud);
     this.power = createDiv().addClass("power-status").parent(this.hud);
     this.modal = createDiv().addClass("game-overlay").parent(this.root);
@@ -86,7 +90,7 @@ class GameInterface {
     const rating = createDiv("★".repeat(stars) + "☆".repeat(3 - stars)).addClass("rating").parent(this.card);
     rating.attribute("aria-label", stars + " étoiles sur 3");
     this.card.elt.insertBefore(rating.elt, this.actions.elt);
-    if (passed) this.button("Suivant", () => game.nextLevel());
+    if (passed) this.button(game.resultNextLabel?.() ?? "Suivant", () => game.nextLevel());
     this.button("Rejouer", () => game.start());
     this.button("Carte des mondes", () => game.exitToMap());
   }
@@ -104,6 +108,12 @@ class GameInterface {
     this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);
     this.combo.elt.hidden = game.combo < 2;
     this.setText(this.combo, "×" + game.combo);
+    const bars = game.bossBars?.();
+    this.boss.elt.hidden = !bars;
+    if (bars) this.bossMeters.forEach((meter, i) => {
+      if (meter.elt.value !== bars[i]) meter.elt.value = bars[i];
+      meter.elt.dataset.active = String(game.queen.phase === i);
+    });
     const powers = [];
     if (game.active("magnet")) powers.push("Aimant");
     if (game.active("speed")) powers.push("Vitesse");

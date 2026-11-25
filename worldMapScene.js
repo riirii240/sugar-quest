@@ -16,13 +16,13 @@ class WorldMapScene {
   }
 
   enter() {
-    const ratings = [this.progress.stars, this.progress.caramelStars, this.progress.forestStars, this.progress.skyStars];
+    const ratings = [this.progress.stars, this.progress.caramelStars, this.progress.forestStars, this.progress.skyStars, 0, this.progress.castleStars];
     for (const [i, { name, button }] of this.entries.entries()) {
       const available = i + 1 <= this.progress.unlocked;
       const stars = ratings[i] ?? 0;
-      const status = !available ? " · Verrouillé" : i >= 5 ? " · Débloqué, bientôt jouable" : stars ? " · " + stars + " ★" : "";
+      const status = !available ? " · Verrouillé" : stars ? " · " + stars + " ★" : "";
       button.elt.textContent = name + status;
-      button.elt.disabled = !available || i >= 5;
+      button.elt.disabled = !available;
     }
     this.root.elt.hidden = false;
     this.entries[0].button.elt.focus({ preventScroll: true });

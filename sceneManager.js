@@ -9,12 +9,15 @@ class SceneManager {
     this.world4 = new World4Scene(scenery, this.progress, () => this.change(this.map));
     this.world2.settings = this.world3.settings = this.world4.settings = this.world.settings;
     this.arena = new GeneticArenaScene(scenery, this.progress, () => this.change(this.map));
+    this.victory = new VictoryScene(font, scenery, this.progress, () => this.change(this.map));
+    this.world5 = new World5Scene(scenery, this.progress, () => this.change(this.map), () => this.change(this.victory));
+    this.world5.settings = this.world.settings;
     this.activeWorld = this.world;
     this.change(this.title);
   }
 
   playWorld(number) {
-    const scene = [this.world, this.world2, this.world3, this.world4, this.arena][number - 1];
+    const scene = [this.world, this.world2, this.world3, this.world4, this.arena, this.world5][number - 1];
     if (scene && number <= this.progress.unlocked) this.change(scene);
   }
 
@@ -43,7 +46,7 @@ class SceneManager {
   }
 
   resize(scaleX, scaleY) {
-    this.title.resize();
+    if (this.current !== this.title) this.title.resize();
     if (this.current instanceof SugarGame) this.current.resize(scaleX, scaleY);
     else {
       this.current.resize?.();

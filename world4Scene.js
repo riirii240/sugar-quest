@@ -111,7 +111,7 @@ class World4Scene extends World3Scene {
   }
 
   onVictory(stars) {
-    this.progress.completeSky(stars);
+    this.progress.completeSky(stars, this.score);
   }
 
   resize(scaleX, scaleY) {

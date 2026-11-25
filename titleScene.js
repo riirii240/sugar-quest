@@ -1,10 +1,10 @@
 class TitleScene {
-  constructor(font, scenery, proceed) {
+  constructor(font, scenery, proceed, title = "Sugar Quest — La Reine des Monstres", action = "Jouer") {
     this.font = font;
     this.scenery = scenery;
     this.root = createDiv().addClass("campaign-title");
-    createElement("h1", "Sugar Quest — La Reine des Monstres").addClass("visually-hidden").parent(this.root);
-    this.button = createButton("Jouer").addClass("campaign-button").parent(this.root);
+    createElement("h1", title).addClass("visually-hidden").parent(this.root);
+    this.button = createButton(action).addClass("campaign-button").parent(this.root);
     this.button.elt.addEventListener("click", proceed);
     this.resize();
   }
@@ -32,6 +32,10 @@ class TitleScene {
       ...this.outline("SUGAR QUEST", Math.min(132, height * 0.22), height * 0.36),
       ...this.outline("LA REINE DES MONSTRES", Math.min(51, height * 0.09), height * 0.55)
     ];
+    this.setCandyPoints(points);
+  }
+
+  setCandyPoints(points) {
     const stride = Math.max(1, Math.ceil(points.length / 300));
     this.candies = points.filter((_, i) => i % stride === 0).map((point, i) => new TextCandy(point, i));
   }
