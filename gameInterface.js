@@ -71,9 +71,20 @@ class GameInterface {
     const scale = createSlider(0.65, 1.3, game.settings.scale, 0.05);
     this.setting("Taille des personnages", scale);
     scale.input(() => { game.settings.scale = Number(scale.value()); });
+    const effects = createElement("input").attribute("type", "checkbox");
+    effects.elt.checked = game.settings.effectsEnabled;
+    this.setting("Effets sonores", effects);
+    effects.changed(() => {
+      game.settings.effectsEnabled = effects.elt.checked;
+      game.effects?.sync();
+      if (game.settings.effectsEnabled) game.effects?.unlock();
+    });
     const volume = createSlider(0, 1, game.settings.volume, 0.05);
     this.setting("Volume des effets", volume);
-    volume.input(() => { game.settings.volume = Number(volume.value()); });
+    volume.input(() => {
+      game.settings.volume = Number(volume.value());
+      game.effects?.sync();
+    });
     this.button("Retour", () => this.pause());
   }
 

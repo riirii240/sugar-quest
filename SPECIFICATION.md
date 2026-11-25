@@ -16,16 +16,20 @@ Le joueur dirige un monstre et deux alliés patrouillent en arrière-plan. Chaqu
 
 ## Comportements en jeu
 
-| Comportement | Utilisation dans le jeu | TP de référence |
-|---|---|---|
-| Seek | Les bonbons acides foncent vers le monstre à portée. Les alliés corrigent leur cap près des bords. | [1-Seek](../1-Seek/) |
-| Flee | Les bonbons ordinaires s’éloignent d’un monstre proche. Le joueur reçoit une petite force de fuite près d’un danger. | [1-Seek](../1-Seek/) |
-| Pursue | Les alliés anticipent les donuts visibles. Le fantôme anticipe le joueur pendant sa charge. | [2-PursueEvade](../2-PursueEvade/), [6-PursuitEvasion](../6-PursuitEvasion/) |
-| Evade | Les donuts ailés fuient la position prédite du monstre le plus proche à portée. Le halo garde le lock cinq secondes après la sortie du rayon. | [2-PursueEvade](../2-PursueEvade/), [6-PursuitEvasion](../6-PursuitEvasion/) |
-| Arrive | Le joueur suit la souris, l’aimant attire les bonbons et les ailiers rejoignent leurs positions. | [3-Arrival](../3-Arrival/) |
-| Serpent avec `d` | Les bébés suivent le chef puis leur prédécesseur, avec une distance d’arrêt de 25 px. | [3-Arrival](../3-Arrival/) |
-| Formation V | Cinq bébés rejoignent des décalages tournés selon le cap du chef. Les étoiles du debug montrent les cibles. | [3-Arrival](../3-Arrival/) |
-| Wander | Patrouille des alliés et du fantôme, dérive des donuts ailés et des bonbons, vol rapide des papillons. | [4-Wander](../4-Wander/) |
+| Comportement | TP du prof | Utilisation | Debug |
+|---|---|---|---|
+| Seek et flee | 1-Seek | Charges des bonbons acides et des sbires, fuite des bonbons et aide au joueur près des dangers. | D · vecteurs de vitesse |
+| Pursue et evade | 2-PursueEvade, 6-PursuitEvasion | Alliés, donuts ailés, gardes, oiseaux et Reine visent ou fuient une position prédite. | D · points prédits et cônes |
+| Arrive, serpent et formation V | 3-Arrival | Souris, aimant, suivi des bébés et cinq positions orientées autour du chef. | D · rayons d’arrêt et étoiles du V après F |
+| Wander | 4-Wander | Patrouilles, donuts au calme, bonbons et papillons. | D · cercle, centre et cible du wander |
+| Projection scalaire | 5-1-ScalarProjection | Projection sur l’axe d’un segment de la Route du Caramel. | D · projection verte |
+| Suivi d’un segment | 5-2-PathFollowing | Les alliés corrigent leur position future à 20 frames sur un segment proche. | D · segment et point futur |
+| Suivi d’un chemin complexe | 5-3-PathFollowingComplex | Les gardes et alliés suivent la boucle et visent à 25 px au-delà de la projection. | D · boucle et cible violette |
+| Texte animé | 5-TextToPoints | Les bonbons forment le titre et le mot VICTOIRE avec arrive. | D · rayon et vecteurs du premier bonbon |
+| Évitement | 6-ObstacleAvoidance | Agent, queue et dangers combinent leurs forces avec l’évitement, dans la Forêt, le Ciel et le Château. | D · antennes, obstacle et force |
+| Séparation, alignement et cohésion | 7-Boids | Les nuées du Ciel se dispersent et se reforment avec une grille de voisinage. | D puis clic sur un donut · rayons et forces |
+| ADN de poids et perceptions | 8-EvolutionarySteeringBehavior | Épreuve de survie, nourriture, poison, mutation et clonage. | D · rayons de perception |
+| ADN de forces | 10-missiles genetic algo | Cent bébés cherchent le donut d’or. Sélection, croisement et mutation à chaque génération. | D · trajectoire de référence supplémentaire |
 
 Les comportements de steering sont calculés par `Vehicle`. Le clavier applique une force au chef. Les bébés ne subissent aucune contrainte de bord. Au-delà de 400 px du chef, ils sont replacés près de lui et reprennent le suivi.
 
@@ -90,3 +94,7 @@ Le Château Acide s'ouvre au retour de l'Arène. La Reine a trois barres success
 Pour blesser la Reine, touche-la pendant un dash, ou place un bébé en V au contact avec un allié à moins de 185 px. La Reine est brièvement protégée après un coup. Un contact ordinaire coûte une vie et la moitié du ruban. Les trois barres doivent tomber avant la fin du chrono.
 
 Après la victoire, Voir la victoire forme VICTOIRE en bonbons par textToPoints et arrive, puis révèle les crédits et le total des meilleurs scores sauvegardés dans les cinq mondes. Les scores des parties antérieures à la phase 6 ne figuraient pas dans le stockage. Rejouer un monde permet de l'ajouter au total.
+
+## Campagne · phase 7
+
+La Prairie affiche quatre bulles de tutoriel pendant le jeu. Le stockage garde l’état de chaque bulle après son premier affichage. Réglages permet de couper les effets ou de régler leur volume. Les bouchées, combos, explosions, alertes et bonus utilisent une seule instance Web Audio partagée par les mondes.

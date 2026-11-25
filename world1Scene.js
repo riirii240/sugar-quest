@@ -3,6 +3,7 @@ class World1Scene extends SugarGame {
     super(scenery);
     this.progress = progress;
     this.exitToMap = exitToMap;
+    if (new.target === World1Scene) this.tutorial = new PrairieTutorial(progress, this.ui.hud);
   }
 
   enter() {
@@ -12,6 +13,7 @@ class World1Scene extends SugarGame {
 
   start() {
     super.start();
+    this.tutorial?.reset();
     if (this.progress.champion) {
       this.player.championInRibbon = true;
       this.player.ribbon.setLength(this.player.ribbon.length + 1);
@@ -21,6 +23,7 @@ class World1Scene extends SugarGame {
 
   leave() {
     this.clearInput();
+    this.tutorial?.hide();
     this.ui.root.elt.hidden = true;
     this.explosions?.forEach(explosion => explosion.release());
     this.explosions = [];
@@ -28,6 +31,7 @@ class World1Scene extends SugarGame {
 
   frame(x, y, dt, now) {
     this.update(x, y, dt, now);
+    this.tutorial?.update(this);
     this.show();
   }
 

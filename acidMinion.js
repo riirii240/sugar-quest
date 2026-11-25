@@ -5,7 +5,9 @@ class AcidMinion extends CakeHunter {
     this.maxSpeed = 3.5 + game.queen.phase * 0.42;
     this.maxForce = 0.24;
     const player = game.player;
-    this.alert = this.pos.dist(player.pos) < 165;
+    const alert = this.pos.dist(player.pos) < 165;
+    if (alert && !this.alert) game.effects?.play("alert");
+    this.alert = alert;
     this.applyForce(this.alert ? this.seek(player.pos) : this.wander(0.43, 41, 17));
     this.update();
     this.edges();

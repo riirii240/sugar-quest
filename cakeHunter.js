@@ -10,7 +10,9 @@ class CakeHunter extends SugarActor {
     this.maxSpeed = 4.4;
     this.maxForce = 0.26;
     const player = game.player;
-    this.alert = this.pos.dist(player.pos) < 210;
+    const alert = this.pos.dist(player.pos) < 210;
+    if (alert && !this.alert) game.effects?.play("alert");
+    this.alert = alert;
     this.applyForce(this.alert ? this.pursue(player, 10) : this.wander(game.jitter, 46, 20));
     this.update();
     this.edges();

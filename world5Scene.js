@@ -94,7 +94,7 @@ class World5Scene extends World3Scene {
       this.hitStopUntil = Math.max(this.hitStopUntil, now + 80);
       this.invulnerableUntil = Math.max(this.invulnerableUntil, this.elapsed + 500);
       this.shake = 7;
-      this.biteEffects(queen, 250 * Math.max(1, this.combo));
+      this.biteEffects(queen, 250 * Math.max(1, this.combo), "explosion");
     }
   }
 
@@ -113,7 +113,7 @@ class World5Scene extends World3Scene {
     this.player.ribbon.setLength(Math.floor(this.player.ribbon.length / 2));
     this.invulnerableUntil = this.elapsed + 1150;
     this.shake = 8;
-    this.playSound(160);
+    this.effects?.play("explosion");
     if (!this.lives) this.finish(false);
   }
 

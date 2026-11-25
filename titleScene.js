@@ -24,20 +24,23 @@ class TitleScene {
     size *= Math.min(1, width * 0.88 / Math.max(1, box.w));
     box = this.font.textBounds(label, 0, 0, size);
     return this.font.textToPoints(label, (width - box.w) / 2 - box.x, y - box.h / 2 - box.y, size,
-      { sampleFactor: Math.min(0.2, 8 / size), simplifyThreshold: 0 });
+      { sampleFactor: 0.18, simplifyThreshold: 0 });
   }
 
   resize() {
-    const points = [
-      ...this.outline("SUGAR QUEST", Math.min(132, height * 0.22), height * 0.36),
-      ...this.outline("LA REINE DES MONSTRES", Math.min(51, height * 0.09), height * 0.55)
+    const title = this.outline("SUGAR QUEST", Math.min(132, height * 0.22), height * 0.36);
+    const subtitle = this.outline("LA REINE DES MONSTRES", Math.min(51, height * 0.09), height * 0.55);
+    const scale = Math.min(1, width / 850);
+    this.candies = [
+      ...this.makeCandies(title, 365, 11 * scale),
+      ...this.makeCandies(subtitle, 275, 7 * scale)
     ];
-    this.setCandyPoints(points);
   }
 
-  setCandyPoints(points) {
-    const stride = Math.max(1, Math.ceil(points.length / 300));
-    this.candies = points.filter((_, i) => i % stride === 0).map((point, i) => new TextCandy(point, i));
+  makeCandies(points, limit, radius) {
+    const count = Math.min(limit, points.length);
+    return Array.from({ length: count }, (_, i) =>
+      new TextCandy(points[Math.floor(i * points.length / count)], i, radius));
   }
 
   frame() {

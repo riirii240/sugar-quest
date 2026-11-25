@@ -22,7 +22,7 @@ class VictoryScene extends TitleScene {
 
   resize() {
     const size = Math.min(175, height * 0.29);
-    this.setCandyPoints(this.outline("VICTOIRE", size, height * 0.39));
+    this.candies = this.makeCandies(this.outline("VICTOIRE", size, height * 0.39), 440, 12 * Math.min(1, width / 850));
   }
 
   frame(...args) {

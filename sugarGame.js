@@ -2,7 +2,7 @@ class SugarGame {
   constructor(scenery) {
     this.scenery = scenery;
     this.state = "title";
-    this.settings = { quality: "standard", scale: 1, volume: 0.35 };
+    this.settings = { quality: "standard", scale: 1, volume: 0.35, effectsEnabled: true };
     this.playerGrid = new SpatialHash();
     this.preyGrid = new SpatialHash();
     this.captureGrid = new SpatialHash();
@@ -40,10 +40,7 @@ class SugarGame {
     });
     this.takeControl(this.party[0]);
     this.beginLevel();
-    try {
-      this.audio ??= new AudioContext();
-      if (this.audio.state === "suspended") this.audio.resume().catch(() => {});
-    } catch { /* Le jeu fonctionne en silence. */ }
+    this.effects?.unlock();
   }
 
   beginLevel() {
@@ -394,7 +391,7 @@ class SugarGame {
     }
   }
 
-  biteEffects(prey, points) {
+  biteEffects(prey, points, sound = this.combo > 1 ? "combo" : "bite") {
     const low = this.settings.quality === "low";
     if (this.explosions.length < 12) {
       this.explosions.push(new Explosion(prey.pos.x, prey.pos.y,
@@ -402,7 +399,7 @@ class SugarGame {
     }
     this.popups.push(new FloatingPoints({ pos: prey.pos, points }));
     if (prey instanceof Candy && this.waves.length < 4) this.waves.push(new LightWave(prey));
-    this.playSound(430 + this.combo * 100);
+    this.effects?.play(sound, this.combo);
   }
 
   handleDangers() {
@@ -423,7 +420,7 @@ class SugarGame {
       }
       this.invulnerableUntil = this.elapsed + 1150;
       this.shake = 7;
-      this.playSound(170);
+      this.effects?.play("explosion");
       if (!this.lives) this.finish(false);
       break;
     }
@@ -434,7 +431,7 @@ class SugarGame {
       const pickup = this.pickups[i];
       if (this.touches(this.player, pickup)) {
         this.powers[pickup.kind] = this.elapsed + (pickup.kind === "freeze" ? 3000 : 5500);
-        this.playSound(980);
+        this.effects?.play("power");
         this.pickups.splice(i, 1);
       } else if (pickup.pos.y > height + pickup.r) this.pickups.splice(i, 1);
     }
@@ -465,21 +462,6 @@ class SugarGame {
     this.waves = this.waves.filter(wave => wave.age < wave.duration);
   }
 
-  playSound(frequency) {
-    if (!this.settings.volume || this.audio?.state !== "running") return;
-    if (this.audio.currentTime - (this.lastSound ?? -Infinity) < 0.03) return;
-    const at = this.audio.currentTime;
-    this.lastSound = at;
-    const osc = this.audio.createOscillator();
-    const gain = this.audio.createGain();
-    osc.frequency.setValueAtTime(frequency, at);
-    osc.frequency.exponentialRampToValueAtTime(frequency * 0.72, at + 0.11);
-    gain.gain.setValueAtTime(this.settings.volume * 0.07, at);
-    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.11);
-    osc.connect(gain).connect(this.audio.destination);
-    osc.start(at);
-    osc.stop(at + 0.12);
-  }
 
   finish(passed) {
     this.state = passed ? "victory" : "over";

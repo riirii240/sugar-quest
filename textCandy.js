@@ -1,8 +1,8 @@
 class TextCandy extends Vehicle {
-  constructor(point, index) {
+  constructor(point, index, radius) {
     super(random(width), random(height));
     this.target = createVector(point.x, point.y);
-    this.r = 4;
+    this.r = radius;
     this.maxSpeed = 12;
     this.maxForce = 0.7;
     this.slowRadius = 68;

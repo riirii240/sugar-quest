@@ -6,6 +6,7 @@ class ProgressStore {
     this.forestStars = 0;
     this.skyStars = 0;
     this.champion = null;
+    this.tutorialSeen = new Set();
     this.castleStars = 0;
     this.scores = [0, 0, 0, 0, 0];
     try {
@@ -18,6 +19,9 @@ class ProgressStore {
       if (Number.isInteger(record?.castleStars)) this.castleStars = Math.min(3, Math.max(0, record.castleStars));
       if (Array.isArray(record?.scores)) this.scores = this.scores.map((_, i) =>
         Number.isFinite(record.scores[i]) ? Math.max(0, record.scores[i]) : 0);
+      if (Array.isArray(record?.tutorialSeen)) {
+        this.tutorialSeen = new Set(record.tutorialSeen.filter(id => typeof id === "string"));
+      }
       if (Number.isFinite(record?.champion?.fitness) && record.champion.fitness > 0) {
         this.champion = { fitness: record.champion.fitness };
       }
@@ -68,9 +72,15 @@ class ProgressStore {
     return this.scores.reduce((sum, score) => sum + score, 0);
   }
 
+  showedTutorial(id) {
+    if (this.tutorialSeen.has(id)) return;
+    this.tutorialSeen.add(id);
+    this.save();
+  }
+
   save() {
     try {
-      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars, forestStars: this.forestStars, skyStars: this.skyStars, champion: this.champion, castleStars: this.castleStars, scores: this.scores }));
+      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars, forestStars: this.forestStars, skyStars: this.skyStars, champion: this.champion, castleStars: this.castleStars, scores: this.scores, tutorialSeen: [...this.tutorialSeen] }));
     } catch { /* Le déblocage reste visible pendant la session. */ }
   }
 }

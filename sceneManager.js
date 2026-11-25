@@ -12,6 +12,8 @@ class SceneManager {
     this.victory = new VictoryScene(font, scenery, this.progress, () => this.change(this.map));
     this.world5 = new World5Scene(scenery, this.progress, () => this.change(this.map), () => this.change(this.victory));
     this.world5.settings = this.world.settings;
+    const effects = new SoundEffects(this.world.settings);
+    for (const world of [this.world, this.world2, this.world3, this.world4, this.world5]) world.effects = effects;
     this.activeWorld = this.world;
     this.change(this.title);
   }

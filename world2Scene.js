@@ -27,8 +27,13 @@ class World2Scene extends World1Scene {
   }
 
   moveTarget(agent) {
-    if (agent instanceof CandyGuard) agent.patrol(this.path, this.player);
-    else super.moveTarget(agent);
+    if (!(agent instanceof CandyGuard)) {
+      super.moveTarget(agent);
+      return;
+    }
+    const previous = agent.status;
+    agent.patrol(this.path, this.player);
+    if (previous !== "alert" && agent.status === "alert") this.effects?.play("alert");
   }
 
   moveAlly(monster) {
