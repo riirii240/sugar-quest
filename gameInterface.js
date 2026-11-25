@@ -14,13 +14,13 @@ class GameInterface {
     this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
     this.combo = createDiv().addClass("combo").parent(this.hud);
     this.power = createDiv().addClass("power-status").parent(this.hud);
-    this.fps = createDiv().addClass("fps-badge").parent(this.root);
+    this.fps = createDiv().addClass("fps-badge");
     this.fps.elt.hidden = true;
     this.modal = createDiv().addClass("game-overlay").parent(this.root);
     this.card = createDiv().addClass("game-card").parent(this.modal);
     this.card.attribute("role", "dialog");
     this.card.attribute("aria-modal", "true");
-    this.titleScreen();
+    this.root.elt.hidden = true;
   }
 
   button(label, action) {
@@ -39,12 +39,6 @@ class GameInterface {
     this.actions = createDiv().addClass("game-actions").parent(this.card);
   }
 
-  titleScreen() {
-    this.hud.elt.hidden = true;
-    this.open("title", "Sugar Quest");
-    this.button("Jouer", () => this.game.start());
-  }
-
   playing() {
     this.hud.elt.hidden = false;
     if (this.modal.elt.contains(document.activeElement)) document.activeElement.blur();
@@ -56,6 +50,7 @@ class GameInterface {
     this.button("Reprendre", () => this.game.resume());
     this.button("Recommencer", () => this.game.start());
     this.button("Réglages", () => this.settings());
+    this.button("Carte des mondes", () => this.game.exitToMap());
   }
 
   settings() {
@@ -95,6 +90,7 @@ class GameInterface {
     this.card.elt.insertBefore(rating.elt, this.actions.elt);
     if (passed) this.button("Suivant", () => game.nextLevel());
     this.button("Rejouer", () => game.start());
+    this.button("Carte des mondes", () => game.exitToMap());
   }
 
   renderHud() {

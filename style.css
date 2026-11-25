@@ -103,3 +103,21 @@ h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
 @media (prefers-reduced-motion: reduce) {
   [data-kind="title"] h1 { animation: none; }
 }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.campaign-title { position: fixed; left: 50%; top: 72%; transform: translateX(-50%); z-index: 2; }
+.campaign-button {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  border: 1px solid #e3c5e5;
+  border-radius: 14px;
+  padding: 9px 19px;
+  color: #542b62;
+  background: #fae9fc;
+  font-weight: 600;
+}
+.campaign-title .campaign-button { color: white; background: #9342a4; padding: 12px 38px; font-size: 1.15rem; }
+.campaign-map { position: fixed; z-index: 3; }
+.campaign-map .campaign-button:disabled { color: #765f7b; background: #f2eaf3; cursor: default; }
+.fps-badge { position: fixed; z-index: 4; }

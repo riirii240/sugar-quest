@@ -8,4 +8,6 @@ Validation navigateur : titre, pilotage AZERTY, changement de chef, dash, format
 
 Mesure finale en partie active, trois monstres et 36 bébés, fenêtre 1422 × 748 : Chrome headless avec Intel Iris Xe (D3D11) a mesuré 58,3 à 59,3 FPS sans debug et environ 60,0 avec debug sur des fenêtres de cinq secondes. Le rendu forcé en logiciel a été plus lent sur la même taille de fenêtre. Le réglage Léger réduit la résolution et remplace le ciel animé par un fond précalculé, avec les ondes 2D pendant les captures.
 
-Projet final « La Reine des Monstres ». Phase 0 documentée dans ANALYSE-PHASE-0.md. Le jeu unifié reste la référence jouable. Attendre la validation avant la phase 1.
+Projet final « La Reine des Monstres ». Phase 0 documentée dans ANALYSE-PHASE-0.md. Le jeu unifié reste la référence jouable. Analyse validée avant la phase 1.
+
+Phase 1 : SceneManager relie le titre textToPoints, la carte et World1Scene. Le monde Prairie Sucrée réutilise SugarGame. Une victoire débloque la Route et enregistre les meilleures étoiles via ProgressStore. Navigation, stockage et régression du monde 1 vérifiés dans Chrome. Avec 36 bébés à 1422 × 748 sur Intel Iris Xe : 58,3 à 58,7 FPS en standard, 60,0 avec debug, 60,1 à 60,2 en qualité légère avec debug. Phase 2 en attente de validation.

@@ -18,17 +18,20 @@ class Vehicle {
     return p5.Vector.sub(desired, this.vel).limit(this.maxForce);
   }
 
+  // TP: 1-Seek
   seek(target) {
     const desired = p5.Vector.sub(target, this.pos).setMag(this.maxSpeed);
     return this.steer(desired);
   }
 
+  // TP: 1-Seek
   flee(target) {
     // On inverse la direction désirée avant de soustraire la vitesse actuelle.
     const desired = p5.Vector.sub(this.pos, target).setMag(this.maxSpeed);
     return this.steer(desired);
   }
 
+  // TP: 3-Arrival
   arrive(target, d = 0, showDebug = true) {
     const desired = p5.Vector.sub(target, this.pos);
     const distance = desired.mag();
@@ -55,6 +58,7 @@ class Vehicle {
     pop();
   }
 
+  // TP: 4-Wander
   wander(jitter = 0.25, distance = 65, radius = 24) {
     // Reynolds : un point perturbé sur un cercle placé devant le véhicule.
     this.wanderAngle ??= random(TWO_PI);
@@ -76,12 +80,14 @@ class Vehicle {
     return p5.Vector.add(target.pos, p5.Vector.mult(target.vel, frames));
   }
 
+  // TP: 6-PursuitEvasion
   pursue(target, frames = 10) {
     const point = this.predictPosition(target, frames);
     this.markPrediction(point, "#08734a");
     return this.seek(point);
   }
 
+  // TP: 6-PursuitEvasion
   evade(pursuer, frames = 10) {
     const point = this.predictPosition(pursuer, frames);
     this.markPrediction(point, "#c52142");
@@ -89,6 +95,7 @@ class Vehicle {
   }
 
   // Interception à vitesses constantes, d'après la poursuite parfaite de Monstres vs Donuts.
+  // TP: 2-PursueEvade
   pursuePerfect(target) {
     const offset = p5.Vector.sub(target.pos, this.pos);
     const a = target.vel.magSq() - this.maxSpeed ** 2;

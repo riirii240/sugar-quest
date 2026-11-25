@@ -13,7 +13,6 @@ class SugarGame {
     this.direction = createVector();
     this.input = new Set();
     this.trail = [];
-    this.preview = [new Monster(width * 0.21, height * 0.57), new Donut(width * 0.80, height * 0.40)];
     this.ui = new GameInterface(this);
   }
 
@@ -468,16 +467,13 @@ class SugarGame {
     const stars = passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
       : Number(this.eaten >= this.goal * 0.5);
     this.ui.renderHud();
+    if (passed) this.onVictory?.(stars);
     this.ui.result(passed, stars);
   }
 
   show() {
     const quality = this.settings.quality;
     this.scenery.show(this.waves, quality === "high" ? 50 : 100, quality !== "low");
-    if (this.state === "title") {
-      for (const actor of this.preview) actor.show();
-      return;
-    }
     push();
     const zoom = quality === "low" ? 1 : 1 + (this.combo - 1) * 0.006;
     translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));
@@ -505,10 +501,6 @@ class SugarGame {
   }
 
   resize(scaleX, scaleY) {
-    if (this.state === "title") {
-      for (const actor of this.preview) actor.pos.set(actor.pos.x * scaleX, actor.pos.y * scaleY);
-      return;
-    }
     for (const actor of [...this.party, ...this.prey, ...this.dangers, ...this.pickups, ...this.waves, ...this.popups]) {
       actor.pos.set(actor.pos.x * scaleX, actor.pos.y * scaleY);
     }

@@ -1,11 +1,14 @@
 let scenery;
 let game;
+let scenes;
+let titleFont;
 let vertexSource;
 let fragmentSource;
 let fpsAt = 0;
 let fpsFrames = 0;
 
 function preload() {
+  titleFont = loadFont("assets/Fredoka.ttf");
   vertexSource = loadStrings("shaders/screen.vert", undefined, () => {});
   fragmentSource = loadStrings("shaders/sugarCloud.frag", undefined, () => {});
 }
@@ -28,16 +31,16 @@ function setup() {
   const canvas = createCanvas(windowWidth, windowHeight);
   frameRate(60);
   scenery = new Scenery(vertexSource, fragmentSource);
-  game = new SugarGame(scenery);
-  canvas.mousePressed(event => game.click(event.offsetX, event.offsetY));
+  scenes = new SceneManager(scenery, titleFont);
+  game = scenes.world;
+  canvas.mousePressed(event => scenes.click(event.offsetX, event.offsetY));
   window.addEventListener("blur", () => game.clearInput());
   describe("Sugar Quest. Attrape les donuts dans le temps imparti. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
 }
 
 function draw() {
   const now = millis();
-  game.update(mouseX, mouseY, deltaTime, now);
-  game.show();
+  scenes.frame(mouseX, mouseY, deltaTime, now);
   showFps(now);
 }
 
@@ -58,7 +61,7 @@ function showFps(now) {
 }
 
 function keyPressed(event) {
-  return game?.keyDown(event);
+  return scenes?.keyDown(event);
 }
 
 function keyReleased(event) {
@@ -71,6 +74,6 @@ function windowResized() {
   const density = renderDensity(game.settings.quality, windowWidth, windowHeight);
   if (density !== pixelDensity()) pixelDensity(density);
   resizeCanvas(windowWidth, windowHeight, true);
-  game.resize(width / oldWidth, height / oldHeight);
+  scenes.resize(width / oldWidth, height / oldHeight);
   scenery.resize();
 }

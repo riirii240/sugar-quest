@@ -1,6 +1,6 @@
 # Sugar Quest
 
-Jeu autonome en p5.js. Ouvrir `Projet-SugarQuest/index.html` avec Live Server, puis cliquer sur **Jouer**.
+Jeu autonome en p5.js. Ouvrir `Projet-SugarQuest/index.html` avec Live Server, puis choisir **Jouer → Prairie Sucrée**.
 
 ## Partie
 
@@ -34,3 +34,7 @@ Les comportements de steering sont calculés par `Vehicle`. Le clavier applique 
 Les sprites sont pré-rendus, le terrain est mis en cache et le ciel est calculé à demi-résolution, avec un repli 2D. La grille spatiale sert à la vision, à l’évasion et aux captures. Les plafonds sont de 12 bébés par monstre, 40 au total et 300 particules réutilisables. Un bébé excédentaire rapporte 25 points. Le debug affiche les vecteurs, les repères de perception et de prédiction, le cercle de wander, les cibles du V et le compteur FPS.
 
 Les réglages graphiques bornent le nombre de pixels traités sur les grandes fenêtres. La qualité Légère utilise le ciel 2D en cache et les ondes 2D de capture.
+
+## Campagne · phase 1
+
+Le titre se construit avec des bonbons qui rejoignent chacun un point de la police Fredoka via textToPoints et arrive (5-TextToPoints et 3-Arrival). D affiche les repères d’arrivée du premier bonbon. La carte affiche les cinq mondes. Finir la Prairie débloque la Route du Caramel et mémorise les meilleures étoiles de la Prairie. La Route sera jouable à la phase 2. La pause et la carte de résultat ramènent à la carte des mondes.
