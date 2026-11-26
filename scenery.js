@@ -1,6 +1,7 @@
 class Scenery {
   constructor(vertexSource, fragmentSource) {
     this.rippleUniform = new Float32Array(12);
+    this.mood = 0;
     this.backdrop = document.createElement("canvas");
     this.backdropContext = this.backdrop.getContext("2d", { alpha: false });
     this.resize();
@@ -61,9 +62,11 @@ class Scenery {
       ctx.drawImage(this.sky.canvas, 0, 0, w, h);
     } else {
       const gradient = ctx.createLinearGradient(0, 0, w, h);
-      gradient.addColorStop(0, "#ded0fa");
-      gradient.addColorStop(0.52, "#fad0e7");
-      gradient.addColorStop(1, "#ffe0c8");
+      const colors = [
+        ["#ded0fa", "#fad0e7", "#ffe0c8"], ["#beb5ed", "#f4aad4", "#ffdaae"],
+        ["#9a78be", "#e588ac", "#ffc080"], ["#262450", "#49386c", "#8d578e"]
+      ][this.mood];
+      colors.forEach((color, i) => gradient.addColorStop(i / 2, color));
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
     }
@@ -74,6 +77,7 @@ class Scenery {
     this.sky.shader(this.cloud);
     this.cloud.setUniform("u_time", now / 1000);
     this.cloud.setUniform("u_aspect", width / max(1, height));
+    this.cloud.setUniform("u_mood", this.mood);
     const ripples = this.rippleUniform;
     ripples.fill(-1);
     if (waves) {
@@ -97,7 +101,12 @@ class Scenery {
     this.lastSkyFrame = now;
   }
 
-  show(waves, interval = waves?.length ? 65 : 100, animate = true) {
+  show(waves, interval = waves?.length ? 65 : 100, animate = true, mood = 0) {
+    if (this.mood !== mood) {
+      this.mood = mood;
+      this.staticBackdrop = false;
+      this.lastSkyFrame = -Infinity;
+    }
     if (!animate) {
       if (!this.staticBackdrop) this.cacheBackdrop(false);
       this.staticBackdrop = true;

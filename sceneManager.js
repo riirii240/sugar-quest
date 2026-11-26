@@ -14,7 +14,9 @@ class SceneManager {
     this.world5.settings = this.world.settings;
     const effects = new SoundEffects(this.world.settings);
     for (const world of [this.world, this.world2, this.world3, this.world4, this.world5]) world.effects = effects;
+    this.title.configureMenu(this.world, this.progress);
     this.activeWorld = this.world;
+    this.transition = createDiv().addClass("scene-transition").attribute("aria-hidden", "true");
     this.change(this.title);
   }
 
@@ -28,6 +30,15 @@ class SceneManager {
     this.current = scene;
     if (scene instanceof SugarGame) this.activeWorld = scene;
     scene.enter();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.fade?.cancel();
+      this.fade = this.transition.elt.animate([{ opacity: .8, transform: "scale(1.08)" },
+        { opacity: 0, transform: "scale(1)" }], { duration: 340, easing: "ease-out" });
+      const canvas = document.querySelector("main canvas");
+      this.zoom?.cancel();
+      this.zoom = canvas?.animate([{ transform: "scale(1.035)" }, { transform: "scale(1)" }],
+        { duration: 340, easing: "ease-out" });
+    }
   }
 
   frame(...args) {

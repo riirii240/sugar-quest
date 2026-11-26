@@ -61,6 +61,7 @@ class SugarGame {
     this.bestCombo = 1;
     this.lastBite = -Infinity;
     this.hitStopUntil = 0;
+    this.slowUntil = 0;
     this.invulnerableUntil = 0;
     this.shake = 0;
     this.nextPickup = 5500;
@@ -224,7 +225,7 @@ class SugarGame {
       this.finish(this.canFinishRound());
       return;
     }
-    if (now >= this.hitStopUntil) {
+    if (now >= this.hitStopUntil && (now >= this.slowUntil || frameCount % 3 === 0)) {
       const frozen = this.active("freeze");
       if (!frozen) this.worldTime += min(dt, 100);
       this.updateInput(x, y, now);
@@ -387,6 +388,7 @@ class SugarGame {
       const owner = biter.owner ?? biter;
       const donut = prey instanceof Target;
       if (donut) this.eaten++;
+      const previousCombo = this.combo;
       let multiplier = 1;
       if (!this.playerComboOnly || owner === this.player) {
         this.combo = this.elapsed - this.lastBite < (this.comboWindow ?? 1350) ? min(4, this.combo + 1) : 1;
@@ -401,6 +403,10 @@ class SugarGame {
       this.pending.push({ type: prey.spawnType, at: this.elapsed + 680 });
       this.hitStopUntil = max(this.hitStopUntil, now + 80);
       this.shake = max(this.shake, 3.5);
+      if (this.practice) {
+        owner.capturePoseUntil = millis() + 190;
+        if (multiplier === 4 && previousCombo < 4) this.slowUntil = now + 300;
+      }
       this.biteEffects(prey, points, multiplier > 1 ? "combo" : "bite");
       if (this.finishOnQuota && this.canFinishRound()) break;
     }
@@ -491,7 +497,7 @@ class SugarGame {
 
   show() {
     const quality = this.settings.quality;
-    this.scenery.show(this.waves, quality === "high" ? 50 : 100, quality !== "low");
+    this.scenery.show(this.waves, quality === "high" ? 50 : 100, quality !== "low", this.skyMood?.() ?? 0);
     push();
     const zoom = quality === "low" ? 1 : 1 + (this.combo - 1) * 0.006;
     translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));
@@ -502,6 +508,11 @@ class SugarGame {
     for (const point of this.trail) {
       fill(165, 91, 255, 105 * (1 - (this.elapsed - point.at) / 205));
       circle(point.x, point.y, this.player.r * 1.75);
+      if (this.practice) {
+        const size = 4 + (point.at % 7);
+        fill(255, 246, 207, 190 * (1 - (this.elapsed - point.at) / 205));
+        quad(point.x, point.y - size, point.x + size / 2, point.y, point.x, point.y + size, point.x - size / 2, point.y);
+      }
     }
     for (const actor of [...this.prey, ...this.dangers, ...this.pickups]) {
       actor.show(this.elapsed);

@@ -118,3 +118,9 @@ Le TP 6 reste la référence pour la force : obstacle le plus proche, origine et
 | Piquants | À partir du niveau 4, groupes coordonnés et charge vers le joueur à portée. |
 
 Les ennemis combinent leurs forces avec l'évitement. Un contact avec un obstacle mobile les assomme pendant trois secondes. Un anneau doré signale qu'ils sont inoffensifs. Un ennemi actif fait perdre une vie et la moitié de la queue, arrondie à l'entier inférieur. Le monstre contrôlé clignote pendant les 1,5 secondes d'invincibilité. Le panneau Ennemis règle en direct les effectifs autorisés au niveau courant.
+
+## Prairie · finition visuelle
+
+Le titre en bonbons donne accès au jeu, aux réglages, à l'aide et aux scores de campagne. La Prairie regroupe le niveau, le quota, le score animé, le chrono, les vies et le dash sur une seule barre. Un halo et une couronne identifient le chef. Les sprites satinés, les expressions des bébés et les ombres restent en cache. Le dash laisse une traînée sucrée, les prises animent le combo et le premier ×4 ralentit la simulation pendant 0,3 s. Perdre une vie déclenche une vignette rouge.
+
+Le ciel passe de l'aube au jour, au coucher puis à la nuit étoilée et recommence pour les niveaux suivants. Les réglages légers reprennent les couleurs dans le fond 2D. Les changements de scène se fondent avec un léger zoom.

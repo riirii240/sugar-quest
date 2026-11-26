@@ -7,7 +7,8 @@ class GameInterface {
     this.level = createSpan().addClass("level-tag").parent(status);
     this.objective = createSpan().parent(status);
     this.score = createSpan().addClass("score-tag").parent(status);
-    const vital = createDiv().addClass("vital-bar").parent(this.hud);
+    const vital = this.vital = createDiv().addClass("vital-bar").parent(this.hud);
+    this.status = status;
     this.hearts = createSpan().addClass("hearts").parent(vital);
     this.clock = createDiv().addClass("clock").parent(vital);
     this.time = createSpan().parent(this.clock);
@@ -23,6 +24,21 @@ class GameInterface {
     this.card.attribute("role", "dialog");
     this.card.attribute("aria-modal", "true");
     this.root.elt.hidden = true;
+  }
+
+  enablePrairieHud() {
+    this.root.addClass("prairie-ui");
+    const objective = createDiv().addClass("prairie-objective").parent(this.status);
+    objective.elt.append(this.objective.elt);
+    this.goalMeter = createElement("progress").attribute("aria-label", "Progression de l’objectif").parent(objective);
+    this.status.elt.append(this.score.elt, this.vital.elt);
+    this.damageLayer = createDiv().addClass("damage-vignette").attribute("aria-hidden", "true").parent(this.root);
+  }
+
+  flashDamage() {
+    if (!this.damageLayer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    this.damageEffect?.cancel();
+    this.damageEffect = this.damageLayer.elt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560 });
   }
 
   button(label, action) {
@@ -55,7 +71,7 @@ class GameInterface {
     this.button("Carte des mondes", () => this.game.exitToMap());
   }
 
-  settings() {
+  settings(back = () => this.pause()) {
     this.open("settings", "Réglages");
     const game = this.game;
     const quality = createSelect();
@@ -85,7 +101,7 @@ class GameInterface {
       game.settings.volume = Number(volume.value());
       game.effects?.sync();
     });
-    this.button("Retour", () => this.pause());
+    this.button("Retour", back);
   }
 
   setting(label, input) {
@@ -112,13 +128,26 @@ class GameInterface {
     const label = Math.ceil(remaining / 1000);
     this.setText(this.level, "Niv. " + game.level);
     this.setText(this.objective, game.objectiveText?.() ?? game.eaten + " / " + game.goal + " donuts");
-    this.setText(this.score, game.score.toLocaleString("fr-FR") + " pts");
+    if (this.goalMeter) {
+      this.goalMeter.elt.max = game.goal;
+      this.goalMeter.elt.value = game.eaten;
+      const shown = this.shownScore ?? 0;
+      this.shownScore = shown > game.score || game.state !== "play" ? game.score
+        : Math.min(game.score, shown + Math.ceil((game.score - shown) * 0.38));
+    }
+    this.setText(this.score, (this.shownScore ?? game.score).toLocaleString("fr-FR") + " pts");
     this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives));
     this.setText(this.time, label);
     this.clock.elt.style.setProperty("--time", Math.floor(remaining / 600) + "%");
     this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);
     this.combo.elt.hidden = game.combo < 2;
+    const pulse = this.lastCombo !== game.combo && game.combo >= 2;
+    this.lastCombo = game.combo;
     this.setText(this.combo, "×" + game.combo);
+    if (pulse && this.goalMeter && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.combo.elt.animate([{ transform: "scale(.78)", opacity: .65 }, { transform: "scale(1.12)" },
+        { transform: "scale(1)", opacity: 1 }], { duration: 320, easing: "ease-out" });
+    }
     const bars = game.bossBars?.();
     this.boss.elt.hidden = !bars;
     if (bars) this.bossMeters.forEach((meter, i) => {

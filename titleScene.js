@@ -9,6 +9,48 @@ class TitleScene {
     this.resize();
   }
 
+  configureMenu(world, progress) {
+    const menu = createDiv().addClass("title-actions").parent(this.root);
+    menu.elt.append(this.button.elt);
+    const info = createDiv().addClass("title-info").parent(this.root);
+    info.elt.hidden = true;
+    const openInfo = (title, lines) => {
+      menu.elt.hidden = true;
+      info.elt.hidden = false;
+      info.elt.replaceChildren();
+      createElement("h2", title).parent(info);
+      for (const line of lines) createP(line).parent(info);
+      const back = createButton("Retour").addClass("campaign-button").parent(info);
+      back.elt.addEventListener("click", () => {
+        info.elt.hidden = true;
+        menu.elt.hidden = false;
+        this.button.elt.focus();
+      });
+      back.elt.focus();
+    };
+    const action = (label, callback) => createButton(label).addClass("campaign-button").parent(menu)
+      .elt.addEventListener("click", callback);
+    action("Réglages", () => {
+      this.root.elt.hidden = true;
+      world.ui.root.elt.hidden = false;
+      world.ui.hud.elt.hidden = true;
+      world.ui.settings(() => {
+        world.ui.root.elt.hidden = true;
+        this.enter();
+      });
+    });
+    action("Comment jouer", () => openInfo("Comment jouer", [
+      "Dirige le monstre à la souris, aux flèches ou avec ZQSD et attrape les donuts avant la fin du chrono.",
+      "Espace : dash · F : formation V · clic : changer d’allié · S : réglages de la Prairie.",
+      "P ou Échap : pause · D brièvement : debug."
+    ]));
+    action("Meilleurs scores", () => openInfo("Meilleurs scores", [
+      "Record d’une partie · " + Math.max(world.bestScore, world.readBest()).toLocaleString("fr-FR") + " pts",
+      "Total de campagne · " + progress.totalScore().toLocaleString("fr-FR") + " pts",
+      ...["Prairie", "Route", "Forêt", "Ciel", "Château"].map((name, i) => name + " · " + progress.scores[i].toLocaleString("fr-FR") + " pts")
+    ]));
+  }
+
   enter() {
     this.root.elt.hidden = false;
     this.button.elt.focus({ preventScroll: true });

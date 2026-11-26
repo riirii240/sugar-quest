@@ -5,6 +5,7 @@ class World1Scene extends SugarGame {
     this.exitToMap = exitToMap;
     if (new.target === World1Scene) {
       this.finishOnQuota = true;
+      this.ui.enablePrairieHud();
       this.comboWindow = 2000;
       this.playerComboOnly = true;
       this.babySeparation = 0.24;
@@ -103,6 +104,8 @@ class World1Scene extends SugarGame {
   refreshPracticeParty() {
     for (const monster of this.party) {
       monster.wanderSettings = this.practice;
+      monster.prairieStyle = true;
+      monster.ribbon.babies.forEach((baby, index) => { baby.expression = index % 3; });
       monster.ribbon.lengthLimit = this.practice.tailLimit;
       if (monster.ribbon.length > this.practice.tailLimit) monster.ribbon.setLength(this.practice.tailLimit);
     }
@@ -264,6 +267,7 @@ class World1Scene extends SugarGame {
     this.pending.push({ type: enemy.spawnType, at: this.elapsed + 2100 });
     this.invulnerableUntil = this.elapsed + 1500;
     this.shake = 7;
+    this.ui.flashDamage();
     this.effects?.play("explosion");
     if (!this.lives) this.finish(false);
   }
@@ -285,6 +289,10 @@ class World1Scene extends SugarGame {
     const cx = enemy.pos.x + cos(this.elapsed * 0.012) * enemy.r;
     circle(cx, enemy.pos.y - enemy.r - 7, 6);
     pop();
+  }
+
+  skyMood() {
+    return this.practice ? [1, 0, 2, 3][(this.level - 1) % 4] : 0;
   }
 
   showTerrain() {

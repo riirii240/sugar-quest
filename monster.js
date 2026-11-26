@@ -6,6 +6,7 @@ class Monster extends Vehicle {
     this.setSize(1);
     this.heading = 0;
     this.sprintStart = -Infinity;
+    this.blinkOffset = (x + y) % 1700;
   }
 
   // Sélection, sprint et pilotage repris de Monstres vs Donuts.
@@ -87,7 +88,43 @@ class Monster extends Vehicle {
 
   static sprite;
 
-  static createSprite() {
+  static makeRegalia() {
+    const pg = createGraphics(104, 134);
+    pg.pixelDensity(1);
+    pg.translate(52, 80);
+    pg.noStroke();
+    pg.fill("#f6bffb52");
+    pg.circle(0, 0, 92);
+    pg.fill("#ffdf9266");
+    pg.circle(0, 0, 79);
+    pg.translate(0, -43);
+    pg.fill("#ffda7c");
+    pg.stroke("#985384");
+    pg.strokeWeight(1.8);
+    pg.beginShape();
+    for (const [x, y] of [[-18,-7],[-20,-19],[-9,-13],[0,-23],[9,-13],[20,-19],[18,-7]]) pg.vertex(x, y);
+    pg.endShape(CLOSE);
+    pg.noStroke();
+    pg.fill("#f080b8");
+    pg.circle(0, -14, 6);
+    return pg;
+  }
+
+  static makeShadow() {
+    const pg = createGraphics(56, 28);
+    pg.pixelDensity(1);
+    const ctx = pg.drawingContext;
+    ctx.translate(28, 14);
+    ctx.scale(1, 0.48);
+    const shade = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+    shade.addColorStop(0, "#4e295d58");
+    shade.addColorStop(1, "#4e295d00");
+    ctx.fillStyle = shade;
+    ctx.fillRect(-28, -28, 56, 56);
+    return pg;
+  }
+
+  static createSprite(blinking = false) {
     const pg = createGraphics(104, 120);
     pg.pixelDensity(1);
     pg.translate(52, 65);
@@ -108,7 +145,13 @@ class Monster extends Vehicle {
 
     pg.stroke("#fff7ff");
     pg.strokeWeight(3);
-    pg.fill(168, 100, 255, 225);
+    const ctx = pg.drawingContext;
+    const satin = ctx.createRadialGradient(-18, -24, 1, 0, 7, 52);
+    satin.addColorStop(0, "#edc6ff");
+    satin.addColorStop(0.52, "#ad70ee");
+    satin.addColorStop(1, "#7440bd");
+    pg.fill("#a36bea");
+    ctx.fillStyle = satin;
     pg.ellipse(0, 0, r * 2.1, r * 1.9);
     pg.noStroke();
     pg.fill(255, 255, 255, 120);
@@ -116,12 +159,12 @@ class Monster extends Vehicle {
     pg.stroke("#754aa1");
     pg.strokeWeight(2);
     pg.fill("#ffffff");
-    pg.circle(0, -8, 36);
+    pg.ellipse(0, -8, 36, blinking ? 5 : 36);
     pg.noStroke();
     pg.fill("#3b1d5a");
-    pg.circle(0, -8, 17);
+    if (!blinking) pg.circle(0, -8, 17);
     pg.fill("#ffffff");
-    pg.circle(-3, -11, 5);
+    if (!blinking) pg.circle(-3, -11, 5);
     pg.fill("#6b1030");
     pg.rect(-16, 15, 32, 14, 6);
     pg.fill("#ffffff");
@@ -131,7 +174,23 @@ class Monster extends Vehicle {
   }
 
   show() {
-    const squash = 1 + 0.045 * sin(millis() * 0.004);
+    const now = millis();
+    const bite = this.prairieStyle ? Math.max(0, (this.capturePoseUntil ?? 0) - now) / 190 : 0;
+    const stretch = this.prairieStyle ? this.vel.mag() * 0.009 + bite * 0.17 : 0;
+    const squash = constrain(1 + 0.045 * sin(now * 0.004) - stretch, 0.7, 1.16);
+    if (this.prairieStyle) {
+      push();
+      noStroke();
+      Monster.shadow ??= Monster.makeShadow();
+      image(Monster.shadow, this.pos.x - this.r * 1.24, this.pos.y + this.r * 0.54,
+        this.r * 2.48, this.r * 0.66);
+      if (this.selected) {
+        Monster.regalia ??= Monster.makeRegalia();
+        const ratio = this.r / 32;
+        image(Monster.regalia, this.pos.x - 52 * ratio, this.pos.y - 80 * ratio, 104 * ratio, 134 * ratio);
+      }
+      pop();
+    }
     if (this.selected) {
       push();
       noFill();
@@ -140,10 +199,12 @@ class Monster extends Vehicle {
       ellipse(this.pos.x, this.pos.y, this.r * 2.3, this.r * 2.1);
       pop();
     }
-    const sprite = Monster.sprite;
-    const scale = this.r / this.baseRadius;
-    image(sprite, this.pos.x - 52 * scale / squash, this.pos.y - 65 * scale * squash,
-      sprite.width * scale / squash, sprite.height * scale * squash);
+    const blink = this.prairieStyle && (now + this.blinkOffset) % 2700 < 125;
+    if (blink) Monster.blinkSprite ??= Monster.createSprite(true);
+    const sprite = blink ? Monster.blinkSprite : Monster.sprite;
+    const sizeScale = this.r / this.baseRadius;
+    image(sprite, this.pos.x - 52 * sizeScale / squash, this.pos.y - 65 * sizeScale * squash,
+      sprite.width * sizeScale / squash, sprite.height * sizeScale * squash);
     if (Vehicle.debug && this.vision) {
       const { range, angle } = this.vision;
       push();

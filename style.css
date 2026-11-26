@@ -217,3 +217,45 @@ h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
   .prairie-settings-toggle { width: 36px; height: 36px; font-size: 21px; }
   #prairie-settings-panel { width: min(327px, calc(100vw - 16px)); }
 }
+
+.title-actions {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  width:min(450px,88vw); padding:10px;
+  border:1px solid #fff; border-radius:22px;
+  background:linear-gradient(150deg,#fff8f9ee,#f9ddf0e8);
+  box-shadow:0 13px 32px #77478235;
+}
+.title-actions .campaign-button { margin:0; padding:8px 12px; color:#61376f; background:#fff8fbea; font-size:0.95rem; }
+.title-actions .campaign-button:first-child { color:white; background:#9342a4; }
+.title-actions .campaign-button:hover { filter:brightness(.95); }
+.title-info {
+  width:min(455px,90vw); padding:12px 17px; border:1px solid white;
+  border-radius:18px; background:#fff7fbf5; box-shadow:0 11px 28px #77478235;
+  max-height:35dvh; overflow:auto;
+}
+.title-info h2 { margin:0 0 6px; font-size:1.2rem; }
+.title-info p { margin:5px 0; font-size:.9rem; }
+.campaign-title:has(.title-info:not([hidden])) { top:61%; }
+.scene-transition, .damage-vignette { position:fixed; inset:0; pointer-events:none; opacity:0; }
+.scene-transition { z-index:9; background:#ffe3f4; }
+.damage-vignette { z-index:5; background:radial-gradient(ellipse,#ff52651e 40%,#d52a537a 100%); }
+.prairie-ui .status-bar {
+  top:12px; width:max-content; max-width:calc(100% - 113px);
+  display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px;
+  padding:7px 12px; background:linear-gradient(135deg,#fff9f9f5,#f8e6f7ee);
+}
+.prairie-ui .vital-bar {
+  position:static; transform:none; background:none; border:0; box-shadow:none;
+  gap:8px; padding:0;
+}
+.prairie-ui .clock { width:34px; height:34px; }
+.prairie-objective { display:grid; gap:2px; }
+.prairie-objective progress { width:100%; height:6px; accent-color:#a754ad; }
+.prairie-ui .score-tag { font-variant-numeric:tabular-nums; }
+.prairie-ui .score-tag::before { content:"✦ "; }
+.prairie-ui .level-tag::before { content:"◆ "; }
+.prairie-ui .combo { top:68px; }
+@media (max-width:600px) {
+  .prairie-ui .status-bar { left:8px; transform:none; max-width:calc(100% - 56px); font-size:.79rem; }
+  .prairie-ui .combo { top:103px; }
+}

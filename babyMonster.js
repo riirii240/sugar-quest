@@ -6,7 +6,7 @@ class BabyMonster extends Vehicle {
     if (!BabyMonster.sprite) BabyMonster.sprite = BabyMonster.createSprite();
   }
 
-  static createSprite() {
+  static createSprite(expression = 0) {
     // Les 300 bébés peuvent partager le même dessin à toutes les tailles.
     const pg = createGraphics(48, 48);
     pg.pixelDensity(1);
@@ -24,7 +24,8 @@ class BabyMonster extends Vehicle {
     pg.fill("#ffffff");
     pg.circle(23.5, 21.5, 3);
     pg.fill("#7b3f8e");
-    pg.arc(24, 32, 10, 7, 0, PI);
+    if (expression === 1) pg.ellipse(24, 32, 7, 8);
+    else pg.arc(24, 32, 10, 7, expression === 2 ? PI : 0, expression === 2 ? TWO_PI : PI);
     return pg;
   }
 
@@ -44,7 +45,13 @@ class BabyMonster extends Vehicle {
       circle(x, y, this.r * 2.45);
       pop();
     }
-    image(BabyMonster.sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
+    let sprite = BabyMonster.sprite;
+    if (this.expression) {
+      BabyMonster.variants ??= [];
+      BabyMonster.variants[this.expression] ??= BabyMonster.createSprite(this.expression);
+      sprite = BabyMonster.variants[this.expression];
+    }
+    image(sprite, x - this.r, y - this.r, this.r * 2, this.r * 2);
     if (debug) {
       this.showArrivalDebug();
       this.showDebug();

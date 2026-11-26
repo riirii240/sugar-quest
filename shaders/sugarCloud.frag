@@ -2,6 +2,7 @@ precision mediump float;
 
 uniform float u_time;
 uniform float u_aspect;
+uniform float u_mood;
 uniform vec3 u_ripples[4];
 varying vec2 v_screen;
 
@@ -43,11 +44,21 @@ void main() {
   sky = mix(sky, peach, smoothstep(0.33, 0.73, folds));
   sky = mix(sky, vec3(1.0, 0.97, 0.95), 0.28 * smoothstep(0.38, 0.75, veil));
 
+  float altitude = v_screen.y;
+  if (u_mood > 2.5) {
+    sky = mix(vec3(0.44, 0.27, 0.53), vec3(0.11, 0.12, 0.31), altitude) + vec3(0.17, 0.11, 0.23) * veil;
+  } else if (u_mood > 1.5) {
+    sky = mix(sky, mix(vec3(1.0, 0.60, 0.40), vec3(0.48, 0.31, 0.66), altitude), 0.62);
+  } else if (u_mood > 0.5) {
+    sky = mix(sky, mix(vec3(1.0, 0.72, 0.51), vec3(0.59, 0.57, 0.85), altitude), 0.42);
+  }
+
   vec2 grid = uv * 33.0;
   vec2 cell = floor(grid);
   float seed = hash(cell);
   vec2 center = 0.2 + 0.6 * vec2(hash(cell + 6.0), hash(cell + 19.0));
   float glint = 1.0 - smoothstep(0.02, 0.12, length(fract(grid) - center));
   glint *= pow(max(0.0, sin(u_time * (1.0 + seed) + seed * 29.0)), 3.0);
+  if (u_mood > 2.5) glint = max(glint, 0.70 * (1.0 - smoothstep(0.015, 0.075, length(fract(grid) - center))));
   gl_FragColor = vec4(mix(sky, vec3(1.0), clamp(glint * step(0.60, seed) + wave * 0.6, 0.0, 1.0)), 1.0);
 }

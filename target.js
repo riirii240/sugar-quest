@@ -45,6 +45,8 @@ class Target extends Vehicle {
       pg.vertex(cos(a) * radius, sin(a) * radius);
     }
     pg.endShape(CLOSE);
+    pg.fill(255, 245, 252, 173);
+    pg.ellipse(-r * 0.46, -r * 0.42, r * 0.46, r * 0.18);
 
     for (const sprinkle of sprinkles) {
       pg.push();

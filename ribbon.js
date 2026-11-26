@@ -35,6 +35,7 @@ class Ribbon {
       const baby = new BabyMonster(anchor.x - separation * cos(this.leader.heading),
         anchor.y - separation * sin(this.leader.heading));
       baby.owner = this.leader;
+      if (this.leader.prairieStyle) baby.expression = this.babies.length % 3;
       baby.champion = Boolean(this.leader.championInRibbon && this.babies.length === 0);
       this.leader.obstacleField?.place(baby);
       this.babies.push(baby);
