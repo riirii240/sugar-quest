@@ -3,7 +3,7 @@ class PrairieSettings {
     ["Joueur", [
       ["playerSpeed", "Vitesse maximale", 2, 18, 0.1, 9],
       ["playerForce", "Force maximale", 0.1, 2, 0.01, 0.83],
-      ["tailLimit", "Longueur max. de la queue", 0, 12, 1, 12],
+      ["tailLimit", "Longueur max. de la queue", 35, 40, 1, 35],
       ["spacing", "Espacement d (px)", 0, 100, 1, 25],
       ["playerSlow", "Rayon de freinage (px)", 10, 250, 1, 78]
     ]],

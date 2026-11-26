@@ -47,12 +47,13 @@ class Ribbon {
     let previous = this.leader;
     for (let i = 0; i < this.activeCount; i++) {
       const baby = this.babies[i];
-      if ((baby.pos.x - this.leader.pos.x) ** 2 + (baby.pos.y - this.leader.pos.y) ** 2 > 400 ** 2) {
+      const recoveryAnchor = this.length > Ribbon.maxLength && !this.formation ? previous : this.leader;
+      if ((baby.pos.x - recoveryAnchor.pos.x) ** 2 + (baby.pos.y - recoveryAnchor.pos.y) ** 2 > 400 ** 2) {
         // Téléportation explicite près du chef quand le ruban décroche.
-        const distance = 12 + i * 4;
-        baby.pos.set(this.leader.pos.x - distance * cos(this.leader.heading),
-          this.leader.pos.y - distance * sin(this.leader.heading));
-        baby.vel.set(this.leader.vel);
+        const distance = recoveryAnchor === this.leader ? 12 + i * 4 : spacing;
+        baby.pos.set(recoveryAnchor.pos.x - distance * cos(this.leader.heading),
+          recoveryAnchor.pos.y - distance * sin(this.leader.heading));
+        baby.vel.set(recoveryAnchor.vel);
         baby.acc.set(0, 0);
         baby.obstacleField?.clearOverlap(baby);
       }
@@ -90,7 +91,7 @@ class Ribbon {
     ctx.save();
     strokeCap(ROUND);
     strokeJoin(ROUND);
-    ctx.strokeStyle = "rgba(157, 93, 219, 0.52)";
+    ctx.strokeStyle = this.leader.serpentStyle ? "rgba(242, 118, 169, 0.66)" : "rgba(157, 93, 219, 0.52)";
     let previous = this.leader.pos;
     for (let i = 0; i < this.length; i++) {
       const baby = this.babies[i];

@@ -1,0 +1,81 @@
+class JellyMaze {
+  static rows = [
+    "###############", "#.....#.......#", "#.###.#.###.#.#", "#...#...#...#.#",
+    "###.#####.###.#", "#...#.....#...#", "#.#.#.###.#.#.#", "#.#...#...#.#.#",
+    "#.#####.###.#.#", "#.......#.....#", "###############"
+  ];
+
+  constructor() { this.resize(); }
+
+  resize() {
+    this.layer?.remove();
+    this.w = width / 15;
+    this.h = (height * .88) / 11;
+    this.top = height * .12;
+    const pg = this.layer = createGraphics(width, height);
+    pg.pixelDensity(pixelDensity());
+    pg.noStroke();
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) {
+      const pos = this.center({ x, y });
+      const wall = JellyMaze.rows[y][x] === "#";
+      pg.fill(wall ? ["#e8758e", "#f2ab71", "#9dd4ac"][(x + y) % 3] : "#f6d792");
+      pg.rectMode(CENTER);
+      pg.rect(pos.x, pos.y, this.w + 1, this.h + 1, wall ? 5 : 0);
+      if (wall) {
+        pg.fill("#fff4d799");
+        pg.rect(pos.x, pos.y - this.h * .23, this.w * .65, this.h * .14, 6);
+      }
+    }
+  }
+
+  center(cell) { return createVector((cell.x + .5) * this.w, this.top + (cell.y + .5) * this.h); }
+  cell(pos) { return { x: floor(pos.x / this.w), y: floor((pos.y - this.top) / this.h) }; }
+  open(x, y) { return JellyMaze.rows[y]?.[x] === "."; }
+
+  // BFS sur les quatre voisins. Seules les rues entrent dans la file.
+  route(start, end) {
+    const key = cell => cell.y * 15 + cell.x;
+    const queue = [start];
+    const parent = new Map([[key(start), null]]);
+    for (let i = 0; i < queue.length; i++) {
+      const cell = queue[i];
+      if (key(cell) === key(end)) {
+        const route = [];
+        for (let step = cell; step; step = parent.get(key(step))) route.unshift(step);
+        return route;
+      }
+      for (const [dx, dy] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+        const next = { x: cell.x + dx, y: cell.y + dy };
+        if (!this.open(next.x, next.y) || parent.has(key(next))) continue;
+        parent.set(key(next), cell);
+        queue.push(next);
+      }
+    }
+    return [start];
+  }
+
+  fits(x, y, r) {
+    const a = this.cell({ x: x - r, y: y - r });
+    const b = this.cell({ x: x + r, y: y + r });
+    for (let cy = a.y; cy <= b.y; cy++) for (let cx = a.x; cx <= b.x; cx++) {
+      if (!this.open(cx, cy)) return false;
+    }
+    return true;
+  }
+
+  steer(actor) {
+    const radius = min(actor.r, this.w * .37, this.h * .37);
+    if (!this.fits(actor.pos.x + actor.vel.x * 4, actor.pos.y, radius)) actor.applyForce(createVector(-actor.vel.x * .2, 0));
+    if (!this.fits(actor.pos.x, actor.pos.y + actor.vel.y * 4, radius)) actor.applyForce(createVector(0, -actor.vel.y * .2));
+  }
+
+  integrate(actor) {
+    const radius = min(actor.r, this.w * .37, this.h * .37);
+    if (this.fits(actor.pos.x + actor.vel.x, actor.pos.y, radius)) actor.pos.x += actor.vel.x;
+    else actor.vel.x = 0;
+    if (this.fits(actor.pos.x, actor.pos.y + actor.vel.y, radius)) actor.pos.y += actor.vel.y;
+    else actor.vel.y = 0;
+  }
+
+  show() { image(this.layer, 0, 0); }
+}

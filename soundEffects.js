@@ -30,6 +30,34 @@ class SoundEffects {
     this.master.gain.setTargetAtTime(this.settings.effectsEnabled ? this.settings.volume : 0, this.context.currentTime, 0.015);
   }
 
+  setTheme(stage) {
+    this.theme = stage;
+    this.nextNote = 0;
+  }
+
+  tickTheme() {
+    if (!this.settings.effectsEnabled || this.context?.state !== "running") return;
+    const themes = [[60,64,67,72,69,67], [65,69,72,77,74,72], [57,60,64,67,66,62],
+      [53,60,65,68,65,60], [62,69,74,71,67,64]];
+    const now = this.context.currentTime;
+    if (now < this.nextNote) return;
+    this.nextNote = now + [0.37, 0.26, 0.49, 0.33, 0.42][this.theme];
+    const notes = themes[this.theme];
+    const note = notes[(this.noteIndex ?? 0) % notes.length];
+    this.noteIndex = (this.noteIndex ?? 0) + 1;
+    const tone = this.context.createOscillator();
+    const envelope = this.context.createGain();
+    tone.type = this.theme === 2 ? "sine" : "triangle";
+    tone.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    envelope.gain.setValueAtTime(.001, now);
+    envelope.gain.exponentialRampToValueAtTime(.045, now + .035);
+    envelope.gain.exponentialRampToValueAtTime(.001, now + .29);
+    tone.connect(envelope).connect(this.master);
+    tone.onended = () => { tone.disconnect(); envelope.disconnect(); };
+    tone.start(now);
+    tone.stop(now + .31);
+  }
+
   play(name, combo = 1) {
     if (!this.settings.effectsEnabled || !this.settings.volume || this.context?.state !== "running") return false;
     const recipe = SoundEffects.cues[name];

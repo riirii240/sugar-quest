@@ -53,6 +53,10 @@ class Scenery {
     this.land = createGraphics(width, height);
     this.land.pixelDensity(density);
     this.drawTerrain(this.land);
+    this.hills?.remove();
+    this.hills = createGraphics(width, height);
+    this.hills.pixelDensity(density);
+    this.paintHills(this.hills);
   }
 
   cacheBackdrop(withShader = Boolean(this.sky)) {
@@ -64,13 +68,13 @@ class Scenery {
       const gradient = ctx.createLinearGradient(0, 0, w, h);
       const colors = [
         ["#ded0fa", "#fad0e7", "#ffe0c8"], ["#beb5ed", "#f4aad4", "#ffdaae"],
-        ["#9a78be", "#e588ac", "#ffc080"], ["#262450", "#49386c", "#8d578e"]
+        ["#9a78be", "#e588ac", "#ffc080"], ["#262450", "#49386c", "#8d578e"], ["#9edfeb", "#d4edf5", "#fff2e1"]
       ][this.mood];
       colors.forEach((color, i) => gradient.addColorStop(i / 2, color));
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
     }
-    ctx.drawImage(this.land.canvas, 0, 0, w, h);
+    ctx.drawImage((this.mood === 4 ? this.hills : this.land).canvas, 0, 0, w, h);
   }
 
   renderSky(waves, now) {
@@ -107,7 +111,7 @@ class Scenery {
       this.staticBackdrop = false;
       this.lastSkyFrame = -Infinity;
     }
-    if (!animate) {
+    if (!animate || mood === 4) {
       if (!this.staticBackdrop) this.cacheBackdrop(false);
       this.staticBackdrop = true;
       drawingContext.drawImage(this.backdrop, 0, 0, width, height);
@@ -133,6 +137,34 @@ class Scenery {
       this.lastSkyFrame = 0;
     }
     drawingContext.drawImage(this.backdrop, 0, 0, width, height);
+  }
+
+  paintHills(pg) {
+    pg.noStroke();
+    pg.fill("#fff9ef");
+    for (const x of [.13, .32, .65, .88]) {
+      pg.ellipse(x * width, height * .17, width * .13, 32);
+      pg.ellipse((x - .02) * width, height * .15, width * .07, 30);
+    }
+    pg.fill("#aedba2");
+    pg.ellipse(width * .24, height * .89, width * .91, height * .66);
+    pg.fill("#eaa8c4");
+    pg.ellipse(width * .81, height * .91, width * .89, height * .58);
+    pg.fill("#cba27e");
+    pg.ellipse(width * .43, height * 1.06, width * .98, height * .42);
+    pg.fill("#ebc7a8");
+    pg.ellipse(width * .43, height * 1.055, width * .88, height * .36);
+    for (let i = 0; i < 16; i++) {
+      const x = (i + 1) * width / 17;
+      const y = height * (.72 + sin(i * 2.13) * .052);
+      pg.fill("#946c65");
+      pg.rect(x - 2, y, 4, 15, 2);
+      pg.fill(i % 2 ? "#79b994" : "#a7ca87");
+      pg.circle(x, y - 4, 26);
+      pg.fill("#fff4c4");
+      pg.circle(x + 12, y + 24, 6);
+      pg.circle(x + 16, y + 16, 4);
+    }
   }
 
   drawTerrain(pg) {

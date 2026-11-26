@@ -39,7 +39,7 @@ function setup() {
   fpsBadge.elt.hidden = true;
   canvas.mousePressed(event => scenes.click(event.offsetX, event.offsetY));
   window.addEventListener("blur", () => game.clearInput());
-  describe("Sugar Quest. Attrape les donuts dans le temps imparti. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
+  describe("Sugar Quest. Traverse quatre niveaux et affronte la Reine Acide. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
 }
 
 function draw() {

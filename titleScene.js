@@ -47,7 +47,8 @@ class TitleScene {
     action("Meilleurs scores", () => openInfo("Meilleurs scores", [
       "Record d’une partie · " + Math.max(world.bestScore, world.readBest()).toLocaleString("fr-FR") + " pts",
       "Total de campagne · " + progress.totalScore().toLocaleString("fr-FR") + " pts",
-      ...["Prairie", "Route", "Forêt", "Ciel", "Château"].map((name, i) => name + " · " + progress.scores[i].toLocaleString("fr-FR") + " pts")
+      ...[["Collines", 0], ["Grand Prix", 1], ["Ville Gelée", 2], ["Royaume", 4]]
+        .map(([name, i]) => name + " · " + progress.scores[i].toLocaleString("fr-FR") + " pts")
     ]));
   }
 

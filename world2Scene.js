@@ -1,70 +1,158 @@
 class World2Scene extends World1Scene {
   enter() {
-    if (this.path) this.path.resize();
-    else this.path = new CaramelPath();
+    this.path ??= new CaramelPath();
+    this.path.resize();
     super.enter();
   }
 
-  roundGoal() {
-    return 10;
+  roundGoal() { return 3; }
+  canFinishRound() { return this.eaten >= 3 && this.place <= 3; }
+  skyMood() { return 1; }
+
+  campaignOptions() {
+    return [["speed", "Vitesse du pilote", 4, 13, .1, 8.7], ["force", "Force de braquage", .2, 1.2, .05, .57],
+      ["rivals", "Nombre de rivaux", 3, 6, 1, 6], ["obstacles", "Obstacles", 0, 3, 1, 3]];
+  }
+
+  applyCampaignOptions() {
+    this.field.obstacles = this.allObstacles.slice(0, this.tuning?.obstacles ?? 3);
+    const wanted = this.tuning?.rivals ?? 6;
+    this.cars = this.allCars.slice(0, wanted + 1);
+    this.finishers = this.finishers.filter(car => this.cars.includes(car));
+  }
+
+  checkpointData() {
+    return { gates: this.car.gates, nextGate: this.car.nextGate, x: this.car.pos.x, y: this.car.pos.y,
+      heading: this.car.heading };
+  }
+
+  restoreCheckpoint(saved) {
+    const { x, y, ...race } = saved;
+    Object.assign(this.car, race);
+    this.car.pos.set(x, y);
+    this.field.clearOverlap(this.car);
   }
 
   populate() {
-    this.guardIndex = 0;
-    this.addBatch("guard", 7);
-    this.addBatch("candy", 4);
-    this.addBatch("acid", 2);
+    const start = this.path.points[0];
+    this.cars = ["#ff8cae", "#9be2e9", "#c3e995", "#ffd594", "#c4a9f9", "#a0f1d7", "#fff18d"]
+      .map((paint, i) => new RaceCar(start.copy().add((i % 2) * 24 - 12, floor(i / 2) * 22 - 25), paint));
+    this.allCars = this.cars;
+    this.car = this.cars[0];
+    this.car.heading = this.path.segments[0].direction.heading();
+    this.finishers = [];
+    this.field = new ObstacleField([[.50,.50,.045,"chocolate"],[.93,.47,.034,"lollipop"],[.44,.22,.028,"cake"]]);
+    this.allObstacles = [...this.field.obstacles];
+    this.cars.forEach(car => this.field.place(car));
+    this.applyCampaignOptions();
+    this.trackDonuts = this.path.points.filter((_, i) => i % 2).map(p => new BouncingDonut(p.x, p.y));
+    this.caramel = [this.path.points[3], this.path.points[7]];
+    this.boost = this.path.points[5];
+    this.guards = [2, 6, 8].map(i => new CandyGuard(this.path.segments[i], 0.45));
+    for (const guard of this.guards) this.field.place(guard);
+    this.place = 1;
+    this.trackBoostUntil = 0;
   }
 
-  spawn(type) {
-    if (type !== "guard") return super.spawn(type);
-    const segments = this.path.segments;
-    const segment = segments[(this.guardIndex++ * 3) % segments.length];
-    const guard = new CandyGuard(segment, random(0.15, 0.7));
-    guard.spawnType = type;
-    this.prey.push(guard);
-    return guard;
-  }
-
-  moveTarget(agent) {
-    if (!(agent instanceof CandyGuard)) {
-      super.moveTarget(agent);
-      return;
+  moveParty() {
+    for (const car of this.cars) {
+      if (this.finishers.includes(car)) continue;
+      const human = car === this.car;
+      car.drive(this.path, human ? this.direction : null, this.cars,
+        human ? (this.elapsed < this.trackBoostUntil ? 12 : this.tuning?.speed ?? 8.7) : 3.8 + (this.difficulty ?? 0) * 0.65 + this.cars.indexOf(car) * .20,
+        this.caramel.some(p => car.pos.dist(p) < 25), human ? this.tuning?.force : undefined);
+      const gate = this.path.points[car.nextGate];
+      if (car.pos.dist(gate) < this.path.radius * 2.1) {
+        car.gates++;
+        car.nextGate = (car.nextGate + 1) % this.path.points.length;
+        if (!((car.gates) % this.path.points.length)) car.lapStarted = this.elapsed;
+        if (car.gates >= this.path.points.length * 3) this.finishers.push(car);
+      }
     }
-    const previous = agent.status;
-    agent.patrol(this.path, this.player);
-    if (previous !== "alert" && agent.status === "alert") this.effects?.play("alert");
+    this.eaten = floor(this.car.gates / this.path.points.length);
+    this.place = this.finishers.includes(this.car) ? this.finishers.indexOf(this.car) + 1
+      : 1 + this.cars.slice(1).filter(car => car.gates > this.car.gates ||
+        car.gates === this.car.gates && car.pos.dist(this.path.points[car.nextGate]) <
+          this.car.pos.dist(this.path.points[this.car.nextGate])).length;
   }
 
-  moveAlly(monster) {
-    const range = 280;
-    monster.pursueNearest(this.preyGrid.near(monster.pos, range), 10, range, Math.PI * 1.15, this.jitter, () => {
-      const nearest = this.path.project(monster.pos, monster);
-      const correction = nearest.distanceSq <= this.path.radius ** 2
-        ? monster.followSegment(nearest.segment, this.path.radius) : monster.follow(this.path);
-      return correction.magSq() ? correction : monster.steer(nearest.segment.direction.copy().setMag(monster.maxSpeed));
+  moveWorld() {
+    for (const guard of this.guards) {
+      guard.patrol(this.path, this.car, this.path.project(this.car.pos, this.car).distanceSq > this.path.radius ** 2);
+      guard.update();
+      guard.edges();
+    }
+    if (this.car.pos.dist(this.boost) < 18) this.trackBoostUntil = this.elapsed + 950;
+  }
+
+  capture(now) {
+    this.trackDonuts = this.trackDonuts.filter(donut => {
+      if (!this.touches(this.car, donut)) return true;
+      this.score += 100;
+      this.biteEffects(donut, 100);
+      return false;
     });
+    if (this.eaten === 3 && this.place > 3) {
+      const lives = this.lives - 1;
+      if (!lives) {
+        this.lives = 0;
+        this.finish(false);
+      } else {
+        this.beginLevel();
+        this.lives = lives;
+        this.ui.renderHud();
+        this.ui.announce("Hors du top 3 · une vie perdue");
+      }
+    }
   }
 
-  showTerrain() {
+  handleDangers() {
+    if (this.elapsed < this.invulnerableUntil || !this.guards.some(guard => this.touches(this.car, guard))) return;
+    this.invulnerableUntil = this.elapsed + 1500;
+    if (this.bonusShield) this.bonusShield = false;
+    else this.lives--;
+    this.ui.flashDamage();
+    if (!this.lives) this.finish(false);
+  }
+
+  show() {
+    this.scenery.show([], 100, false, this.skyMood());
     this.path.show();
+    this.field.show();
+    push();
+    noStroke();
+    fill("#9e582e91");
+    for (const p of this.caramel) ellipse(p.x, p.y, 51, 28);
+    fill("#ffe982");
+    circle(this.boost.x, this.boost.y, 28);
+    const gate = this.path.points[this.car.nextGate];
+    noFill();
+    stroke("#fff9cb");
+    strokeWeight(4);
+    circle(gate.x, gate.y, 31);
+    pop();
+    for (const actor of [...this.trackDonuts, ...this.guards, ...this.cars]) actor.show(this.elapsed);
+    for (const effect of this.explosions) effect.show();
+    for (const popup of this.popups) popup.show();
   }
 
-  update(x, y, dt, now) {
-    super.update(x, y, dt, now);
-    if (this.state === "play" && this.eaten >= this.goal) this.finish(true);
+  objectiveText() {
+    return "Tour " + min(3, this.eaten + 1) + "/3 · " + this.place + "ᵉ/" + this.cars.length + " · " +
+      ((this.elapsed - this.car.lapStarted) / 1000).toFixed(1) + " s";
   }
 
-  onVictory(stars) {
-    this.progress.completeCaramel(stars, this.score);
-  }
+  handlePickups() {}
+  restock() {}
+  click() {}
+  onVictory(stars) { this.progress.completeCaramel(stars, this.score); }
+  nextLevel() { if (this.state === "victory") this.advance?.(); }
 
-  nextLevel() {
-    if (this.state === "victory") this.exitToMap();
-  }
-
-  resize(scaleX, scaleY) {
-    super.resize(scaleX, scaleY);
-    this.path?.resize();
+  resize(sx, sy) {
+    this.path.resize();
+    for (const actor of [...this.cars, ...this.guards, ...this.trackDonuts]) actor.pos.set(actor.pos.x * sx, actor.pos.y * sy);
+    this.caramel = [this.path.points[3], this.path.points[7]];
+    this.boost = this.path.points[5];
+    this.guards.forEach((guard, i) => { guard.segment = this.path.segments[[2, 6, 8][i]]; });
+    this.field.resize(sx, sy);
   }
 }

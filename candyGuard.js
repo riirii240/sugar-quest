@@ -41,9 +41,9 @@ class CandyGuard extends Target {
   }
 
   // TP: 5-3-PathFollowingComplex / 6-PursuitEvasion — Patrouille, alerte, retour.
-  patrol(path, player) {
+  patrol(path, player, offTrack = true) {
     this.clearSteeringDebug();
-    if (this.canSee(player)) {
+    if (offTrack && this.canSee(player)) {
       this.status = "alert";
       this.maxSpeed = 5.9;
       this.maxForce = 0.43;

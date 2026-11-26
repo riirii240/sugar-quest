@@ -53,10 +53,10 @@ class AcidQueen extends Vehicle {
   }
 
   // TP: 2-PursueEvade — Anticiper davantage à chaque phase du boss.
-  hunt(player, now) {
+  hunt(player, now, speed = 1) {
     if (this.defeated) return;
     this.clearSteeringDebug();
-    this.maxSpeed = 3.5 + this.phase * 1.06;
+    this.maxSpeed = (3.5 + this.phase * 1.06) * speed;
     this.maxForce = 0.26 + this.phase * 0.075;
     if (now >= this.hitUntil) this.applyForce(this.pursue(player, 10 + 4 * this.phase));
     else this.applyForce(this.steer(createVector()));

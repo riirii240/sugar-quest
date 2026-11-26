@@ -1,38 +1,43 @@
 class WorldMapScene {
-  constructor(scenery, progress, play, back) {
+  constructor(scenery, progress, play, back, bonus) {
     this.scenery = scenery;
     this.progress = progress;
     this.root = createDiv().addClass("game-overlay campaign-map");
-    const card = createDiv().addClass("game-card").parent(this.root);
-    createElement("h1", "Carte des mondes").parent(card);
-    const names = ["Prairie Sucrée", "Route du Caramel", "Forêt de Gâteaux", "Ciel des Nuées", "Arène génétique", "Château Acide"];
-    this.entries = names.map((name, i) => {
-      const button = createButton(name).addClass("campaign-button").parent(card);
+    const card = createDiv().addClass("game-card campaign-board").parent(this.root);
+    createElement("h1", "Carte des niveaux").parent(card);
+    const difficulty = createSelect().parent(card).attribute("aria-label", "Difficulté");
+    difficulty.option("Facile", "-1");
+    difficulty.option("Normal", "0");
+    difficulty.option("Difficile", "1");
+    difficulty.selected("0");
+    this.difficulty = 0;
+    difficulty.changed(() => { this.difficulty = Number(difficulty.value()); });
+    const route = createDiv().addClass("campaign-route").parent(card);
+    this.entries = SceneManager.stages.map(([name], i) => {
+      const button = createButton(name).addClass("campaign-button").parent(route);
       button.elt.addEventListener("click", () => play(i + 1));
-      return { name, button };
+      let claw;
+      if (i < 3) {
+        claw = createButton("🕹").addClass("campaign-claw").parent(route).attribute("aria-label", "Machine à pinces");
+        claw.elt.addEventListener("click", () => bonus(i + 2));
+      }
+      return { name, button, claw };
     });
     createButton("Titre").addClass("campaign-button").parent(card).elt.addEventListener("click", back);
     this.leave();
   }
 
   enter() {
-    const ratings = [this.progress.stars, this.progress.caramelStars, this.progress.forestStars, this.progress.skyStars, 0, this.progress.castleStars];
-    for (const [i, { name, button }] of this.entries.entries()) {
-      const available = i + 1 <= this.progress.unlocked;
-      const stars = ratings[i] ?? 0;
-      const status = !available ? " · Verrouillé" : stars ? " · " + stars + " ★" : "";
-      button.elt.textContent = name + status;
-      button.elt.disabled = !available;
+    const { stars, caramelStars, forestStars, castleStars, unlocked } = this.progress;
+    for (const [i, { name, button, claw }] of this.entries.entries()) {
+      const rating = [stars, caramelStars, forestStars, castleStars][i];
+      button.elt.textContent = name + (rating ? " · " + "★".repeat(rating) : "");
+      button.elt.disabled = i >= unlocked;
+      if (claw) claw.elt.disabled = i + 1 >= unlocked;
     }
     this.root.elt.hidden = false;
-    this.entries[0].button.elt.focus({ preventScroll: true });
   }
 
-  leave() {
-    this.root.elt.hidden = true;
-  }
-
-  frame() {
-    this.scenery.show();
-  }
+  leave() { this.root.elt.hidden = true; }
+  frame() { this.scenery.show(); }
 }

@@ -38,12 +38,15 @@ class CaramelPath {
     if (this.layer) this.layer.remove();
     const pg = this.layer = createGraphics(width, height);
     pg.pixelDensity(pixelDensity());
+    pg.noStroke();
+    pg.fill("#87cfe8");
+    pg.ellipse(width * .52, height * .48, width * .25, height * .21);
     pg.noFill();
     pg.strokeJoin(ROUND);
     pg.strokeCap(ROUND);
     for (const [tint, thickness, shift] of [
-      ["#a4534d4d", 2.5, 5], ["#a75845", 2.15, 0], ["#d98556", 2, 0],
-      ["#ed9d5b", 1.55, -1], ["#ffc481", 0.6, -4], ["#ffe0ab", 0.11, -7]
+      ["#a553804d", 2.5, 5], ["#fff7f5", 2.16, 0], ["#e67eac", 1.96, 0],
+      ["#f39aba", 1.55, 0]
     ]) {
       pg.stroke(tint);
       pg.strokeWeight(this.radius * thickness);
@@ -51,6 +54,12 @@ class CaramelPath {
       for (const point of this.points) pg.vertex(point.x, point.y + shift);
       pg.endShape(CLOSE);
     }
+    pg.drawingContext.setLineDash([12, 17]);
+    pg.stroke("#fff5ed");
+    pg.strokeWeight(2);
+    pg.beginShape();
+    for (const point of this.points) pg.vertex(point.x, point.y);
+    pg.endShape(CLOSE);
   }
 
   show() {

@@ -173,6 +173,45 @@ class Monster extends Vehicle {
     return pg;
   }
 
+  static paintSerpent(blink) {
+    const pg = createGraphics(104, 120);
+    pg.pixelDensity(1);
+    pg.translate(52, 63);
+    pg.stroke("#fff3f4");
+    pg.strokeWeight(3);
+    pg.fill("#ea77ad");
+    pg.ellipse(0, 3, 90, 76);
+    pg.noStroke();
+    pg.fill("#ffacd0");
+    pg.ellipse(-8, -7, 67, 53);
+    pg.fill("#de5097");
+    pg.ellipse(-15, -38, 32, 23);
+    pg.ellipse(15, -38, 32, 23);
+    pg.fill("#f7bb7f");
+    pg.circle(0, -37, 13);
+    for (const side of [-1, 1]) {
+      const x = side * 15;
+      pg.fill("#fffaf5");
+      pg.ellipse(x, -10, 23, blink ? 3 : 29);
+      if (!blink) {
+        pg.fill("#6d376a");
+        pg.ellipse(x + 1, -9, 12, 17);
+        pg.fill("#fff");
+        pg.circle(x - 1, -13, 5);
+      }
+      const cheek = side * 28;
+      pg.fill("#df558e");
+      pg.circle(cheek - 3, 10, 8);
+      pg.circle(cheek + 3, 10, 8);
+      pg.triangle(cheek - 6, 12, cheek + 6, 12, cheek, 19);
+    }
+    pg.noFill();
+    pg.stroke("#92235c");
+    pg.strokeWeight(3);
+    pg.arc(0, 9, 17, 12, 0, PI);
+    return pg;
+  }
+
   show() {
     const now = millis();
     const bite = this.prairieStyle ? Math.max(0, (this.capturePoseUntil ?? 0) - now) / 190 : 0;
@@ -201,7 +240,10 @@ class Monster extends Vehicle {
     }
     const blink = this.prairieStyle && (now + this.blinkOffset) % 2700 < 125;
     if (blink) Monster.blinkSprite ??= Monster.createSprite(true);
-    const sprite = blink ? Monster.blinkSprite : Monster.sprite;
+    if (this.serpentStyle && !Monster.serpentSprites) {
+      Monster.serpentSprites = [Monster.paintSerpent(false), Monster.paintSerpent(true)];
+    }
+    const sprite = this.serpentStyle ? Monster.serpentSprites[Number(blink)] : blink ? Monster.blinkSprite : Monster.sprite;
     const sizeScale = this.r / this.baseRadius;
     image(sprite, this.pos.x - 52 * sizeScale / squash, this.pos.y - 65 * sizeScale * squash,
       sprite.width * sizeScale / squash, sprite.height * sizeScale * squash);

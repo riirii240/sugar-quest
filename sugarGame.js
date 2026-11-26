@@ -30,7 +30,8 @@ class SugarGame {
 
   start() {
     this.bestScore = Math.max(this.bestScore, this.readBest());
-    this.level = 1;
+    this.level = this.stage ?? 1;
+    this.bonusShield = false;
     this.lives = 3;
     this.score = 0;
     this.party = Array.from({ length: 3 }, (_, i) => {
@@ -41,6 +42,7 @@ class SugarGame {
     this.takeControl(this.party[0]);
     this.beginLevel();
     this.effects?.unlock();
+    this.effects?.setTheme(this.musicTheme ?? this.level - 1);
   }
 
   beginLevel() {
@@ -55,6 +57,8 @@ class SugarGame {
     this.pickups = [];
     this.trail.length = 0;
     this.elapsed = 0;
+    this.readyUntil = millis() + 3000;
+    this.checkpoint = null;
     this.worldTime = 0;
     this.eaten = 0;
     this.combo = 1;
@@ -177,7 +181,7 @@ class SugarGame {
       }
       return false;
     }
-    if (code === "Space" && !event.target.closest?.("button")) {
+    if (code === "Space" && !event.target?.closest?.("button")) {
       this.player.trySprint(this.elapsed);
       return false;
     }
@@ -201,6 +205,7 @@ class SugarGame {
   }
 
   pause() {
+    this.readyRemaining = max(0, this.readyUntil - millis());
     this.state = "pause";
     this.clearInput();
     this.ui.pause();
@@ -209,21 +214,25 @@ class SugarGame {
   resume() {
     if (this.state !== "pause") return;
     this.state = "play";
+    this.readyUntil = millis() + (this.readyRemaining ?? 0);
     this.ui.playing();
   }
 
   update(x, y, dt, now) {
     if (this.state !== "play") return;
+    this.effects?.tickTheme();
+    this.ui.countdown(now < this.readyUntil ? ceil((this.readyUntil - now) / 1000) : 0);
+    if (now < this.readyUntil) return;
     this.elapsed += min(dt, 100);
     if (this.elapsed - this.lastBite >= (this.comboWindow ?? 1350)) this.combo = 1;
     if (this.finishOnQuota && this.canFinishRound()) {
       this.finish(true);
       return;
     }
-    if (this.elapsed >= 60000) {
-      this.elapsed = 60000;
-      this.finish(this.canFinishRound());
-      return;
+    if (!this.checkpoint && this.checkpointProgress() >= 0.5) {
+      this.checkpoint = { at: this.elapsed, progress: this.eaten, score: this.score, data: this.checkpointData?.() };
+      this.score += 300;
+      this.ui.announce("Checkpoint · +300");
     }
     if (now >= this.hitStopUntil && (now >= this.slowUntil || frameCount % 3 === 0)) {
       const frozen = this.active("freeze");
@@ -231,7 +240,9 @@ class SugarGame {
       this.updateInput(x, y, now);
       this.moveParty();
       if (!frozen) this.moveWorld();
+      if (this.state !== "play") return;
       this.capture(now);
+      if (this.state !== "play") return;
       if (this.finishOnQuota && this.canFinishRound()) {
         this.finish(true);
         return;
@@ -246,6 +257,22 @@ class SugarGame {
       this.hudAt = this.elapsed + 70;
       this.ui.renderHud();
     }
+  }
+
+  restartCheckpoint() {
+    const saved = this.checkpoint;
+    if (!saved) return;
+    this.start();
+    this.checkpoint = saved;
+    this.elapsed = saved.at;
+    this.eaten = saved.progress;
+    this.score = saved.score + 300;
+    this.restoreCheckpoint?.(saved.data);
+    this.ui.renderHud();
+  }
+
+  checkpointProgress() {
+    return this.eaten / this.goal;
   }
 
   updateInput(x, y, now) {
@@ -272,8 +299,8 @@ class SugarGame {
     for (const monster of this.party) {
       monster.clearSteeringDebug();
       monster.setSize(scale * 0.78);
-      monster.maxSpeed = monster === this.player ? (practice?.playerSpeed ?? 9) : (practice?.allySpeed ?? 6.3);
-      monster.maxForce = monster === this.player ? (practice?.playerForce ?? 0.83) : 0.48;
+      monster.maxSpeed = monster === this.player ? (practice?.playerSpeed ?? this.tuning?.playerSpeed ?? 9) : (practice?.allySpeed ?? 6.3);
+      monster.maxForce = monster === this.player ? (practice?.playerForce ?? this.tuning?.playerForce ?? .83) : 0.48;
       if (monster === this.player) {
         monster.vision = null;
         if (this.active("speed")) monster.maxSpeed *= 1.45;
@@ -375,7 +402,7 @@ class SugarGame {
 
   grow(ribbon, amount) {
     const before = ribbon.length;
-    ribbon.setLength(min(before + amount, ribbon.babies.length + Ribbon.totalLimit - this.babyCount()));
+    ribbon.setLength(min(before + amount, ribbon.babies.length + (this.tailBudget ?? Ribbon.totalLimit) - this.babyCount()));
     return (amount - (ribbon.length - before)) * 25;
   }
 
@@ -434,12 +461,13 @@ class SugarGame {
         ribbon.setLength(max(0, ribbon.length - 3));
         hazard.cooldown(this.worldTime);
       } else {
-        this.lives--;
+        if (this.bonusShield) this.bonusShield = false;
+        else this.lives--;
         ribbon.setLength(floor(ribbon.length / 2));
         this.dangers.splice(i, 1);
         this.pending.push({ type: hazard.spawnType ?? "acid", at: this.elapsed + 2100 });
       }
-      this.invulnerableUntil = this.elapsed + 1150;
+      this.invulnerableUntil = this.elapsed + 1500;
       this.shake = 7;
       this.effects?.play("explosion");
       if (!this.lives) this.finish(false);
@@ -487,17 +515,19 @@ class SugarGame {
   finish(passed) {
     this.state = passed ? "victory" : "over";
     this.clearInput();
+    if (passed) this.score += max(0, floor((60000 - this.elapsed) / 100));
     this.saveBest();
     const stars = passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
       : Number(this.eaten >= this.goal * 0.5);
     this.ui.renderHud();
     if (passed) this.onVictory?.(stars);
+    this.rating = stars;
     this.ui.result(passed, stars);
   }
 
   show() {
     const quality = this.settings.quality;
-    this.scenery.show(this.waves, quality === "high" ? 50 : 100, quality !== "low", this.skyMood?.() ?? 0);
+    this.scenery.show(this.waves, quality === "high" ? 80 : 180, quality !== "low", this.skyMood?.() ?? 0);
     push();
     const zoom = quality === "low" ? 1 : 1 + (this.combo - 1) * 0.006;
     translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));

@@ -3,18 +3,36 @@ class World1Scene extends SugarGame {
     super(scenery);
     this.progress = progress;
     this.exitToMap = exitToMap;
+    this.finishOnQuota = true;
+    this.ui.enablePrairieHud();
     if (new.target === World1Scene) {
-      this.finishOnQuota = true;
-      this.ui.enablePrairieHud();
       this.comboWindow = 2000;
       this.playerComboOnly = true;
       this.babySeparation = 0.24;
       this.tutorial = new PrairieTutorial(progress, this.ui.hud);
+      this.tailBudget = 56;
       this.practice = { ...PrairieSettings.defaults(), pauseSettings: false };
       this.changedRoster = new Set();
       this.swarmGrid = new SpatialHash(62);
       this.practicePanel = new PrairieSettings(this);
     }
+  }
+
+  roundGoal() { return 20; }
+
+  checkpointData() { return this.player.ribbon.length; }
+  restoreCheckpoint(length) { this.player.ribbon.setLength(length); }
+
+  canFinishRound() {
+    return this.eaten >= this.goal && this.player.ribbon.length >= 35;
+  }
+
+  checkpointProgress() {
+    return min(this.eaten / this.goal, this.player.ribbon.length / 35);
+  }
+
+  objectiveText() {
+    return this.eaten + " / 20 donuts · " + this.player.ribbon.length + " / 35 anneaux";
   }
 
   enter() {
@@ -66,6 +84,8 @@ class World1Scene extends SugarGame {
     this.field = null;
     this.applyLevelRoster();
     this.resizePracticeAllies();
+    this.waveAt = 17000;
+    this.wave = 0;
     this.practiceStarts = this.party.map(head => ({ x: head.pos.x / width, y: head.pos.y / height }));
     this.field = new PrairieObstacleField(this.practice);
     this.rebuildPracticeObstacles();
@@ -74,10 +94,12 @@ class World1Scene extends SugarGame {
   }
 
   applyLevelRoster() {
+    const extra = this.difficulty ?? 0;
+    if (!this.changedRoster.has("obstacles")) this.practice.obstacleCount = 7 + extra;
     const defaults = {
       wing: min(12, 5 + this.level), bounce: min(7, 2 + this.level),
       candy: min(9, 4 + this.level), butterfly: min(3, 1 + floor(this.level / 3)),
-      acid: min(7, 1 + this.level), ghost: this.level >= 7 ? 2 : Number(this.level >= 3),
+      acid: min(7, 1 + this.level + extra), ghost: this.level >= 7 ? 2 : Number(this.level >= 3),
       licorice: min(4, 1 + floor(this.level / 2)), gelatin: min(5, 1 + floor(this.level / 3)),
       swarm: this.level >= 4 ? min(12, 4 + (this.level - 4) * 2) : 0
     };
@@ -101,12 +123,30 @@ class World1Scene extends SugarGame {
     this.refreshPracticeParty();
   }
 
+  takeControl(monster) {
+    super.takeControl(monster);
+    if (this.practice) {
+      for (const head of this.party) {
+        head.serpentStyle = head === monster;
+        // La longueur gagnée suit le joueur lors d'un changement de chef.
+        if (head !== monster && head.ribbon.length > monster.ribbon.length) {
+          const length = head.ribbon.length;
+          head.ribbon.setLength(monster.ribbon.length);
+          monster.ribbon.lengthLimit = this.practice.tailLimit;
+          monster.ribbon.setLength(length);
+        }
+      }
+      this.refreshPracticeParty();
+    }
+  }
+
   refreshPracticeParty() {
     for (const monster of this.party) {
       monster.wanderSettings = this.practice;
       monster.prairieStyle = true;
+      monster.serpentStyle = monster === this.player;
       monster.ribbon.babies.forEach((baby, index) => { baby.expression = index % 3; });
-      monster.ribbon.lengthLimit = this.practice.tailLimit;
+      monster.ribbon.lengthLimit = monster === this.player ? this.practice.tailLimit : min(3, this.practice.tailLimit);
       if (monster.ribbon.length > this.practice.tailLimit) monster.ribbon.setLength(this.practice.tailLimit);
     }
   }
@@ -166,6 +206,7 @@ class World1Scene extends SugarGame {
       }
       if (key === "allies") this.resizePracticeAllies();
       if (key === "tailLimit") this.refreshPracticeParty();
+      if (key === "obstacleCount") this.changedRoster.add("obstacles");
       if (["obstacleCount", "obstacleScale", "mobileObstacles"].includes(key)) this.rebuildPracticeObstacles();
     }
     this.practicePanel.write(key, value);
@@ -244,6 +285,13 @@ class World1Scene extends SugarGame {
       this.field.actors = this.practiceBodies();
       this.swarmGrid.rebuild(this.dangers.filter(agent => agent.kind === "swarm"));
       for (const obstacle of this.field.obstacles) obstacle.advance();
+      if (this.elapsed >= this.waveAt && this.wave < 3) {
+        this.wave++;
+        this.waveAt = this.elapsed + 17000;
+        this.spawn(this.wave % 2 ? "licorice" : "acid");
+        if ((this.difficulty ?? 0) > 0) this.spawn("acid");
+        this.ui.announce("Vague " + (this.wave + 1));
+      }
     }
     super.moveWorld();
   }
@@ -259,12 +307,17 @@ class World1Scene extends SugarGame {
     }
     if (this.elapsed < this.invulnerableUntil) return;
     const index = this.dangers.findIndex(enemy => !this.isStunned(enemy) && this.touches(this.player, enemy));
-    if (index < 0) return;
+    const selfBite = !this.player.ribbon.formation && this.player.ribbon.babies.slice(8).some(baby =>
+      baby.pos.dist(this.player.pos) < this.player.r * 0.65);
+    if (index < 0 && !selfBite) return;
     const enemy = this.dangers[index];
-    this.lives--;
+    if (this.bonusShield) this.bonusShield = false;
+    else this.lives--;
     this.player.ribbon.setLength(floor(this.player.ribbon.length / 2));
-    this.dangers.splice(index, 1);
-    this.pending.push({ type: enemy.spawnType, at: this.elapsed + 2100 });
+    if (enemy) {
+      this.dangers.splice(index, 1);
+      this.pending.push({ type: enemy.spawnType, at: this.elapsed + 2100 });
+    }
     this.invulnerableUntil = this.elapsed + 1500;
     this.shake = 7;
     this.ui.flashDamage();
@@ -291,9 +344,7 @@ class World1Scene extends SugarGame {
     pop();
   }
 
-  skyMood() {
-    return this.practice ? [1, 0, 2, 3][(this.level - 1) % 4] : 0;
-  }
+  skyMood() { return this.practice ? 4 : 0; }
 
   showTerrain() {
     if (this.practice) this.field?.show();
@@ -305,6 +356,10 @@ class World1Scene extends SugarGame {
       for (const enemy of this.dangers) if (enemy.anchor) enemy.anchor.set(enemy.anchor.x * scaleX, enemy.anchor.y * scaleY);
       this.rebuildPracticeObstacles();
     }
+  }
+
+  nextLevel() {
+    if (this.state === "victory") this.advance?.();
   }
 
   onVictory(stars) {

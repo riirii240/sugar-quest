@@ -14,10 +14,12 @@ class GameInterface {
     this.time = createSpan().parent(this.clock);
     this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
     this.boss = createDiv().addClass("boss-status").parent(this.hud);
-    this.bossHint = createDiv("Dash ou V avec un allié à portée").parent(this.boss);
+    this.bossHint = createDiv("Attire la reine contre un obstacle mobile ou renvoie ses projectiles avec un dash.").parent(this.boss);
     this.bossMeters = [3, 4, 5].map((maxHealth, i) => createElement("progress")
       .attribute("max", String(maxHealth)).attribute("aria-label", "Phase " + (i + 1)).parent(this.boss));
     this.combo = createDiv().addClass("combo").parent(this.hud);
+    this.notice = createDiv().addClass("campaign-notice").parent(this.hud);
+    this.notice.elt.hidden = true;
     this.power = createDiv().addClass("power-status").parent(this.hud);
     this.modal = createDiv().addClass("game-overlay").parent(this.root);
     this.card = createDiv().addClass("game-card").parent(this.modal);
@@ -33,6 +35,17 @@ class GameInterface {
     this.goalMeter = createElement("progress").attribute("aria-label", "Progression de l’objectif").parent(objective);
     this.status.elt.append(this.score.elt, this.vital.elt);
     this.damageLayer = createDiv().addClass("damage-vignette").attribute("aria-hidden", "true").parent(this.root);
+  }
+
+  countdown(seconds) {
+    if (seconds) this.setText(this.notice, "Prêt ? " + seconds);
+    this.notice.elt.hidden = !seconds && millis() >= (this.noticeUntil ?? 0);
+  }
+
+  announce(message) {
+    this.noticeUntil = millis() + 2200;
+    this.setText(this.notice, message);
+    this.notice.elt.hidden = false;
   }
 
   flashDamage() {
@@ -101,6 +114,17 @@ class GameInterface {
       game.settings.volume = Number(volume.value());
       game.effects?.sync();
     });
+    if (game.campaignOptions) {
+      for (const [id, label, low, high, step, initial] of game.campaignOptions()) {
+        const input = createSlider(low, high, game.tuning?.[id] ?? initial, step);
+        this.setting(label, input);
+        input.input(() => {
+          game.tuning ??= {};
+          game.tuning[id] = Number(input.value());
+          game.applyCampaignOptions?.();
+        });
+      }
+    }
     this.button("Retour", back);
   }
 
@@ -118,6 +142,7 @@ class GameInterface {
     rating.attribute("aria-label", stars + " étoiles sur 3");
     this.card.elt.insertBefore(rating.elt, this.actions.elt);
     if (passed) this.button(game.resultNextLabel?.() ?? "Suivant", () => game.nextLevel());
+    if (!passed && game.checkpoint) this.button("Reprendre au checkpoint", () => game.restartCheckpoint());
     this.button("Rejouer", () => game.start());
     this.button("Carte des mondes", () => game.exitToMap());
   }
@@ -125,7 +150,7 @@ class GameInterface {
   renderHud() {
     const game = this.game;
     const remaining = Math.max(0, 60000 - game.elapsed);
-    const label = Math.ceil(remaining / 1000);
+    const label = Math.floor(game.elapsed / 1000) + " s";
     this.setText(this.level, "Niv. " + game.level);
     this.setText(this.objective, game.objectiveText?.() ?? game.eaten + " / " + game.goal + " donuts");
     if (this.goalMeter) {
@@ -136,7 +161,7 @@ class GameInterface {
         : Math.min(game.score, shown + Math.ceil((game.score - shown) * 0.38));
     }
     this.setText(this.score, (this.shownScore ?? game.score).toLocaleString("fr-FR") + " pts");
-    this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives));
+    this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives) + (game.bonusShield ? " ✦" : ""));
     this.setText(this.time, label);
     this.clock.elt.style.setProperty("--time", Math.floor(remaining / 600) + "%");
     this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);
