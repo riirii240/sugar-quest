@@ -4,7 +4,6 @@ class ProgressStore {
     this.stars = 0;
     this.caramelStars = 0;
     this.forestStars = 0;
-    this.skyStars = 0;
     this.champion = null;
     this.tutorialSeen = new Set();
     this.castleStars = 0;
@@ -17,7 +16,6 @@ class ProgressStore {
       if (Number.isInteger(record?.stars)) this.stars = Math.min(3, Math.max(0, record.stars));
       if (Number.isInteger(record?.caramelStars)) this.caramelStars = Math.min(3, Math.max(0, record.caramelStars));
       if (Number.isInteger(record?.forestStars)) this.forestStars = Math.min(3, Math.max(0, record.forestStars));
-      if (Number.isInteger(record?.skyStars)) this.skyStars = Math.min(3, Math.max(0, record.skyStars));
       if (Number.isInteger(record?.castleStars)) this.castleStars = Math.min(3, Math.max(0, record.castleStars));
       if (Array.isArray(record?.scores)) this.scores = this.scores.map((_, i) =>
         Number.isFinite(record.scores[i]) ? Math.max(0, record.scores[i]) : 0);
@@ -51,12 +49,6 @@ class ProgressStore {
     this.save();
   }
 
-  completeSky(stars, score = 0) {
-    this.scores[3] = Math.max(this.scores[3], score);
-    this.skyStars = Math.max(this.skyStars, stars);
-    this.save();
-  }
-
   completeArena(fitness) {
     if (!this.champion || fitness > this.champion.fitness) this.champion = { fitness };
     this.save();
@@ -74,7 +66,7 @@ class ProgressStore {
   }
 
   totalScore() {
-    return this.scores.reduce((sum, score) => sum + score, this.bonusScore);
+    return [0, 1, 2, 4].reduce((sum, index) => sum + this.scores[index], this.bonusScore);
   }
 
   showedTutorial(id) {
@@ -85,7 +77,7 @@ class ProgressStore {
 
   save() {
     try {
-      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ bonusScore: this.bonusScore, unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars, forestStars: this.forestStars, skyStars: this.skyStars, champion: this.champion, castleStars: this.castleStars, scores: this.scores, tutorialSeen: [...this.tutorialSeen] }));
+      localStorage.setItem("sugar-quest-worlds", JSON.stringify({ bonusScore: this.bonusScore, unlocked: this.unlocked, stars: this.stars, caramelStars: this.caramelStars, forestStars: this.forestStars, champion: this.champion, castleStars: this.castleStars, scores: this.scores, tutorialSeen: [...this.tutorialSeen] }));
     } catch { /* Le déblocage reste visible pendant la session. */ }
   }
 }

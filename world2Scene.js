@@ -52,6 +52,7 @@ class World2Scene extends World1Scene {
     for (const guard of this.guards) this.field.place(guard);
     this.place = 1;
     this.trackBoostUntil = 0;
+    this.petals = Array.from({ length: 13 }, () => new CherryPetal(random(width), random(height)));
   }
 
   moveParty() {
@@ -77,6 +78,7 @@ class World2Scene extends World1Scene {
   }
 
   moveWorld() {
+    for (const petal of this.petals) petal.drift();
     for (const guard of this.guards) {
       guard.patrol(this.path, this.car, this.path.project(this.car.pos, this.car).distanceSq > this.path.radius ** 2);
       guard.update();
@@ -131,7 +133,7 @@ class World2Scene extends World1Scene {
     strokeWeight(4);
     circle(gate.x, gate.y, 31);
     pop();
-    for (const actor of [...this.trackDonuts, ...this.guards, ...this.cars]) actor.show(this.elapsed);
+    for (const actor of [...this.trackDonuts, ...this.guards, ...this.cars, ...this.petals]) actor.show(this.elapsed);
     for (const effect of this.explosions) effect.show();
     for (const popup of this.popups) popup.show();
   }
@@ -149,10 +151,13 @@ class World2Scene extends World1Scene {
 
   resize(sx, sy) {
     this.path.resize();
-    for (const actor of [...this.cars, ...this.guards, ...this.trackDonuts]) actor.pos.set(actor.pos.x * sx, actor.pos.y * sy);
+    for (const actor of [...this.allCars, ...this.guards, ...this.trackDonuts, ...this.petals]) actor.pos.set(actor.pos.x * sx, actor.pos.y * sy);
     this.caramel = [this.path.points[3], this.path.points[7]];
     this.boost = this.path.points[5];
     this.guards.forEach((guard, i) => { guard.segment = this.path.segments[[2, 6, 8][i]]; });
+    this.field.obstacles = this.allObstacles;
     this.field.resize(sx, sy);
+    for (const actor of [...this.allCars, ...this.guards]) this.field.clearOverlap(actor);
+    this.applyCampaignOptions();
   }
 }

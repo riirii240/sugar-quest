@@ -1,9 +1,10 @@
 class PrairieSettings {
   static groups = [
+    ["Partie", [["difficulty", "Difficulté", [["Facile", "-1"], ["Normal", "0"], ["Difficile", "1"]], "0"]]],
     ["Joueur", [
       ["playerSpeed", "Vitesse maximale", 2, 18, 0.1, 9],
       ["playerForce", "Force maximale", 0.1, 2, 0.01, 0.83],
-      ["tailLimit", "Longueur max. de la queue", 35, 40, 1, 35],
+      ["tailLimit", "Longueur max. de la queue (objectif : 35)", 35, 40, 1, 35],
       ["spacing", "Espacement d (px)", 0, 100, 1, 25],
       ["playerSlow", "Rayon de freinage (px)", 10, 250, 1, 78]
     ]],
@@ -56,11 +57,11 @@ class PrairieSettings {
     this.inputs = new Map();
     this.root = createDiv().addClass("prairie-settings");
     const toggle = this.button = createButton("⚙").addClass("prairie-settings-toggle").parent(this.root);
-    toggle.attribute("aria-label", "Réglages de la Prairie").attribute("title", "Réglages (S)");
+    toggle.attribute("aria-label", "Réglages des Collines").attribute("title", "Réglages (S)");
     toggle.attribute("aria-controls", "prairie-settings-panel").attribute("aria-expanded", "false");
     toggle.elt.addEventListener("click", () => this.toggle());
     this.panel = createElement("aside").id("prairie-settings-panel").parent(this.root);
-    this.panel.attribute("aria-label", "Réglages de la Prairie");
+    this.panel.attribute("aria-label", "Réglages des Collines");
     this.panel.elt.hidden = true;
     this.panel.elt.addEventListener("pointerenter", () => {
       this.pointerInside = true;

@@ -188,12 +188,20 @@ class World1Scene extends SugarGame {
 
   readPracticeSetting(key) {
     if (key === "debug") return Vehicle.debug;
+    if (key === "difficulty") return String(this.readDifficulty?.() ?? 0);
     if (key === "scale" || key === "quality") return this.settings[key];
     return this.practice[key];
   }
 
   changePracticeSetting(key, value) {
     if (key === "debug") Vehicle.debug = value;
+    else if (key === "difficulty") {
+      this.setDifficulty?.(Number(value));
+      this.applyLevelRoster();
+      for (const type of World1Scene.roster) this.resizePracticeRoster(type);
+      this.rebuildPracticeObstacles();
+      this.practicePanel.sync();
+    }
     else if (key === "scale" || key === "quality") {
       this.settings[key] = value;
       if (key === "quality") applyRenderQuality();

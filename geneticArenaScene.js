@@ -23,7 +23,7 @@ class GeneticArenaScene {
     this.clearButton = this.button("Effacer mes obstacles", () => { this.custom = []; this.rebuildObstacles(); });
     this.nextButton = this.button("Épreuve de survie", () => this.startSurvival());
     this.nextButton.elt.hidden = true;
-    this.mapButton = this.button("Carte des mondes", back);
+    this.mapButton = this.button("Carte des niveaux", back);
     this.settings = createElement("details").parent(this.controls).addClass("arena-settings");
     createElement("summary", "Réglages").parent(this.settings);
     const label = createElement("label", "Mutation ").parent(this.settings);
@@ -151,7 +151,7 @@ class GeneticArenaScene {
       qualify: ["Donut d'or atteint. Valide la survie pour recruter le champion.", "Éditer le parcours"],
       survival: ["Nourriture verte, poison rose. Au moins un bébé doit survivre 300 pas.", "Relancer la survie"],
       retry: ["La lignée s'est éteinte. Lance une nouvelle population de départ.", "Relancer la survie"],
-      won: ["Champion recruté. Le Château Acide est débloqué sur la carte.", "Carte des mondes"]
+      won: ["Champion recruté. Il rejoindra le serpent dans la campagne.", "Carte des niveaux"]
     };
     const [message, action] = labels[this.state];
     this.status.elt.textContent = message;

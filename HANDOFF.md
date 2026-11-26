@@ -11,3 +11,5 @@ La campagne comporte quatre niveaux. L'Arène génétique reste accessible avec 
 - `ClawScene` fait jouer la manche de 30 secondes et transmet le bonus doré à l'étape suivante.
 
 Les anciennes phases de construction restent consultables dans l'historique Git.
+
+Validation Chrome : les quatre objectifs et le bonus atteignent leur écran de résultat avec des entrées scriptées et des placements contrôlés. Les mesures Standard vont de 59,4 à 59,9 FPS dans les niveaux et le bonus. L’Arène a été mesurée sur son écran de préparation. Voir SPECIFICATION.md pour les chiffres par scène.

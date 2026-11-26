@@ -16,7 +16,8 @@ class Meringue extends Vehicle {
     this.maxForce = .5;
     const maze = game.maze;
     if (game.elapsed >= this.repath || !this.route.length) {
-      const projected = game.player.pos.copy().add(game.player.vel.copy().mult(this.strategy === 1 ? 12 : 20));
+      const projected = this.predictPosition(game.player, 12);
+      if (Vehicle.debug && this.strategy === 1) this.markPrediction(projected, "#b55a8b");
       const projectedCell = maze.cell(projected);
       let goal = maze.cell(game.player.pos);
       if (this.strategy === 2) goal = maze.cell(floor(game.elapsed / 4800) % 2 ? this.home : game.exit);

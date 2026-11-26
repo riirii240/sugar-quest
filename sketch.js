@@ -26,6 +26,7 @@ function applyRenderQuality() {
   pixelDensity(density);
   scenery.resize();
   scenes.activeWorld.path?.paint();
+  scenes.activeWorld.maze?.resize();
 }
 
 function setup() {

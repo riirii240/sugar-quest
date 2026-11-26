@@ -24,6 +24,11 @@ class SceneManager {
       world.stage = min(i + 1, 4);
       world.settings = this.world.settings;
       world.effects = effects;
+      world.readDifficulty = () => this.map.difficulty;
+      world.setDifficulty = value => {
+        this.map.setDifficulty(value);
+        world.difficulty = value;
+      };
       world.advance = () => this.playBonus(i + 2);
     }
     this.title.configureMenu(this.world, this.progress);
@@ -100,6 +105,7 @@ class SceneManager {
     this.intro.elt.hidden = true;
     this.current?.leave();
     this.current = scene;
+    if (scene instanceof SugarGame) game = scene;
     if (scene instanceof SugarGame) this.activeWorld = scene;
     scene.enter();
     this.gear.elt.hidden = Boolean(scene.practicePanel);
@@ -131,7 +137,8 @@ class SceneManager {
       this.change(this.current === this.arena ? this.map : this.arena);
       return false;
     }
-    if (this.current instanceof SugarGame && this.intro.elt.hidden && !this.settingsWorld) return this.current.keyDown(event);
+    if (this.current instanceof SugarGame && this.intro.elt.hidden && !this.settingsWorld &&
+      (key !== "d" || this.current.state === "play")) return this.current.keyDown(event);
     if (!event.repeat && key === "d") {
       Vehicle.debug = !Vehicle.debug;
       return false;

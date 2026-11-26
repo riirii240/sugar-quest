@@ -8,13 +8,17 @@ class World3Scene extends World1Scene {
     this.meringues = this.allMeringues.filter(actor => !actor.eaten).slice(0, this.tuning?.enemies ?? 4);
   }
 
-  checkpointData() { return { cell: this.maze.cell(this.player.pos), pearls: this.perles.slice(), sugar: this.superSugar }; }
+  checkpointData() {
+    return { cell: this.maze.cell(this.player.pos),
+      pearls: this.perles.map(p => this.maze.cell(p)),
+      sugar: this.superSugar && this.maze.cell(this.superSugar) };
+  }
 
   restoreCheckpoint(saved) {
     this.player.pos.set(this.maze.center(saved.cell));
     this.waypoint = null;
-    this.perles = saved.pearls;
-    this.superSugar = saved.sugar;
+    this.perles = saved.pearls.map(cell => this.maze.center(cell));
+    this.superSugar = saved.sugar && this.maze.center(saved.sugar);
   }
 
   populate() {

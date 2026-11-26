@@ -1,6 +1,6 @@
 class VictoryScene extends TitleScene {
   constructor(font, scenery, progress, back) {
-    super(font, scenery, back, "Victoire", "Carte des mondes");
+    super(font, scenery, back, "Victoire", "Carte des niveaux");
     this.progress = progress;
     this.root.addClass("campaign-victory");
     this.credits = createDiv().parent(this.root);

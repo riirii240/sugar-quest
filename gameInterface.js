@@ -81,7 +81,7 @@ class GameInterface {
     this.button("Reprendre", () => this.game.resume());
     this.button("Recommencer", () => this.game.start());
     this.button("Réglages", () => this.settings());
-    this.button("Carte des mondes", () => this.game.exitToMap());
+    this.button("Carte des niveaux", () => this.game.exitToMap());
   }
 
   settings(back = () => this.pause()) {
@@ -97,6 +97,13 @@ class GameInterface {
       game.settings.quality = quality.value();
       applyRenderQuality();
     });
+    if (game.setDifficulty) {
+      const difficulty = createSelect();
+      for (const [label, value] of [["Facile", "-1"], ["Normal", "0"], ["Difficile", "1"]]) difficulty.option(label, value);
+      difficulty.selected(String(game.readDifficulty()));
+      this.setting("Difficulté", difficulty);
+      difficulty.changed(() => game.setDifficulty(Number(difficulty.value())));
+    }
     const scale = createSlider(0.65, 1.3, game.settings.scale, 0.05);
     this.setting("Taille des personnages", scale);
     scale.input(() => { game.settings.scale = Number(scale.value()); });
@@ -144,14 +151,14 @@ class GameInterface {
     if (passed) this.button(game.resultNextLabel?.() ?? "Suivant", () => game.nextLevel());
     if (!passed && game.checkpoint) this.button("Reprendre au checkpoint", () => game.restartCheckpoint());
     this.button("Rejouer", () => game.start());
-    this.button("Carte des mondes", () => game.exitToMap());
+    this.button("Carte des niveaux", () => game.exitToMap());
   }
 
   renderHud() {
     const game = this.game;
     const remaining = Math.max(0, 60000 - game.elapsed);
     const label = Math.floor(game.elapsed / 1000) + " s";
-    this.setText(this.level, "Niv. " + game.level);
+    this.setText(this.level, game.musicTheme === 4 ? "Bonus" : "Niv. " + game.level);
     this.setText(this.objective, game.objectiveText?.() ?? game.eaten + " / " + game.goal + " donuts");
     if (this.goalMeter) {
       this.goalMeter.elt.max = game.goal;

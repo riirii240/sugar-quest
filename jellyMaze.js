@@ -24,6 +24,15 @@ class JellyMaze {
       if (wall) {
         pg.fill("#fff4d799");
         pg.rect(pos.x, pos.y - this.h * .23, this.w * .65, this.h * .14, 6);
+        if ((x + 2 * y) % 5 === 0) {
+          pg.fill("#fff1c7");
+          pg.rect(pos.x, pos.y + this.h * .1, 11, 10, 3);
+        } else if ((x + y) % 4 === 0) {
+          pg.fill("#9b697c");
+          pg.rect(pos.x, pos.y + this.h * .16, 5, 14, 3);
+          pg.fill("#8cd6ab");
+          pg.circle(pos.x, pos.y - 2, min(this.w, this.h) * .46);
+        }
       }
     }
   }

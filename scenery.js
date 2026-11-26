@@ -57,6 +57,10 @@ class Scenery {
     this.hills = createGraphics(width, height);
     this.hills.pixelDensity(density);
     this.paintHills(this.hills);
+    this.kingdom?.remove();
+    this.kingdom = createGraphics(width, height);
+    this.kingdom.pixelDensity(density);
+    this.paintKingdom(this.kingdom);
   }
 
   cacheBackdrop(withShader = Boolean(this.sky)) {
@@ -74,7 +78,8 @@ class Scenery {
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
     }
-    ctx.drawImage((this.mood === 4 ? this.hills : this.land).canvas, 0, 0, w, h);
+    const terrain = this.mood === 4 ? this.hills : this.mood === 3 ? this.kingdom : this.land;
+    ctx.drawImage(terrain.canvas, 0, 0, w, h);
   }
 
   renderSky(waves, now) {
@@ -137,6 +142,48 @@ class Scenery {
       this.lastSkyFrame = 0;
     }
     drawingContext.drawImage(this.backdrop, 0, 0, width, height);
+  }
+
+  paintKingdom(pg) {
+    pg.noStroke();
+    for (const [x, y, scale] of [[.20,.73,.9],[.52,.58,1.4],[.83,.72,1]]) {
+      pg.push();
+      pg.translate(x * width, y * height);
+      pg.scale(scale);
+      pg.fill("#8e72a9");
+      pg.ellipse(0, 15, 190, 71);
+      pg.fill("#e4c9e8");
+      pg.ellipse(0, 2, 205, 55);
+      pg.fill("#f9daec");
+      pg.ellipse(0, -5, 183, 40);
+      pg.fill("#edc5df");
+      if (scale > 1) {
+        pg.rect(-46, -65, 92, 61, 6);
+        for (const side of [-1, 1]) {
+          pg.fill("#d5a6df");
+          pg.rect(side * 44 - 13, -86, 26, 80, 6);
+          pg.fill("#c988c4");
+          pg.triangle(side * 44 - 18, -78, side * 44, -109, side * 44 + 18, -78);
+        }
+        pg.fill("#775584");
+        pg.rect(-12, -39, 24, 35, 9);
+      } else {
+        for (const offset of [-28, 25]) {
+          pg.rect(offset - 10, -38, 20, 34, 6);
+          pg.fill("#d984ac");
+          pg.arc(offset, -34, 42, 33, PI, TWO_PI, CHORD);
+          pg.fill("#edc5df");
+          pg.circle(offset + 7, -41, 7);
+        }
+      }
+      pg.pop();
+    }
+    pg.fill("#fff1c9");
+    for (let i = 0; i < 22; i++) {
+      const x = width * ((i * .168) % .94 + .03);
+      const y = height * (.2 + (i * .073) % .7);
+      pg.quad(x - 4, y, x, y - 6, x + 4, y, x, y + 6);
+    }
   }
 
   paintHills(pg) {

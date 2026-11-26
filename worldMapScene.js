@@ -5,7 +5,7 @@ class WorldMapScene {
     this.root = createDiv().addClass("game-overlay campaign-map");
     const card = createDiv().addClass("game-card campaign-board").parent(this.root);
     createElement("h1", "Carte des niveaux").parent(card);
-    const difficulty = createSelect().parent(card).attribute("aria-label", "Difficulté");
+    const difficulty = this.difficultySelect = createSelect().parent(card).attribute("aria-label", "Difficulté");
     difficulty.option("Facile", "-1");
     difficulty.option("Normal", "0");
     difficulty.option("Difficile", "1");
@@ -25,6 +25,11 @@ class WorldMapScene {
     });
     createButton("Titre").addClass("campaign-button").parent(card).elt.addEventListener("click", back);
     this.leave();
+  }
+
+  setDifficulty(value) {
+    this.difficulty = value;
+    this.difficultySelect.selected(String(value));
   }
 
   enter() {

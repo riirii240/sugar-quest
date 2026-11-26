@@ -52,7 +52,7 @@ class PrairieEnemy extends Vehicle {
   move(game) {
     this.clearSteeringDebug();
     const player = game.player;
-    const speed = game.practice.enemySpeed;
+    const speed = game.practice.enemySpeed * (1 + (game.difficulty ?? 0) * .14);
     let force;
     let alert;
     if (this.kind === "licorice") {
@@ -60,7 +60,12 @@ class PrairieEnemy extends Vehicle {
       this.maxForce = 0.33;
       alert = this.pos.dist(player.pos) < 260;
       // TP: 2-PursueEvade — Viser la position future du chef.
-      force = alert ? this.pursue(player, 14) : this.wander(0.29);
+      const shelter = !alert ? this.hide(player, game.field.obstacles) : null;
+      force = alert ? this.pursue(player, 14) : shelter ?? this.wander(0.29);
+      if (alert) {
+        const crowd = this.flockForces(game.dangerGrid.near(this.pos, 95), 42);
+        this.applyForce(crowd.separation.mult(1.15));
+      }
     } else if (this.kind === "gelatin") {
       const guardRadius = 118;
       alert = player.pos.dist(this.anchor) < guardRadius;

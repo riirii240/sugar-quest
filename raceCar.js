@@ -25,9 +25,8 @@ class RaceCar extends Vehicle {
       const correction = this.followSegment(segment, path.radius * 0.56);
       this.applyForce(correction.magSq() ? correction : this.steer(segment.direction.copy().mult(speed)));
       this.applyForce(this.seek(path.points[this.nextGate]).mult(0.55));
-      for (const car of cars) {
-        if (car !== this && this.pos.dist(car.pos) < this.r * 2.1) this.applyForce(this.flee(car.pos).mult(0.14));
-      }
+      const social = this.flockForces(cars, this.r * 2.1);
+      this.applyForce(social.separation.mult(0.48));
       if (this.vel.magSq() > 0.1) this.heading = this.vel.heading();
     }
     this.update();

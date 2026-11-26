@@ -102,6 +102,10 @@ class ClawScene extends World1Scene {
   click() {}
   nextLevel() { this.advance?.(this.gold); }
 
+  resize(sx, sy) {
+    for (const actor of [this.claw, ...this.toys]) actor.pos.set(actor.pos.x * sx, actor.pos.y * sy);
+  }
+
   show() {
     this.scenery.show([], 100, false, 2);
     push();
@@ -122,6 +126,13 @@ class ClawScene extends World1Scene {
       }
       toy.show();
     }
+    noStroke();
+    fill("#d96ea7");
+    rect(width * .73, height * .91, 49, 19, 8);
+    fill("#7778a4");
+    rect(width * .73, height * .89, 6, 23, 2);
+    fill("#b64f96");
+    circle(width * .73, height * .872, 16);
     const { x, y } = this.claw.pos;
     stroke("#8459aa");
     strokeWeight(5);
