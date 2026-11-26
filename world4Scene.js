@@ -53,7 +53,7 @@ class World4Scene extends World1Scene {
       this.field.place(head);
       for (const baby of head.ribbon.babies) this.field.place(baby);
     }
-    this.queen = new AcidQueen(width * 0.52, height * 0.22);
+    this.queen = new AcidQueen(arenaWidth() * 0.52, arenaHeight() * 0.22);
     this.field.place(this.queen);
     this.addBatch("minion", 2 + (this.difficulty ?? 0));
     this.addBatch("candy", 4);
@@ -73,10 +73,9 @@ class World4Scene extends World1Scene {
       if (actor) this.field.place(actor);
       return actor;
     }
-    const minion = new AcidMinion(
-      constrain(this.queen.pos.x + random(-145, 145), 25, width - 25),
-      constrain(this.queen.pos.y + random(-100, 100), 25, height - 25)
-    );
+    const x = constrain(this.queen.pos.x + random(-145, 145), 25, arenaWidth() - 25);
+    const y = constrain(this.queen.pos.y + random(-100, 100), 25, arenaHeight() - 25);
+    const minion = this.reuseEnemy(type, x, y, (sx, sy) => new AcidMinion(sx, sy));
     minion.spawnType = "minion";
     this.field.place(minion);
     this.dangers.push(minion);
@@ -109,9 +108,9 @@ class World4Scene extends World1Scene {
     if (this.field.obstacles.some(o => o.rolling && this.queen.pos.dist(o.pos) <= this.queen.r + o.r + 4)) {
       this.hitQueen(millis());
     }
-    const margin = Math.min(this.queen.r, width / 2);
-    this.queen.pos.set(constrain(this.queen.pos.x, margin, width - margin),
-      constrain(this.queen.pos.y, Math.min(this.queen.r, height / 2), height - Math.min(this.queen.r, height / 2)));
+    const margin = Math.min(this.queen.r, arenaWidth() / 2);
+    this.queen.pos.set(constrain(this.queen.pos.x, margin, arenaWidth() - margin),
+      constrain(this.queen.pos.y, Math.min(this.queen.r, arenaHeight() / 2), arenaHeight() - Math.min(this.queen.r, arenaHeight() / 2)));
     this.field.clearOverlap(this.queen);
     if (this.queen.phase > 0 && this.worldTime >= this.nextMeringue) {
       if (this.dangers.filter(actor => actor instanceof Meringue).length < this.queen.phase + 1) this.spawn("meringue");
@@ -132,8 +131,8 @@ class World4Scene extends World1Scene {
     if (this.temporary.length >= (this.tuning?.columns ?? 4)) return;
     const radius = Math.min(38, min(width, height) * 0.06);
     for (let trial = 0; trial < 10; trial++) {
-      const x = constrain(this.player.pos.x + random(-190, 190), radius + 18, width - radius - 18);
-      const y = constrain(this.player.pos.y + random(-160, 160), radius + 18, height - radius - 18);
+      const x = constrain(this.player.pos.x + random(-190, 190), radius + 18, arenaWidth() - radius - 18);
+      const y = constrain(this.player.pos.y + random(-160, 160), radius + 18, arenaHeight() - radius - 18);
       if ([...this.field.actors, ...this.field.obstacles].some(actor =>
         (actor.pos.x - x) ** 2 + (actor.pos.y - y) ** 2 < (actor.r + radius + 19) ** 2)) continue;
       const obstacle = new CakeObstacle(x, y, radius, "lollipop");
@@ -165,7 +164,7 @@ class World4Scene extends World1Scene {
   handleDangers() {
     super.handleDangers();
     if (this.state !== "play" || this.queen.defeated || this.elapsed < this.invulnerableUntil
-      || this.worldTime < this.queen.hitUntil || !this.touches(this.player, this.queen)) return;
+      || this.worldTime < this.queen.hitUntil || !this.touches(this.player, this.queen, .78)) return;
     if (this.bonusShield) this.bonusShield = false;
     else this.lives--;
     this.player.ribbon.setLength(Math.floor(this.player.ribbon.length / 2));
@@ -188,7 +187,7 @@ class World4Scene extends World1Scene {
   }
 
   showTerrain() {
-    this.field.show();
+    this.field.show(this.camera);
     this.queen.show(this.worldTime);
     for (const shot of this.projectiles) shot.show();
   }

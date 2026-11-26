@@ -11,13 +11,15 @@ class RaceCar extends Vehicle {
   }
 
   drive(path, input, cars, speed, slippery, force = .57) {
+    this.rememberMotion();
     this.clearSteeringDebug();
     this.maxSpeed = speed;
     this.maxForce = slippery ? force * .26 : force;
     if (input) {
       this.heading += input.x * 0.052;
       const throttle = -input.y;
-      const desired = p5.Vector.fromAngle(this.heading).mult(speed * throttle);
+      this.driveVelocity ??= createVector();
+      const desired = this.driveVelocity.set(cos(this.heading), sin(this.heading)).mult(speed * throttle);
       if (!throttle) desired.set(this.vel).mult(0.965);
       this.applyForce(this.steer(desired));
     } else {
@@ -27,11 +29,11 @@ class RaceCar extends Vehicle {
       this.applyForce(this.seek(path.points[this.nextGate]).mult(0.55));
       const social = this.flockForces(cars, this.r * 2.1);
       this.applyForce(social.separation.mult(0.48));
-      if (this.vel.magSq() > 0.1) this.heading = this.vel.heading();
+      this.smoothHeading();
     }
     this.update();
-    this.pos.x = constrain(this.pos.x, this.r, width - this.r);
-    this.pos.y = constrain(this.pos.y, this.r, height - this.r);
+    this.pos.x = constrain(this.pos.x, this.r, arenaWidth() - this.r);
+    this.pos.y = constrain(this.pos.y, this.r, arenaHeight() - this.r);
   }
 
   show() {

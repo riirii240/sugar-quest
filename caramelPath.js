@@ -1,14 +1,17 @@
 class CaramelPath {
-  static layout = [[0.12, 0.53], [0.21, 0.32], [0.44, 0.36], [0.61, 0.25],
-    [0.83, 0.34], [0.88, 0.58], [0.74, 0.71], [0.54, 0.64], [0.36, 0.78], [0.19, 0.73]];
+  // Grande boucle avec deux épingles, un enchaînement intérieur et une ligne droite.
+  static layout = [[.09,.78],[.07,.65],[.08,.35],[.13,.17],[.29,.13],[.43,.18],[.53,.34],
+    [.67,.37],[.80,.26],[.85,.13],[.92,.14],[.95,.30],[.92,.52],[.85,.64],
+    [.72,.62],[.63,.50],[.53,.52],[.47,.66],[.53,.77],[.71,.80],[.86,.76],
+    [.90,.86],[.78,.93],[.57,.91],[.34,.90],[.18,.86],[.13,.76]];
 
   constructor() {
     this.resize();
   }
 
   resize() {
-    this.radius = constrain(min(width, height) * 0.035, 12, 24);
-    this.points = CaramelPath.layout.map(([x, y]) => createVector(width * x, height * y));
+    this.radius = constrain(min(width, height) * 0.055, 18, 42);
+    this.points = CaramelPath.layout.map(([x, y]) => createVector(arenaWidth() * x, arenaHeight() * y));
     this.segments = this.points.map((a, i) => {
       const b = this.points[(i + 1) % this.points.length];
       const direction = p5.Vector.sub(b, a);
@@ -36,14 +39,16 @@ class CaramelPath {
 
   paint() {
     if (this.layer) this.layer.remove();
-    const pg = this.layer = createGraphics(width, height);
-    pg.pixelDensity(pixelDensity());
+    const pg = this.layer = createGraphics(arenaWidth(), arenaHeight());
+    pg.pixelDensity(pixelDensity() * .65);
     pg.noStroke();
+    pg.fill("#b7dcb9");
+    pg.rect(0, 0, arenaWidth(), arenaHeight());
     pg.fill("#87cfe8");
-    pg.ellipse(width * .52, height * .48, width * .25, height * .21);
+    pg.ellipse(arenaWidth() * .52, arenaHeight() * .48, arenaWidth() * .25, arenaHeight() * .21);
     for (const [x, y, tint] of [[.33,.20,"#edb1c8"],[.48,.80,"#e1a9df"],[.80,.23,"#f0c894"],[.91,.70,"#9ed7cf"]]) {
-      const cx = x * width;
-      const cy = y * height;
+      const cx = x * arenaWidth();
+      const cy = y * arenaHeight();
       pg.fill(tint);
       pg.rect(cx - 16, cy, 32, 23, 5);
       pg.fill("#ba749d");
@@ -52,8 +57,8 @@ class CaramelPath {
       pg.rect(cx - 4, cy + 8, 8, 11, 2);
     }
     for (const [x, y] of [[.10,.33],[.16,.25],[.30,.79],[.51,.22],[.86,.79],[.94,.34]]) {
-      const cx = x * width;
-      const cy = y * height;
+      const cx = x * arenaWidth();
+      const cy = y * arenaHeight();
       pg.fill("#a07672");
       pg.rect(cx - 2, cy - 2, 4, 13);
       pg.fill("#86b3a6");
@@ -86,10 +91,19 @@ class CaramelPath {
       pg.circle(p.x + 3, p.y - 20, 7);
       pg.triangle(p.x - 6, p.y - 19, p.x + 6, p.y - 19, p.x, p.y - 13);
     }
+    this.mapLayer ??= createGraphics(144, 90);
+    this.mapLayer.image(pg, 0, 0, 144, 90);
   }
 
-  show() {
-    image(this.layer, 0, 0);
+  show(camera) {
+    if (camera) {
+      const { x, y } = camera;
+      const left = max(0, x - 16);
+      const top = max(0, y - 16);
+      const w = min(width + 32, arenaWidth() - left);
+      const h = min(height + 32, arenaHeight() - top);
+      image(this.layer, left, top, w, h, left, top, w, h);
+    } else image(this.layer, 0, 0);
     if (!Vehicle.debug) return;
     push();
     noFill();

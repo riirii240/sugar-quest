@@ -1,7 +1,7 @@
 class World2Scene extends World1Scene {
   enter() {
-    this.path ??= new CaramelPath();
-    this.path.resize();
+    if (this.path) this.path.resize();
+    else this.path = new CaramelPath();
     super.enter();
   }
 
@@ -19,6 +19,7 @@ class World2Scene extends World1Scene {
     const wanted = this.tuning?.rivals ?? 6;
     this.cars = this.allCars.slice(0, wanted + 1);
     this.finishers = this.finishers.filter(car => this.cars.includes(car));
+    if (this.raceDrawGroups) this.raceDrawGroups[2] = this.cars;
   }
 
   checkpointData() {
@@ -46,13 +47,15 @@ class World2Scene extends World1Scene {
     this.cars.forEach(car => this.field.place(car));
     this.applyCampaignOptions();
     this.trackDonuts = this.path.points.filter((_, i) => i % 2).map(p => new BouncingDonut(p.x, p.y));
-    this.caramel = [this.path.points[3], this.path.points[7]];
+    this.caramel = [3, 7, 14, 19].map(i => this.path.points[i]);
     this.boost = this.path.points[5];
-    this.guards = [2, 6, 8].map(i => new CandyGuard(this.path.segments[i], 0.45));
+    this.guardPosts = [2, 6, 12, 17, 23];
+    this.guards = this.guardPosts.map(i => new CandyGuard(this.path.segments[i], 0.45));
     for (const guard of this.guards) this.field.place(guard);
     this.place = 1;
     this.trackBoostUntil = 0;
-    this.petals = Array.from({ length: 13 }, () => new CherryPetal(random(width), random(height)));
+    this.petals = Array.from({ length: 26 }, () => new CherryPetal(random(arenaWidth()), random(arenaHeight())));
+    this.raceDrawGroups = [this.trackDonuts, this.guards, this.cars, this.petals];
   }
 
   moveParty() {
@@ -89,11 +92,12 @@ class World2Scene extends World1Scene {
 
   capture(now) {
     this.trackDonuts = this.trackDonuts.filter(donut => {
-      if (!this.touches(this.car, donut)) return true;
+      if (!this.touches(this.car, donut, 1.09)) return true;
       this.score += 100;
       this.biteEffects(donut, 100);
       return false;
     });
+    this.raceDrawGroups[0] = this.trackDonuts;
     if (this.eaten === 3 && this.place > 3) {
       const lives = this.lives - 1;
       if (!lives) {
@@ -101,6 +105,7 @@ class World2Scene extends World1Scene {
         this.finish(false);
       } else {
         this.beginLevel();
+        this.cameraNeedsSnap = true;
         this.lives = lives;
         this.ui.renderHud();
         this.ui.announce("Hors du top 3 · une vie perdue");
@@ -109,7 +114,7 @@ class World2Scene extends World1Scene {
   }
 
   handleDangers() {
-    if (this.elapsed < this.invulnerableUntil || !this.guards.some(guard => this.touches(this.car, guard))) return;
+    if (this.elapsed < this.invulnerableUntil || !this.guards.some(guard => this.touches(this.car, guard, .78))) return;
     this.invulnerableUntil = this.elapsed + 1500;
     if (this.bonusShield) this.bonusShield = false;
     else this.lives--;
@@ -119,8 +124,10 @@ class World2Scene extends World1Scene {
 
   show() {
     this.scenery.show([], 100, false, this.skyMood());
-    this.path.show();
-    this.field.show();
+    if (this.camera) this.camera.begin(this.shake);
+    else push();
+    this.path.show(this.camera);
+    this.field.show(this.camera);
     push();
     noStroke();
     fill("#9e582e91");
@@ -133,9 +140,12 @@ class World2Scene extends World1Scene {
     strokeWeight(4);
     circle(gate.x, gate.y, 31);
     pop();
-    for (const actor of [...this.trackDonuts, ...this.guards, ...this.cars, ...this.petals]) actor.show(this.elapsed);
+    for (const group of this.raceDrawGroups) for (const actor of group) {
+      if (!this.camera || this.camera.visible(actor)) actor.show(this.elapsed);
+    }
     for (const effect of this.explosions) effect.show();
     for (const popup of this.popups) popup.show();
+    pop();
   }
 
   objectiveText() {
@@ -152,9 +162,9 @@ class World2Scene extends World1Scene {
   resize(sx, sy) {
     this.path.resize();
     for (const actor of [...this.allCars, ...this.guards, ...this.trackDonuts, ...this.petals]) actor.pos.set(actor.pos.x * sx, actor.pos.y * sy);
-    this.caramel = [this.path.points[3], this.path.points[7]];
+    this.caramel = [3, 7, 14, 19].map(i => this.path.points[i]);
     this.boost = this.path.points[5];
-    this.guards.forEach((guard, i) => { guard.segment = this.path.segments[[2, 6, 8][i]]; });
+    this.guards.forEach((guard, i) => { guard.segment = this.path.segments[this.guardPosts[i]]; });
     this.field.obstacles = this.allObstacles;
     this.field.resize(sx, sy);
     for (const actor of [...this.allCars, ...this.guards]) this.field.clearOverlap(actor);

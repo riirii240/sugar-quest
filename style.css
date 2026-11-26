@@ -273,6 +273,13 @@ h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
   box-shadow: 0 10px 33px #67445e40;
 }
 .campaign-intro { z-index: 22; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-overlay:not([hidden]) .game-card { animation: campaign-card-in 380ms cubic-bezier(.2,.72,.35,1) both; }
+  @keyframes campaign-card-in {
+    from { opacity: 0; transform: translateY(9px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
 .campaign-gear {
   position: fixed;
   z-index: 30;

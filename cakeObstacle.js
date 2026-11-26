@@ -76,9 +76,9 @@ class CakeObstacle extends Vehicle {
   advance() {
     if (!this.rolling) return;
     const margin = this.r + 25;
-    const goal = this.pos.x < margin || this.pos.x > width - margin
-      || this.pos.y < margin || this.pos.y > height - margin;
-    this.applyForce(goal ? this.seek(createVector(width / 2, height / 2)) : this.wander(0.18, 34, 15));
+    const goal = this.pos.x < margin || this.pos.x > arenaWidth() - margin
+      || this.pos.y < margin || this.pos.y > arenaHeight() - margin;
+    this.applyForce(goal ? this.seek(createVector(arenaWidth() / 2, arenaHeight() / 2)) : this.wander(0.18, 34, 15));
     this.update();
   }
 

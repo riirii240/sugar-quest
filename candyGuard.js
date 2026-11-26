@@ -65,7 +65,7 @@ class CandyGuard extends Target {
 
   update() {
     super.update();
-    if (this.vel.magSq() > 0.001) this.heading = this.vel.heading();
+    this.smoothHeading();
   }
 
   show() {

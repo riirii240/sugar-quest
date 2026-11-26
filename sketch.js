@@ -7,6 +7,13 @@ let fragmentSource;
 let fpsBadge;
 let fpsAt = 0;
 let fpsFrames = 0;
+let arenaFactor = 1;
+let adaptiveQuality = false;
+let lowFpsSince;
+let recoveredSince;
+
+function arenaWidth() { return width * arenaFactor; }
+function arenaHeight() { return height * arenaFactor; }
 
 function preload() {
   titleFont = loadFont("assets/Fredoka.ttf");
@@ -40,6 +47,9 @@ function setup() {
   fpsBadge.elt.hidden = true;
   canvas.mousePressed(event => scenes.click(event.offsetX, event.offsetY));
   window.addEventListener("blur", () => game.clearInput());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { game.tickTime = millis(); game.accumulator = 0; }
+  });
   describe("Sugar Quest. Traverse quatre niveaux et affronte la Reine Acide. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
 }
 
@@ -52,18 +62,29 @@ function draw() {
 
 function showFps(now) {
   const badge = fpsBadge.elt;
-  if (badge.hidden === Vehicle.debug) {
-    badge.hidden = !Vehicle.debug;
-    fpsAt = now;
-    fpsFrames = 0;
-  }
-  if (!Vehicle.debug) return;
+  badge.hidden = !Vehicle.debug;
   fpsFrames++;
   if (now - fpsAt >= 500) {
-    badge.textContent = Math.round(fpsFrames * 1000 / (now - fpsAt)) + " FPS";
+    const fps = fpsFrames * 1000 / (now - fpsAt);
+    if (Vehicle.debug) badge.textContent = Math.round(fps) + " FPS" + (adaptiveQuality ? " · adaptatif" : "");
+    adjustQuality(fps, now);
     fpsAt = now;
     fpsFrames = 0;
   }
+}
+
+function adjustQuality(fps, now) {
+  if (!(scenes.current instanceof SugarGame) || game.state !== "play") {
+    lowFpsSince = recoveredSince = undefined;
+    return;
+  }
+  lowFpsSince = fps < 55 ? (lowFpsSince ?? now) : undefined;
+  recoveredSince = fps > 58 ? (recoveredSince ?? now) : undefined;
+  const enabled = adaptiveQuality ? !(now - (recoveredSince ?? now) >= 7000)
+    : now - (lowFpsSince ?? now) >= 2000;
+  if (enabled === adaptiveQuality) return;
+  adaptiveQuality = enabled;
+  scenery.updateSkyResolution();
 }
 
 function mouseDragged() {

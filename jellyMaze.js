@@ -9,11 +9,11 @@ class JellyMaze {
 
   resize() {
     this.layer?.remove();
-    this.w = width / 15;
-    this.h = (height * .88) / 11;
-    this.top = height * .12;
-    const pg = this.layer = createGraphics(width, height);
-    pg.pixelDensity(pixelDensity());
+    this.w = arenaWidth() / 15;
+    this.h = (arenaHeight() * .88) / 11;
+    this.top = arenaHeight() * .12;
+    const pg = this.layer = createGraphics(arenaWidth(), arenaHeight());
+    pg.pixelDensity(pixelDensity() * .65);
     pg.noStroke();
     for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) {
       const pos = this.center({ x, y });
@@ -35,6 +35,8 @@ class JellyMaze {
         }
       }
     }
+    this.mapLayer ??= createGraphics(144, 90);
+    this.mapLayer.image(pg, 0, 0, 144, 90);
   }
 
   center(cell) { return createVector((cell.x + .5) * this.w, this.top + (cell.y + .5) * this.h); }
@@ -86,5 +88,13 @@ class JellyMaze {
     else actor.vel.y = 0;
   }
 
-  show() { image(this.layer, 0, 0); }
+  show(camera) {
+    if (!camera) { image(this.layer, 0, 0); return; }
+    const { x, y } = camera;
+    const left = max(0, x - 16);
+    const top = max(0, y - 16);
+    const w = min(width + 32, arenaWidth() - left);
+    const h = min(height + 32, arenaHeight() - top);
+    image(this.layer, left, top, w, h, left, top, w, h);
+  }
 }

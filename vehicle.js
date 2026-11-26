@@ -1,5 +1,47 @@
 class Vehicle {
   static debug = false;
+  static step = 0;
+  static moving = [];
+  static recording = false;
+
+  static beginStep() {
+    this.step++;
+    this.moving.length = 0;
+    this.recording = true;
+  }
+
+  static render(alpha, draw) {
+    for (const actor of this.moving) {
+      actor.savedX = actor.pos.x;
+      actor.savedY = actor.pos.y;
+      actor.savedHeading = actor.heading;
+      if (Number.isFinite(actor.oldHeading) && Number.isFinite(actor.heading)) {
+        const change = actor.heading - actor.oldHeading;
+        actor.heading = actor.oldHeading + atan2(sin(change), cos(change)) * alpha;
+      }
+      actor.pos.set(actor.renderX(alpha), actor.renderY(alpha));
+    }
+    try { draw(); } finally {
+      for (const actor of this.moving) {
+        actor.pos.set(actor.savedX, actor.savedY);
+        if (actor.savedHeading !== undefined) actor.heading = actor.savedHeading;
+      }
+    }
+  }
+
+  renderX(alpha) {
+    return this.motionStep === Vehicle.step && abs(this.pos.x - this.oldX) < 60 ? lerp(this.oldX, this.pos.x, alpha) : this.pos.x;
+  }
+
+  renderY(alpha) {
+    return this.motionStep === Vehicle.step && abs(this.pos.y - this.oldY) < 60 ? lerp(this.oldY, this.pos.y, alpha) : this.pos.y;
+  }
+
+  smoothHeading(threshold = .32) {
+    if (this.vel.magSq() < threshold ** 2) return;
+    const delta = this.vel.heading() - this.heading;
+    this.heading += atan2(sin(delta), cos(delta)) * .22;
+  }
 
   constructor(x, y) {
     this.pos = createVector(x, y);
@@ -228,9 +270,9 @@ class Vehicle {
   // TP: 7-Boids — Remplacer la composante du cap qui pointe vers le bord.
   flockBoundary(margin) {
     if (this.pos.y < margin) return this.steer(createVector(this.vel.x, this.maxSpeed).setMag(this.maxSpeed));
-    if (this.pos.y > height - margin) return this.steer(createVector(this.vel.x, -this.maxSpeed).setMag(this.maxSpeed));
+    if (this.pos.y > arenaHeight() - margin) return this.steer(createVector(this.vel.x, -this.maxSpeed).setMag(this.maxSpeed));
     if (this.pos.x < margin) return this.steer(createVector(this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
-    if (this.pos.x > width - margin) return this.steer(createVector(-this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
+    if (this.pos.x > arenaWidth() - margin) return this.steer(createVector(-this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
     return null;
   }
 
@@ -249,7 +291,8 @@ class Vehicle {
         obstacle = candidate;
       }
     }
-    const force = createVector();
+    this.avoidForce ??= createVector();
+    const force = this.avoidForce.set(0, 0);
     let hit = null;
     if (obstacle) {
       const dx = x - obstacle.pos.x;
@@ -281,7 +324,7 @@ class Vehicle {
       const offset = p5.Vector.sub(obstacle.pos, threat.pos);
       if (offset.magSq() < 1 || offset.magSq() > 330 ** 2) continue;
       const target = offset.setMag(obstacle.r + this.r + 12).add(obstacle.pos);
-      if (target.x < this.r || target.x > width - this.r || target.y < this.r || target.y > height - this.r) continue;
+      if (target.x < this.r || target.x > arenaWidth() - this.r || target.y < this.r || target.y > arenaHeight() - this.r) continue;
       if (obstacles.some(other => other !== obstacle && target.dist(other.pos) < this.r + other.r + 5)) continue;
       const distance = this.pos.dist(target) - (obstacle === this.hideCover ? 15 : 0);
       if (distance < best) {
@@ -312,7 +355,18 @@ class Vehicle {
     return waypoint === spot ? this.arrive(spot, 0, false) : this.seek(waypoint);
   }
 
+  rememberMotion() {
+    if (Vehicle.recording && this.motionStep !== Vehicle.step) {
+      this.motionStep = Vehicle.step;
+      this.oldX = this.pos.x;
+      this.oldY = this.pos.y;
+      this.oldHeading = this.heading;
+      Vehicle.moving.push(this);
+    }
+  }
+
   update() {
+    this.rememberMotion();
     if (this.obstacleField) this.obstacleField.steer(this);
     this.vel.add(this.acc).limit(this.maxSpeed);
     if (this.obstacleField) this.obstacleField.integrate(this);
@@ -322,10 +376,10 @@ class Vehicle {
 
   edges() {
     // Réapparition explicite une fois le véhicule entièrement sorti.
-    if (this.pos.x > width + this.r) this.pos.x = -this.r;
-    else if (this.pos.x < -this.r) this.pos.x = width + this.r;
-    if (this.pos.y > height + this.r) this.pos.y = -this.r;
-    else if (this.pos.y < -this.r) this.pos.y = height + this.r;
+    if (this.pos.x > arenaWidth() + this.r) this.pos.x = -this.r;
+    else if (this.pos.x < -this.r) this.pos.x = arenaWidth() + this.r;
+    if (this.pos.y > arenaHeight() + this.r) this.pos.y = -this.r;
+    else if (this.pos.y < -this.r) this.pos.y = arenaHeight() + this.r;
   }
 
   show() {

@@ -11,7 +11,9 @@ class Monster extends Vehicle {
 
   // Sélection, sprint et pilotage repris de Monstres vs Donuts.
   trySprint(now) {
-    if (now - this.sprintStart >= 2000) this.sprintStart = now;
+    if (now - this.sprintStart < 2000) return false;
+    this.sprintStart = now;
+    return true;
   }
 
   isDashing(now) {
@@ -24,8 +26,9 @@ class Monster extends Vehicle {
       this.maxForce *= 3;
     }
     this.arrivalDebug = null;
+    this.controlVelocity ??= createVector();
     const force = direction
-      ? this.steer(direction.copy().setMag(this.maxSpeed))
+      ? this.steer(this.controlVelocity.set(direction).setMag(this.maxSpeed))
       : this.arrive(pointer, this.stopDistance ?? 0);
     this.applyForce(force);
   }
@@ -55,8 +58,8 @@ class Monster extends Vehicle {
       const margin = this.r + 35;
       const nextX = this.pos.x + 15 * this.vel.x;
       const nextY = this.pos.y + 15 * this.vel.y;
-      const close = nextX < margin || nextX > width - margin || nextY < margin || nextY > height - margin;
-      const force = close ? this.seek(createVector(width / 2, height / 2)) : this.wander(jitter);
+      const close = nextX < margin || nextX > arenaWidth() - margin || nextY < margin || nextY > arenaHeight() - margin;
+      const force = close ? this.seek(createVector(arenaWidth() / 2, arenaHeight() / 2)) : this.wander(jitter);
       this.applyForce(force);
     }
     return nearest;
@@ -64,17 +67,17 @@ class Monster extends Vehicle {
 
   update() {
     super.update();
-    if (this.vel.magSq() > 0.0001) this.heading = this.vel.heading();
+    this.smoothHeading();
   }
 
   constrainEdges() {
     // Le monstre bute sur le bord et perd seulement la composante sortante.
-    const x = min(this.r, width / 2);
-    const y = min(this.r, height / 2);
-    if ((this.pos.x <= x && this.vel.x < 0) || (this.pos.x >= width - x && this.vel.x > 0)) this.vel.x = 0;
-    if ((this.pos.y <= y && this.vel.y < 0) || (this.pos.y >= height - y && this.vel.y > 0)) this.vel.y = 0;
-    this.pos.x = constrain(this.pos.x, x, width - x);
-    this.pos.y = constrain(this.pos.y, y, height - y);
+    const x = min(this.r, arenaWidth() / 2);
+    const y = min(this.r, arenaHeight() / 2);
+    if ((this.pos.x <= x && this.vel.x < 0) || (this.pos.x >= arenaWidth() - x && this.vel.x > 0)) this.vel.x = 0;
+    if ((this.pos.y <= y && this.vel.y < 0) || (this.pos.y >= arenaHeight() - y && this.vel.y > 0)) this.vel.y = 0;
+    this.pos.x = constrain(this.pos.x, x, arenaWidth() - x);
+    this.pos.y = constrain(this.pos.y, y, arenaHeight() - y);
     this.obstacleField?.clearOverlap(this);
   }
 
@@ -161,10 +164,7 @@ class Monster extends Vehicle {
     pg.fill("#ffffff");
     pg.ellipse(0, -8, 36, blinking ? 5 : 36);
     pg.noStroke();
-    pg.fill("#3b1d5a");
-    if (!blinking) pg.circle(0, -8, 17);
-    pg.fill("#ffffff");
-    if (!blinking) pg.circle(-3, -11, 5);
+
     pg.fill("#6b1030");
     pg.rect(-16, 15, 32, 14, 6);
     pg.fill("#ffffff");
@@ -193,12 +193,7 @@ class Monster extends Vehicle {
       const x = side * 15;
       pg.fill("#fffaf5");
       pg.ellipse(x, -10, 23, blink ? 3 : 29);
-      if (!blink) {
-        pg.fill("#6d376a");
-        pg.ellipse(x + 1, -9, 12, 17);
-        pg.fill("#fff");
-        pg.circle(x - 1, -13, 5);
-      }
+
       const cheek = side * 28;
       pg.fill("#df558e");
       pg.circle(cheek - 3, 10, 8);
@@ -211,6 +206,24 @@ class Monster extends Vehicle {
     pg.arc(0, 9, 17, 12, 0, PI);
     return pg;
   }
+
+  showPupils(sizeScale, squash) {
+    const x = this.pos.x + cos(this.heading) * 4 * sizeScale;
+    const y = this.pos.y + (sin(this.heading) * 3 - 8) * sizeScale * squash;
+    push();
+    noStroke();
+    for (const offset of (this.serpentStyle ? Monster.doubleEyes : Monster.singleEye)) {
+      const eyeX = x + offset * sizeScale / squash;
+      fill("#572d67");
+      ellipse(eyeX, y, 11 * sizeScale, 15 * sizeScale);
+      fill("#fff9ff");
+      circle(eyeX - 2 * sizeScale, y - 4 * sizeScale, 4 * sizeScale);
+    }
+    pop();
+  }
+
+  static doubleEyes = [-15, 15];
+  static singleEye = [0];
 
   show() {
     const now = millis();
@@ -247,6 +260,7 @@ class Monster extends Vehicle {
     const sizeScale = this.r / this.baseRadius;
     image(sprite, this.pos.x - 52 * sizeScale / squash, this.pos.y - 65 * sizeScale * squash,
       sprite.width * sizeScale / squash, sprite.height * sizeScale * squash);
+    if (!blink) this.showPupils(sizeScale, squash);
     if (Vehicle.debug && this.vision) {
       const { range, angle } = this.vision;
       push();

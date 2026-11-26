@@ -10,7 +10,7 @@ class ObstacleField {
     this.layout = layout;
     this.actors = [];
     this.obstacles = layout.map(([x, y, r, kind]) =>
-      new CakeObstacle(width * x, height * y, min(width, height) * r, kind, kind === "rolling"));
+      new CakeObstacle(arenaWidth() * x, arenaHeight() * y, min(width, height) * r, kind, kind === "rolling"));
     for (const obstacle of this.obstacles) if (obstacle.rolling) obstacle.obstacleField = this;
   }
 
@@ -108,7 +108,7 @@ class ObstacleField {
     for (const agent of this.actors) this.clearOverlap(agent);
   }
 
-  show() {
-    for (const obstacle of this.obstacles) obstacle.show();
+  show(camera) {
+    for (const obstacle of this.obstacles) if (!camera || camera.visible(obstacle)) obstacle.show();
   }
 }

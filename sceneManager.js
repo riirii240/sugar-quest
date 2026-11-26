@@ -105,24 +105,28 @@ class SceneManager {
     this.intro.elt.hidden = true;
     this.current?.leave();
     this.current = scene;
-    if (scene instanceof SugarGame) game = scene;
-    if (scene instanceof SugarGame) this.activeWorld = scene;
+    arenaFactor = this.worlds.includes(scene) ? 3 : 1;
+    if (scene instanceof SugarGame) this.activeWorld = game = scene;
     scene.enter();
+    if (scene.camera) scene.cameraNeedsSnap = true;
     this.gear.elt.hidden = Boolean(scene.practicePanel);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this.fade?.cancel();
+      this.zoom?.cancel();
+      this.zoom = document.querySelector("main canvas")?.animate(
+        [{ transform: "scale(1.045)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
       this.fade = this.transition.elt.animate([{ opacity: .8, transform: "scale(1.08)" },
         { opacity: 0, transform: "scale(1)" }], { duration: 340, easing: "ease-out" });
     }
   }
 
   frame(...args) {
-    if (!this.intro.elt.hidden && this.current instanceof SugarGame) this.current.show();
+    if (this.current instanceof SugarGame) this.current.frame(...args, !this.intro.elt.hidden);
     else this.current.frame(...args);
   }
 
   click(x, y) {
-    if (this.intro.elt.hidden && !this.settingsWorld) this.current.click?.(x, y);
+    if (this.intro.elt.hidden && !this.settingsWorld) this.current.click?.(this.current.camera?.worldX(x) ?? x, this.current.camera?.worldY(y) ?? y);
   }
 
   keyDown(event) {

@@ -11,8 +11,16 @@ class SugarGame {
     this.pointer = createVector();
     this.lastPointer = createVector(-1, -1);
     this.direction = createVector();
+    this.directionBuffer = new Map();
     this.input = new Set();
     this.trail = [];
+    this.renderFrame = () => this.show();
+    this.stepMs = 1000 / 60;
+    this.drawActors = [this.prey, this.dangers, this.pickups];
+    this.ribbonSettings = {};
+    this.enemyPool = new Map();
+    this.captureActors = [];
+    this.donutActors = [];
     this.ui = new GameInterface(this);
   }
 
@@ -30,12 +38,19 @@ class SugarGame {
 
   start() {
     this.bestScore = Math.max(this.bestScore, this.readBest());
+    this.camera = arenaFactor === 3 ? (this.camera ?? new CampaignCamera()) : null;
+    this.cameraNeedsSnap = true;
+    this.lastScreenX = undefined;
+    this.lastScreenY = undefined;
+    this.accumulator = 0;
+    this.tickTime = millis();
+    Vehicle.moving.length = 0;
     this.level = this.stage ?? 1;
     this.bonusShield = false;
     this.lives = 3;
     this.score = 0;
     this.party = Array.from({ length: 3 }, (_, i) => {
-      const monster = new Monster(width * 0.48, height * (0.49 + (i - 1) * 0.16));
+      const monster = new Monster(arenaWidth() * 0.48, arenaHeight() * (0.49 + (i - 1) * 0.16));
       monster.ribbon = new Ribbon(monster, 1);
       return monster;
     });
@@ -53,11 +68,15 @@ class SugarGame {
     this.pending = [];
     this.powers = {};
     this.prey = [];
+    for (const enemy of this.dangers ?? []) this.recycleEnemy(enemy);
     this.dangers = [];
     this.pickups = [];
+    this.drawActors = [this.prey, this.dangers, this.pickups];
     this.trail.length = 0;
     this.elapsed = 0;
+    this.simulationTick = 0;
     this.readyUntil = millis() + 3000;
+    this.dashQueuedUntil = -Infinity;
     this.checkpoint = null;
     this.worldTime = 0;
     this.eaten = 0;
@@ -109,18 +128,47 @@ class SugarGame {
     for (let i = 0; i < count; i++) this.spawn(type);
   }
 
+  recycleEnemy(enemy) {
+    const type = enemy.spawnType;
+    if (!type) return;
+    if (!this.enemyPool.has(type)) this.enemyPool.set(type, []);
+    const stack = this.enemyPool.get(type);
+    if (stack.length < 16) stack.push(enemy);
+  }
+
+  reuseEnemy(type, x, y, create) {
+    const actor = this.enemyPool.get(type)?.pop() ?? create(x, y);
+    actor.pos.set(x, y);
+    actor.vel.set(0, 0);
+    actor.acc.set(0, 0);
+    actor.motionStep = -1;
+    actor.clearSteeringDebug();
+    actor.wanderAngle = random(TWO_PI);
+    actor.alert = false;
+    actor.phase = "wander";
+    actor.phaseUntil = 0;
+    actor.nextCharge = this.worldTime + 1700;
+    actor.stunnedUntil = 0;
+    actor.blockedSteps = 0;
+    actor.escapeSide = undefined;
+    actor.obstacleField = null;
+    return actor;
+  }
+
   spawn(type) {
-    const x = constrain(this.player.pos.x + (random() < 0.5 ? -1 : 1) * random(width * 0.27, width * 0.72), width * 0.08, width * 0.92);
-    const y = random(height * 0.18, height * 0.86);
+    const x = constrain(this.player.pos.x + (random() < 0.5 ? -1 : 1) * random(width * .14, width * .48), arenaWidth() * 0.08, arenaWidth() * 0.92);
+    const y = constrain(this.player.pos.y + random(-height * .42, height * .42), 40, arenaHeight() - 40);
     let agent;
     if (type === "wing") agent = new Donut(x, y);
     else if (type === "bounce") agent = new BouncingDonut(x, y);
     else if (type === "candy") agent = new Candy(x, y);
     else if (SugarActor.pickupKinds.includes(type)) {
-      agent = new SugarActor(random(width * 0.17, width * 0.83), -20, type);
+      agent = new SugarActor(constrain(this.player.pos.x + random(-width * .32, width * .32), 24, arenaWidth() - 24), this.player.pos.y - height * .43, type);
       this.pickups.push(agent);
     } else {
-      agent = new SugarActor(x, y, type);
+      agent = type === "acid" || type === "ghost"
+        ? this.reuseEnemy(type, x, y, (sx, sy) => new SugarActor(sx, sy, type))
+        : new SugarActor(x, y, type);
     }
     agent.spawnType = type;
     if (type === "acid" || type === "ghost") this.dangers.push(agent);
@@ -163,6 +211,7 @@ class SugarGame {
       }
       if (code !== "KeyD" || this.dPressedAt !== undefined && millis() - this.dPressedAt > 160) {
         this.input.add(code);
+        if (!event.repeat) this.directionBuffer.set(code, this.elapsed + 80);
         this.keyboard = true;
       }
       return false;
@@ -182,7 +231,7 @@ class SugarGame {
       return false;
     }
     if (code === "Space" && !event.target?.closest?.("button")) {
-      this.player.trySprint(this.elapsed);
+      this.dashQueuedUntil = this.elapsed + 150;
       return false;
     }
     return true;
@@ -201,7 +250,9 @@ class SugarGame {
 
   clearInput() {
     this.input.clear();
+    this.directionBuffer.clear();
     this.dPressedAt = undefined;
+    this.dashQueuedUntil = -Infinity;
   }
 
   pause() {
@@ -223,7 +274,12 @@ class SugarGame {
     this.effects?.tickTheme();
     this.ui.countdown(now < this.readyUntil ? ceil((this.readyUntil - now) / 1000) : 0);
     if (now < this.readyUntil) return;
-    this.elapsed += min(dt, 100);
+    this.elapsed += dt;
+    this.simulationTick++;
+    if (this.elapsed <= this.dashQueuedUntil && this.player.trySprint(this.elapsed)) {
+      this.invulnerableUntil = max(this.invulnerableUntil, this.elapsed + 230);
+      this.dashQueuedUntil = -Infinity;
+    }
     if (this.elapsed - this.lastBite >= (this.comboWindow ?? 1350)) this.combo = 1;
     if (this.finishOnQuota && this.canFinishRound()) {
       this.finish(true);
@@ -234,7 +290,7 @@ class SugarGame {
       this.score += 300;
       this.ui.announce("Checkpoint · +300");
     }
-    if (now >= this.hitStopUntil && (now >= this.slowUntil || frameCount % 3 === 0)) {
+    if (now >= this.hitStopUntil && (now >= this.slowUntil || this.simulationTick % 3 === 0)) {
       const frozen = this.active("freeze");
       if (!frozen) this.worldTime += min(dt, 100);
       this.updateInput(x, y, now);
@@ -271,6 +327,39 @@ class SugarGame {
     this.ui.renderHud();
   }
 
+  frame(x, y, dt, now, blocked = false) {
+    const startingActor = this.car ?? this.player;
+    const camera = this.camera;
+    if (camera && !blocked && this.lastScreenX !== undefined &&
+        (x !== this.lastScreenX || y !== this.lastScreenY) && !this.input.size && !this.directionBuffer.size) {
+      this.keyboard = false;
+    }
+    this.lastScreenX = x;
+    this.lastScreenY = y;
+    if (camera && this.cameraNeedsSnap) camera.follow(startingActor, 1, dt, this.combo, true);
+    this.cameraNeedsSnap = false;
+    if (this.state === "play" && !blocked) {
+      this.accumulator += min(dt, this.stepMs * 6);
+      while (this.accumulator + 0.001 >= this.stepMs) {
+        this.accumulator = max(0, this.accumulator - this.stepMs);
+        this.tickTime += this.stepMs;
+        Vehicle.beginStep();
+        try {
+          this.simulate(camera?.worldX(x) ?? x, camera?.worldY(y) ?? y, this.stepMs, this.tickTime);
+        } finally { Vehicle.recording = false; }
+      }
+    } else {
+      this.accumulator = 0;
+      this.tickTime = now;
+    }
+    const alpha = this.state === "play" && !blocked ? this.accumulator / this.stepMs : 1;
+    const actor = this.car ?? this.player;
+    if (camera) camera.follow(actor, alpha, dt, this.combo, this.cameraNeedsSnap);
+    this.cameraNeedsSnap = false;
+    Vehicle.render(alpha, this.renderFrame);
+    if (camera) camera.map(this, actor);
+  }
+
   checkpointProgress() {
     return this.eaten / this.goal;
   }
@@ -282,18 +371,24 @@ class SugarGame {
       movement.add("KeyD");
       this.keyboard = true;
     }
-    if ((x !== this.lastPointer.x || y !== this.lastPointer.y) && !movement.size) this.keyboard = false;
+    const usingKeyboard = movement.size || this.directionBuffer.size;
+    if (!this.camera && (x !== this.lastPointer.x || y !== this.lastPointer.y) && !usingKeyboard) this.keyboard = false;
     this.lastPointer.set(x, y);
     this.pointer.set(x, y);
-    const axis = (one, two) => Number(movement.has(one) || movement.has(two));
+    const axis = (one, two) => Number(movement.has(one) || movement.has(two) ||
+      (this.directionBuffer.get(one) ?? -Infinity) >= this.elapsed ||
+      (this.directionBuffer.get(two) ?? -Infinity) >= this.elapsed);
     this.direction.set(axis("ArrowRight", "KeyD") - axis("ArrowLeft", "KeyQ"),
       axis("ArrowDown", "KeyS") - axis("ArrowUp", "KeyZ"));
+    this.directionBuffer.clear();
   }
 
   moveParty() {
     const { scale } = this.settings;
     const practice = this.practice;
-    const donuts = this.prey.filter(agent => agent instanceof Target);
+    const donuts = this.donutActors;
+    donuts.length = 0;
+    for (const agent of this.prey) if (agent instanceof Target) donuts.push(agent);
     this.preyGrid.rebuild(donuts);
     this.dangerGrid.rebuild(this.dangers);
     for (const monster of this.party) {
@@ -312,8 +407,13 @@ class SugarGame {
       }
       monster.update();
       monster.constrainEdges();
-      monster.ribbon.update({ babySpeed: max(10, monster.maxSpeed + 1.5), babyForce: 1,
-        slowRadius: 70, tailSpacing: practice?.spacing ?? 25, babySeparation: this.babySeparation }, undefined, Vehicle.debug && monster.selected);
+      const ribbon = this.ribbonSettings;
+      ribbon.babySpeed = max(10, monster.maxSpeed + 1.5);
+      ribbon.babyForce = 1;
+      ribbon.slowRadius = 70;
+      ribbon.tailSpacing = practice?.spacing ?? 25;
+      ribbon.babySeparation = this.babySeparation;
+      monster.ribbon.update(ribbon, undefined, Vehicle.debug && monster.selected);
     }
     if (this.player.isDashing(this.elapsed)) {
       this.trail.push({ x: this.player.pos.x, y: this.player.pos.y, at: this.elapsed });
@@ -372,7 +472,9 @@ class SugarGame {
   }
 
   indexCaptures() {
-    const agents = [...this.party];
+    const agents = this.captureActors;
+    agents.length = 0;
+    for (const head of this.party) agents.push(head);
     for (const monster of this.party) {
       const ribbon = monster.ribbon;
       for (let i = 0; i < ribbon.activeCount; i++) agents.push(ribbon.babies[i]);
@@ -380,16 +482,16 @@ class SugarGame {
     this.captureGrid.rebuild(agents);
   }
 
-  touches(a, b) {
+  touches(a, b, hitScale = 1) {
     const dx = a.pos.x - b.pos.x;
     const dy = a.pos.y - b.pos.y;
-    return dx * dx + dy * dy < (a.r + b.r) ** 2;
+    return dx * dx + dy * dy < ((a.r + b.r) * hitScale) ** 2;
   }
 
   findBiter(agent) {
     let baby = null;
     for (const candidate of this.captureGrid.near(agent.pos, agent.r + 60)) {
-      if (!this.touches(candidate, agent)) continue;
+      if (!this.touches(candidate, agent, 1.09)) continue;
       if (!candidate.owner) return candidate;
       baby ??= candidate;
     }
@@ -440,7 +542,7 @@ class SugarGame {
   }
 
   biteEffects(prey, points, sound = this.combo > 1 ? "combo" : "bite") {
-    const low = this.settings.quality === "low";
+    const low = this.settings.quality === "low" || adaptiveQuality;
     if (this.explosions.length < 12) {
       this.explosions.push(new Explosion(prey.pos.x, prey.pos.y,
         { particles: low ? 6 : 13, boom: false, flash: 0 }));
@@ -454,7 +556,7 @@ class SugarGame {
     if (this.elapsed < this.invulnerableUntil) return;
     for (let i = this.dangers.length - 1; i >= 0; i--) {
       const hazard = this.dangers[i];
-      if (!this.touches(this.player, hazard)) continue;
+      if (!this.touches(this.player, hazard, .78)) continue;
       const ribbon = this.player.ribbon;
       if (hazard.kind === "ghost") {
         if (hazard.phase !== "charge") continue;
@@ -465,6 +567,7 @@ class SugarGame {
         else this.lives--;
         ribbon.setLength(floor(ribbon.length / 2));
         this.dangers.splice(i, 1);
+        this.recycleEnemy(hazard);
         this.pending.push({ type: hazard.spawnType ?? "acid", at: this.elapsed + 2100 });
       }
       this.invulnerableUntil = this.elapsed + 1500;
@@ -478,11 +581,11 @@ class SugarGame {
   handlePickups() {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pickup = this.pickups[i];
-      if (this.touches(this.player, pickup)) {
+      if (this.touches(this.player, pickup, 1.09)) {
         this.powers[pickup.kind] = this.elapsed + (pickup.kind === "freeze" ? 3000 : 5500);
         this.effects?.play("power");
         this.pickups.splice(i, 1);
-      } else if (pickup.pos.y > height + pickup.r) this.pickups.splice(i, 1);
+      } else if (pickup.pos.y > arenaHeight() + pickup.r) this.pickups.splice(i, 1);
     }
   }
 
@@ -528,11 +631,8 @@ class SugarGame {
   show() {
     const quality = this.settings.quality;
     this.scenery.show(this.waves, quality === "high" ? 80 : 180, quality !== "low", this.skyMood?.() ?? 0);
-    push();
-    const zoom = quality === "low" ? 1 : 1 + (this.combo - 1) * 0.006;
-    translate(width / 2 + random(-this.shake, this.shake), height / 2 + random(-this.shake, this.shake));
-    scale(zoom);
-    translate(-width / 2, -height / 2);
+    if (this.camera) this.camera.begin(this.shake);
+    else push();
     this.showTerrain?.();
     noStroke();
     for (const point of this.trail) {
@@ -544,7 +644,8 @@ class SugarGame {
         quad(point.x, point.y - size, point.x + size / 2, point.y, point.x, point.y + size, point.x - size / 2, point.y);
       }
     }
-    for (const actor of [...this.prey, ...this.dangers, ...this.pickups]) {
+    for (const group of this.drawActors) for (const actor of group) {
+      if (this.camera && !this.camera.visible(actor)) continue;
       actor.show(this.elapsed);
       this.showEnemyState?.(actor);
     }

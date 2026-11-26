@@ -41,3 +41,24 @@ Chrome headless, fenêtre demandée 1440 × 900, qualité Standard, debug désac
 | Arène génétique | 58,7 | écran de préparation |
 
 Le parcours automatisé utilise des entrées scriptées et des placements contrôlés. Il couvre les captures jusqu’à 35 anneaux après 60 s, la transition vers le bonus, la pince jusqu’au résultat, trois tours pilotés par les forces, le trajet BFS jusqu’à la sortie avec 58 perles, puis 12 projectiles renvoyés et le passage à l’écran de victoire. Aucune exception JavaScript détectée.
+
+## Fluidité et grands niveaux
+
+Les quatre niveaux utilisent un espace de jeu trois fois plus large et trois fois plus haut que le viewport. La caméra interpolée anticipe la direction du mouvement. La mini-carte indique le viewport et les objectifs. Le circuit dessiné à la main compte désormais 27 portes par tour. Les Collines ont des passages fixes, trois vagues et une cachette. La Ville Gelée contient aussi une réserve cachée.
+
+La simulation avance par pas de 16,67 ms. Le rendu interpole les coordonnées et les angles entre deux états. Jusqu’à six pas sont rattrapés par image. Les touches brèves sont mémorisées et le dash donne une invincibilité de 230 ms. Les collisions avec les obstacles utilisent la taille physique. Les contacts avec ennemis et objets utilisent des marges distinctes.
+
+Sous 55 FPS pendant 2 s, le jeu réduit les nouvelles particules et la résolution du shader. Il restaure la qualité après 7 s au-dessus de 58 FPS. Le niveau de qualité sélectionné reste la référence.
+
+### Minima en difficulté Difficile
+
+Chrome headless, fenêtre 1440 × 900, qualité Standard, six fenêtres d’environ une seconde par niveau après préchauffage. Les chiffres indiquent le minimum des six débits, pas le plus long temps entre deux images.
+
+| Niveau | FPS minimum | Charge |
+|---|---:|---|
+| Collines du Serpent | 59,6 | 35 anneaux et 24 ennemis, troisième vague |
+| Grand Prix du Cœur | 59,4 | 7 voitures, 5 gardes et pétales |
+| Labyrinthe de la Ville Gelée | 59,7 | 72 perles au départ, 4 meringues et 8 guimauves |
+| Royaume des Nuages | 59,3 | Dernière phase, 11 ennemis, piliers et tirs |
+
+Le parcours scripté a couvert les quatre objectifs et le bonus. Le test du circuit a terminé 81 portes en environ 82 s. Le test BFS a validé des positions en rue jusqu’à la sortie. Les tests ciblés ont vérifié la collision balayée à vitesse élevée, l’interpolation, le dash et la réduction/restauration de la qualité. Aucun appel console.error ou exception JavaScript détecté dans le scénario de charge. La durée cible de 3 à 5 minutes et le nombre d’essais typique restent à vérifier avec des joueurs.

@@ -9,7 +9,8 @@ class SpatialHash {
     this.cells.clear();
     let used = 0;
     for (const agent of agents) {
-      const key = this.key(Math.floor(agent.pos.x / this.cellSize), Math.floor(agent.pos.y / this.cellSize));
+      const { x, y } = agent.pos ?? agent;
+      const key = this.key(Math.floor(x / this.cellSize), Math.floor(y / this.cellSize));
       let bucket = this.cells.get(key);
       if (!bucket) {
         bucket = this.buckets[used] ?? [];
@@ -19,11 +20,11 @@ class SpatialHash {
       }
       bucket.push(agent);
     }
-    this.buckets.length = used;
+    // Garder les seaux en réserve entre deux pics de population.
   }
 
   key(x, y) {
-    return x + "," + y;
+    return x * 65536 + y;
   }
 
   *near(position, radius) {
@@ -34,7 +35,7 @@ class SpatialHash {
     const maxY = Math.floor((position.y + radius) / size);
     if ((maxX - minX + 1) * (maxY - minY + 1) > this.cells.size) {
       for (const bucket of this.cells.values()) {
-        const { x, y } = bucket[0].pos;
+        const { x, y } = bucket[0].pos ?? bucket[0];
         const cellX = Math.floor(x / size);
         const cellY = Math.floor(y / size);
         if (cellX >= minX && cellX <= maxX && cellY >= minY && cellY <= maxY) yield* bucket;

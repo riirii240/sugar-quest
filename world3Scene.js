@@ -18,11 +18,13 @@ class World3Scene extends World1Scene {
     this.player.pos.set(this.maze.center(saved.cell));
     this.waypoint = null;
     this.perles = saved.pearls.map(cell => this.maze.center(cell));
+    this.pearlGrid.rebuild(this.perles);
     this.superSugar = saved.sugar && this.maze.center(saved.sugar);
   }
 
   populate() {
-    this.maze ??= new JellyMaze();
+    if (this.maze) this.maze.resize();
+    else this.maze = new JellyMaze();
     const start = this.maze.center({ x: 1, y: 1 });
     this.player.pos.set(start);
     this.waypoint = start;
@@ -35,8 +37,11 @@ class World3Scene extends World1Scene {
       if (this.maze.open(x, y)) this.perles.push(this.maze.center({ x, y }));
     }
     this.goal = ceil(this.perles.length * .8);
+    this.pearlGrid ??= new SpatialHash();
+    this.pearlGrid.rebuild(this.perles);
     this.superSugar = this.maze.center({ x: 7, y: 5 });
     this.superUntil = 0;
+    this.hiddenSugar = this.maze.center({ x: 5, y: 1 });
     this.allMeringues = [[13,1], [1,9], [7,7], [11,7]].map(([x,y], i) => {
       const actor = new Meringue(this.maze.center({ x, y }), i);
       actor.obstacleField = this.maze;
@@ -82,13 +87,22 @@ class World3Scene extends World1Scene {
   }
 
   capture() {
-    this.perles = this.perles.filter(point => {
-      if (this.player.pos.dist(point) > this.player.r + 4) return true;
+    let collected = false;
+    for (const point of this.pearlGrid.near(this.player.pos, this.player.r + 7)) {
+      if (this.player.pos.dist(point) > this.player.r + 7) continue;
+      this.perles.splice(this.perles.indexOf(point), 1);
       this.eaten++;
       this.score += 15;
       this.effects?.play("bite");
-      return false;
-    });
+      collected = true;
+    }
+    if (collected) this.pearlGrid.rebuild(this.perles);
+    if (this.hiddenSugar && this.player.pos.dist(this.hiddenSugar) < this.player.r + 9) {
+      this.score += 250;
+      this.biteEffects({ pos: this.hiddenSugar }, 250, "power");
+      this.hiddenSugar = null;
+      this.ui.announce("Réserve de sucre · +250");
+    }
     if (this.superSugar && this.player.pos.dist(this.superSugar) < this.player.r + 9) {
       this.superSugar = null;
       this.superUntil = this.elapsed + 6000;
@@ -105,7 +119,7 @@ class World3Scene extends World1Scene {
 
   handleDangers() {
     if (this.elapsed < max(this.invulnerableUntil, this.superUntil) ||
-      !this.meringues.some(actor => this.touches(this.player, actor))) return;
+      !this.meringues.some(actor => this.touches(this.player, actor, .78))) return;
     if (this.bonusShield) this.bonusShield = false;
     else this.lives--;
     this.invulnerableUntil = this.elapsed + 1500;
@@ -122,7 +136,9 @@ class World3Scene extends World1Scene {
 
   show() {
     this.scenery.show([], 100, false, 2);
-    this.maze.show();
+    if (this.camera) this.camera.begin(this.shake);
+    else push();
+    this.maze.show(this.camera);
     push();
     noStroke();
     fill("#fff8de");
@@ -133,6 +149,10 @@ class World3Scene extends World1Scene {
     textAlign(CENTER, CENTER);
     textSize(22);
     text("➜", this.exit.x, this.exit.y);
+    if (this.hiddenSugar && this.player.pos.dist(this.hiddenSugar) < 165) {
+      fill("#c581c7");
+      circle(this.hiddenSugar.x, this.hiddenSugar.y, 13);
+    }
     if (this.superSugar) {
       fill("#ed75ad");
       circle(this.superSugar.x, this.superSugar.y, 18);
@@ -142,6 +162,7 @@ class World3Scene extends World1Scene {
     for (const actor of this.meringues) actor.show(this.elapsed < this.superUntil);
     if (this.elapsed >= this.invulnerableUntil || floor(this.elapsed / 105) % 2) this.player.show();
     for (const effect of this.explosions) effect.show();
+    pop();
   }
 
   resize() {
@@ -150,12 +171,15 @@ class World3Scene extends World1Scene {
     const homes = this.meringues.map(actor => this.maze.cell(actor.home));
     const pearls = this.perles.map(p => this.maze.cell(p));
     const sugar = this.superSugar && this.maze.cell(this.superSugar);
+    const hidden = this.hiddenSugar && this.maze.cell(this.hiddenSugar);
     this.maze.resize();
     this.waypoint = null;
     actors.forEach((actor, i) => actor.pos.set(this.maze.center(cells[i])));
     this.meringues.forEach((actor, i) => { actor.home = this.maze.center(homes[i]); actor.route = []; });
     this.perles = pearls.map(cell => this.maze.center(cell));
+    this.pearlGrid.rebuild(this.perles);
     this.superSugar = sugar && this.maze.center(sugar);
+    this.hiddenSugar = hidden && this.maze.center(hidden);
     this.exit = this.maze.center({ x: 13, y: 9 });
   }
 

@@ -13,7 +13,7 @@ class AcidShot extends Vehicle {
       game.hitQueen(millis());
       return false;
     }
-    if (!this.returning && game.touches(this, game.player)) {
+    if (!this.returning && game.touches(this, game.player, .82)) {
       if (game.player.isDashing(game.elapsed)) {
         this.returning = true;
         this.vel.mult(-1);

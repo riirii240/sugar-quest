@@ -24,7 +24,7 @@ class Scenery {
   }
 
   skySize() {
-    const density = pixelDensity() * 0.5;
+    const density = pixelDensity() * (adaptiveQuality ? .32 : .5);
     return [Math.max(1, Math.round(width * density)), Math.max(1, Math.round(height * density))];
   }
 
@@ -41,14 +41,7 @@ class Scenery {
     this.backdrop.height = Math.max(1, Math.round(height * density));
     this.lastSkyFrame = -Infinity;
     this.staticBackdrop = false;
-    if (this.sky) {
-      try {
-        const [w, h] = this.skySize();
-        this.sky.resizeCanvas(w, h);
-      } catch (error) {
-        this.useFallback(error);
-      }
-    }
+    this.updateSkyResolution();
     if (this.land) this.land.remove();
     this.land = createGraphics(width, height);
     this.land.pixelDensity(density);
@@ -61,6 +54,16 @@ class Scenery {
     this.kingdom = createGraphics(width, height);
     this.kingdom.pixelDensity(density);
     this.paintKingdom(this.kingdom);
+  }
+
+  updateSkyResolution() {
+    if (!this.sky) return;
+    const [w, h] = this.skySize();
+    if (this.sky.width === w && this.sky.height === h) return;
+    try {
+      this.sky.resizeCanvas(w, h);
+      this.lastSkyFrame = -Infinity;
+    } catch (error) { this.useFallback(error); }
   }
 
   cacheBackdrop(withShader = Boolean(this.sky)) {

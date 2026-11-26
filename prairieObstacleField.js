@@ -25,11 +25,13 @@ class PrairieObstacleField extends ObstacleField {
     this.actors = actors;
     this.obstacles = [];
     const count = this.tuning.obstacleCount;
-    const baseRadius = min(width, height) * 0.052 * this.tuning.obstacleScale;
-    const candidates = [];
+    const baseRadius = min(width, height) * 0.071 * this.tuning.obstacleScale;
+    const authored = [[.39,.25],[.39,.41],[.64,.34],[.63,.27],[.43,.64],[.43,.74],
+      [.58,.60],[.62,.68],[.72,.60],[.80,.30],[.28,.58],[.27,.34],[.70,.79],[.82,.49]];
+    const candidates = authored.map(([x, y]) => ({ x: x * arenaWidth(), y: y * arenaHeight(), authored: true }));
     for (let row = 0; row < 6; row++) {
       for (let column = 0; column < 9; column++) {
-        candidates.push({ x: width * (0.085 + column * 0.83 / 8), y: height * (0.23 + row * 0.61 / 5) });
+        candidates.push({ x: arenaWidth() * (0.085 + column * 0.83 / 8), y: arenaHeight() * (0.23 + row * 0.61 / 5) });
       }
     }
     let placed = [];
@@ -44,10 +46,10 @@ class PrairieObstacleField extends ObstacleField {
         let best = -1;
         for (const candidate of candidates) {
           const { x, y } = candidate;
-          if (x < r + 13 || x > width - r - 13 || y < r + 13 || y > height - r - 13) continue;
-          if (starts.some(start => (x - start.x * width) ** 2 + (y - start.y * height) ** 2 < (r + 78) ** 2)) continue;
+          if (x < r + 13 || x > arenaWidth() - r - 13 || y < r + 13 || y > arenaHeight() - r - 13) continue;
+          if (starts.some(start => (x - start.x * arenaWidth()) ** 2 + (y - start.y * arenaHeight()) ** 2 < (r + 78) ** 2)) continue;
           if (actors.some(actor => (x - actor.pos.x) ** 2 + (y - actor.pos.y) ** 2 < (r + actor.r + 11) ** 2)) continue;
-          let clearance = (x - width / 2) ** 2 + (y - height / 2) ** 2;
+          let clearance = (x - arenaWidth() / 2) ** 2 + (y - arenaHeight() / 2) ** 2;
           if (next.length) {
             clearance = Infinity;
             for (const item of next) {
@@ -59,6 +61,8 @@ class PrairieObstacleField extends ObstacleField {
               clearance = min(clearance, gap);
             }
           }
+          if (clearance < 0) continue;
+          if (candidate.authored) { point = candidate; break; }
           if (clearance > best) {
             point = candidate;
             best = clearance;
