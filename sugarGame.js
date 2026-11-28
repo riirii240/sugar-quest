@@ -15,7 +15,7 @@ class SugarGame {
     this.input = new Set();
     this.trail = [];
     this.renderFrame = () => this.show();
-    this.stepMs = 1000 / 60;
+    this.stepMs = Tuning.dt * 1000;
     this.drawActors = [this.prey, this.dangers, this.pickups];
     this.ribbonSettings = {};
     this.enemyPool = new Map();
@@ -394,11 +394,11 @@ class SugarGame {
     for (const monster of this.party) {
       monster.clearSteeringDebug();
       monster.setSize(scale * 0.78);
-      monster.maxSpeed = monster === this.player ? (practice?.playerSpeed ?? this.tuning?.playerSpeed ?? 9) : (practice?.allySpeed ?? 6.3);
-      monster.maxForce = monster === this.player ? (practice?.playerForce ?? this.tuning?.playerForce ?? .83) : 0.48;
+      Tuning.set(monster,monster === this.player ? "player" : "ally",this,
+        monster === this.player && this.active("speed") ? 1.45 : 1);
       if (monster === this.player) {
         monster.vision = null;
-        if (this.active("speed")) monster.maxSpeed *= 1.45;
+
         monster.slowRadius = practice?.playerSlow ?? 78;
         monster.pilot(this.pointer, this.keyboard ? this.direction : null, this.elapsed);
         this.avoidDanger(monster);
@@ -408,8 +408,7 @@ class SugarGame {
       monster.update();
       monster.constrainEdges();
       const ribbon = this.ribbonSettings;
-      ribbon.babySpeed = max(10, monster.maxSpeed + 1.5);
-      ribbon.babyForce = 1;
+      ribbon.game = this;
       ribbon.slowRadius = 70;
       ribbon.tailSpacing = practice?.spacing ?? 25;
       ribbon.babySeparation = this.babySeparation;
@@ -442,13 +441,12 @@ class SugarGame {
     for (const agent of this.prey) {
       if (agent instanceof Target) {
         agent.setSize(scale * 0.7);
-        agent.maxSpeed = min(7.2, 3.3 + this.level * 0.32) * (this.practice?.preySpeed ?? 1);
-        agent.maxForce = min(0.62, 0.22 + this.level * 0.027);
+        Tuning.set(agent,agent instanceof Donut ? "wing" : "bounce",this,this.practice?.preySpeed);
         this.moveTarget(agent);
       } else if (agent instanceof Candy) {
         agent.r = 12 * scale;
         const magnet = this.active("magnet") && agent.pos.dist(this.player.pos) < 240 ? this.player : null;
-        agent.applyBehaviors(this.playerGrid.near(agent.pos, 100), 100, magnet, this.practice?.preySpeed);
+        agent.applyBehaviors(this.playerGrid.near(agent.pos,100),100,magnet,this);
       } else {
         agent.r = agent.baseRadius * scale;
         agent.move(this);
@@ -633,7 +631,8 @@ class SugarGame {
 
   show() {
     const quality = this.settings.quality;
-    this.scenery.show(this.waves, quality === "high" ? 80 : 180, quality !== "low", this.skyMood?.() ?? 0);
+    this.scenery.show(this.waves, quality === "high" ? 80 : 180, quality !== "low" && (!this.queen || quality === "high"), this.skyMood?.() ?? 0);
+    if (this.queen) this.scenery.showKingdom(this.camera);
     if (this.camera) this.camera.begin(this.shake);
     else push();
     this.showTerrain?.();
@@ -663,7 +662,7 @@ class SugarGame {
     }
     for (const effect of this.explosions) effect.show();
     for (const popup of this.popups) popup.show();
-    if (!this.scenery.sky || quality === "low") for (const wave of this.waves) wave.show();
+    if (!this.scenery.sky || quality === "low" || this.queen && quality !== "high") for (const wave of this.waves) wave.show();
     pop();
     if (this.shake > 0.7 && quality !== "low") {
       push();

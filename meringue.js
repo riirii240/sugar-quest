@@ -12,11 +12,10 @@ class Meringue extends Vehicle {
   chase(game) {
     this.clearSteeringDebug();
     const frightened = game.elapsed < game.superUntil;
-    this.maxSpeed = frightened ? 3.7 : (2.75 + (game.difficulty ?? 0) * .48) * (game.tuning?.enemySpeed ?? 1);
-    this.maxForce = .5;
+    Tuning.set(this,"hunter",game,min(1,game.tuning?.enemySpeed ?? 1));
     const maze = game.maze;
-    if (game.elapsed >= this.repath || !this.route.length) {
-      const projected = this.predictPosition(game.player, 12);
+    if (!this.route.length || (game.elapsed >= this.repath && (this.route.length === 1 || this.pos.dist(this.route[0]) < 16))) {
+      const projected = this.predictPosition(game.player,.2);
       if (Vehicle.debug && this.strategy === 1) this.markPrediction(projected, "#b55a8b");
       const projectedCell = maze.cell(projected);
       let goal = maze.cell(game.player.pos);
@@ -36,18 +35,18 @@ class Meringue extends Vehicle {
         goal = options[0] ?? myCell;
       }
       this.route = maze.route(maze.cell(this.pos), goal).map(cell => maze.center(cell));
+      if (this.route.length > 1 && this.pos.dist(this.route[0]) < 18) this.route.shift();
       this.repath = game.elapsed + 480 + this.strategy * 43;
     }
-    if (this.route.length > 1 && this.pos.dist(this.route[0]) < 5) this.route.shift();
+    if (this.route.length > 1 && this.pos.dist(this.route[0]) < 12) this.route.shift();
     if (this.route.length) this.applyForce(this.arrive(this.route[0]));
-    this.slowRadius = 16;
+    this.slowRadius = max(25,this.maxSpeed * .10);
     this.update();
   }
 
   move(game) {
     this.clearSteeringDebug();
-    this.maxSpeed = 4.2;
-    this.maxForce = .42;
+    Tuning.set(this,"hunter",game);
     this.applyForce(this.pos.dist(game.player.pos) < 250 ? this.pursue(game.player, 11) : this.wander(.43));
     this.update();
     this.edges();
@@ -56,11 +55,14 @@ class Meringue extends Vehicle {
   show(frightened) {
     push();
     translate(this.pos.x, this.pos.y);
-    noStroke();
-    fill(frightened === true ? "#7ebbbc" : Meringue.colors[this.strategy]);
+    const tint = frightened === true ? "#7ebbbc" : Meringue.colors[this.strategy];
+    stroke(SugarStyle.ink);
+    strokeWeight(25 * SugarStyle.lineRatio);
+    fill(tint);
     ellipse(0, 0, 25, 24);
     for (const x of [-7, 0, 7]) ellipse(x, 8, 10, 9);
-    fill("#fff9f4");
+    noStroke();
+    fill(SugarStyle.cream);
     ellipse(-5, -2, 7, 9);
     ellipse(5, -2, 7, 9);
     fill("#593645");

@@ -2,9 +2,8 @@ class CherryPetal extends Vehicle {
   constructor(x, y) {
     super(x, y);
     this.r = random(3, 6);
-    this.maxSpeed = random(.65, 1.35);
-    this.maxForce = .09;
-    this.vel.set(.8, .3);
+    Tuning.set(this,"petal",undefined,random(.65,1.35));
+    this.vel.set(this.maxSpeed * .8,this.maxSpeed * .3);
     this.breeze = createVector(this.maxSpeed * .8, this.maxSpeed * .6);
   }
 

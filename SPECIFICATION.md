@@ -76,3 +76,7 @@ Le Grand Prix reste entièrement visible, y compris après redimensionnement de 
 | Machine à pinces | 59,4 | 18 peluches |
 
 Les caches de sprites et de décor et la réutilisation des listes réduisent les allocations. Certains calculs de steering et de dessin de p5.js créent encore des objets temporaires.
+
+## Harmonisation
+
+Les profils de vitesse et d’agilité sont centralisés dans [config/tuning.js](config/tuning.js). Les paramètres de mouvement passent par les réglages et la difficulté. L’unité du monde vaut 1 % du plus petit côté de l’aire de jeu. Le pas est de 1/60 s. Les références, mesures avant/après, limites et captures se trouvent dans le [rapport d’harmonisation](RAPPORT-HARMONISATION.md). Le [guide visuel](config/style.js) définit les cinq palettes et les règles communes de trait et de lumière.

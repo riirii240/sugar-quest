@@ -3,8 +3,7 @@
 class BoomText extends Vehicle {
   constructor(x, y) {
     super(x, y);
-    this.maxSpeed = 1.2;
-    this.maxForce = 0.1;
+    Tuning.set(this,"points");
     this.vel.set(0, 0);
     this.target = createVector(x, y - 70);
     this.age = 0;
@@ -12,7 +11,7 @@ class BoomText extends Vehicle {
   }
 
   applyBehaviors() {
-    this.applyForce(this.seek(this.target));
+    this.applyForce(this.arrive(this.target));
   }
 
   update() {

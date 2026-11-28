@@ -13,8 +13,8 @@ class CampaignCamera {
     const visibleWidth = width / this.zoom;
     const visibleHeight = height / this.zoom;
     const hud = min(115, height * .20) / this.zoom;
-    const desiredX = constrain(x + actor.vel.x * 13 - visibleWidth / 2, 0, max(0, arenaWidth() - visibleWidth));
-    const desiredY = constrain(y + actor.vel.y * 13 - (visibleHeight + hud) / 2,
+    const desiredX = constrain(x + actor.vel.x * .215 - visibleWidth / 2, 0, max(0, arenaWidth() - visibleWidth));
+    const desiredY = constrain(y + actor.vel.y * .215 - (visibleHeight + hud) / 2,
       -hud, max(0, arenaHeight() - visibleHeight));
     this.x = lerp(this.x, desiredX, blend);
     this.y = lerp(this.y, desiredY, blend);

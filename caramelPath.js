@@ -95,7 +95,8 @@ class CaramelPath {
     this.layer?.remove();
     const pg = this.layer = createGraphics(width, height);
     pg.pixelDensity(pixelDensity());
-    pg.background("#bddcb3");
+    const palette = SugarStyle.themes.race;
+    pg.background(palette[0]);
     pg.noStroke();
     for (let i = 0; i < 3100; i++) {
       const x = ((i * 73.786) % 1013) / 1013 * width;
@@ -108,7 +109,7 @@ class CaramelPath {
     pg.scale(this.scale);
     pg.fill("#93c9b1");
     pg.ellipse(438, 324, 270, 170);
-    pg.fill("#8ad6e8");
+    pg.fill(palette[2]);
     pg.ellipse(438, 318, 248, 151);
     pg.noFill();
     pg.stroke("#d9fbef");
@@ -152,7 +153,7 @@ class CaramelPath {
     pg.pop();
 
     pg.noFill(); pg.strokeJoin(ROUND); pg.strokeCap(ROUND);
-    for (const [color, outline] of [["#9b647b48", 2.22], ["#fff6ed", 2.03], ["#d477a4", 1.92], ["#f0a0bc", 1.72]]) {
+    for (const [color, outline] of [["#9b647b48", 2.22], ["#fff6ed", 2.03], ["#d477a4", 1.92], [palette[1], 1.72]]) {
       pg.stroke(color); pg.strokeWeight(this.radius * outline); this.drawLine(pg);
     }
     pg.drawingContext.setLineDash([9 * this.scale, 14 * this.scale]);

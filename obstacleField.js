@@ -46,17 +46,18 @@ class ObstacleField {
     }
     const antenna = this.tuning?.antenna ?? 30;
     const weight = this.tuning?.avoidWeight ?? agent.avoidWeight ?? 3;
-    agent.applyForce(agent.avoid(this.obstacles, Vehicle.debug && agent.debugTracked !== false, antenna).mult(weight));
+    agent.applyForce(agent.avoid(this.obstacles, Vehicle.debug && agent.debugTracked !== false, antenna).mult(weight),0);
     if ((agent.blockedSteps ?? 0) > 10 && agent.contactNormal) {
       // Petite poussée tangentielle pour sortir de l'axe du pilier.
       const side = agent.escapeSide ??= random() < 0.5 ? -1 : 1;
       agent.applyForce(createVector(-agent.contactNormal.y, agent.contactNormal.x)
-        .mult(side * agent.maxForce * random(0.45, 0.85)));
+        .mult(side * agent.maxForce * .72),0);
     }
   }
 
   firstHit(agent, candidates) {
-    const { x: vx, y: vy } = agent.vel;
+    const vx = agent.vel.x * Tuning.dt;
+    const vy = agent.vel.y * Tuning.dt;
     const speedSq = vx * vx + vy * vy;
     if (speedSq < 1e-9) return null;
     let first = null;
@@ -86,7 +87,7 @@ class ObstacleField {
     if (agent.obstacleField === this) this.clearOverlap(agent);
     const hit = this.firstHit(agent, candidates);
     const t = hit ? Math.max(0, hit.when - 0.003) : 1;
-    agent.pos.set(agent.pos.x + agent.vel.x * t, agent.pos.y + agent.vel.y * t);
+    agent.pos.set(agent.pos.x + agent.vel.x * Tuning.dt * t, agent.pos.y + agent.vel.y * Tuning.dt * t);
     if (!hit) {
       agent.blockedSteps = 0;
       agent.escapeSide = undefined;

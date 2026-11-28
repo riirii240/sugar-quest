@@ -14,8 +14,7 @@ class PrairieEnemy extends Vehicle {
     const pg = createGraphics(80, 80);
     pg.pixelDensity(1);
     pg.translate(40, 40);
-    pg.stroke("#fff3f5");
-    pg.strokeWeight(3);
+    SugarStyle.outline(pg,kind === "licorice" ? "#5b3762" : "#eb668c",65);
     if (kind === "licorice") {
       pg.fill("#5b3762");
       pg.ellipse(0, 1, 65, 55);
@@ -52,36 +51,34 @@ class PrairieEnemy extends Vehicle {
   move(game) {
     this.clearSteeringDebug();
     const player = game.player;
-    const speed = game.practice.enemySpeed * (1 + (game.difficulty ?? 0) * .14);
+    const speed = game.practice.enemySpeed;
     let force;
     let alert;
     if (this.kind === "licorice") {
-      this.maxSpeed = 4.4 * speed;
-      this.maxForce = 0.33;
+      Tuning.set(this,"hunter",game,min(1,speed));
       alert = this.pos.dist(player.pos) < 260;
       // TP: 2-PursueEvade — Viser la position future du chef.
       const shelter = !alert ? this.hide(player, game.field.obstacles) : null;
       force = alert ? this.pursue(player, 14) : shelter ?? this.wander(0.29);
       if (alert) {
         const crowd = this.flockForces(game.dangerGrid.near(this.pos, 95), 42);
-        this.applyForce(crowd.separation.mult(1.15));
+        this.applyForce(crowd.separation.mult(.42),1);
       }
     } else if (this.kind === "gelatin") {
       const guardRadius = 118;
       alert = player.pos.dist(this.anchor) < guardRadius;
-      this.maxSpeed = (alert ? 5.5 : 2.6) * speed;
-      this.maxForce = 0.32;
+      Tuning.set(this,alert ? "hunter" : "slow",game,min(1,speed));
       // TP: 1-Seek / 3-Arrival — Charger dans la zone puis regagner son poste.
       force = alert ? this.seek(player.pos)
-        : this.pos.dist(this.anchor) > 27 ? this.arrive(this.anchor) : this.wander(0.26, 28, 14);
+        : this.arrive(this.anchor,12);
     } else {
-      this.maxSpeed = 4.8 * speed;
-      this.maxForce = 0.29;
+      Tuning.set(this,"slow",game,speed);
       alert = this.pos.dist(player.pos) < 176;
       // TP: 7-Boids — Les piquants se regroupent autour de la proie.
       const social = this.flockForces(game.swarmGrid.near(this.pos, 62), 31);
-      this.acc.x += social.separation.x * 1.9 + social.alignment.x + social.cohesion.x;
-      this.acc.y += social.separation.y * 1.9 + social.alignment.y + social.cohesion.y;
+      this.applyForce(social.separation.mult(.45),1);
+      this.applyForce(social.alignment.mult(.18));
+      this.applyForce(social.cohesion.mult(.18));
       force = alert ? this.seek(player.pos) : this.wander(0.44);
     }
     if (alert && !this.alert) game.effects?.play("alert");
@@ -101,6 +98,7 @@ class PrairieEnemy extends Vehicle {
       pop();
     }
     const size = this.r * 2.35;
+    SugarStyle.shadow(this.pos.x,this.pos.y,size);
     image(PrairieEnemy.sprites.get(this.kind), this.pos.x - size / 2, this.pos.y - size / 2, size, size);
     this.showDebug();
   }

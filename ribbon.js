@@ -58,9 +58,7 @@ class Ribbon {
         baby.obstacleField?.clearOverlap(baby);
       }
       baby.r = this.formation ? 12 : lerp(15, 5, i / max(1, this.length - 1));
-      baby.maxSpeed = this.formation ? max(settings.babySpeed, this.leader.maxSpeed + 3) : settings.babySpeed;
-      if (baby.champion) baby.maxSpeed *= 1.08;
-      baby.maxForce = settings.babyForce;
+      Tuning.set(baby,"baby",settings.game,baby.champion ? 1.08 : 1);
       baby.slowRadius = this.formation ? min(45, settings.slowRadius) : settings.slowRadius;
       if (this.formation) {
         const [x, y] = Ribbon.offsets[i];

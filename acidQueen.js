@@ -4,7 +4,7 @@ class AcidQueen extends Vehicle {
 
   constructor(x, y) {
     super(x, y);
-    this.r = 58;
+    this.r = SugarStyle.baseRadius * SugarStyle.size.boss * .72;
     this.phase = 0;
     this.health = AcidQueen.healthBars.slice();
     this.hitUntil = 0;
@@ -17,8 +17,7 @@ class AcidQueen extends Vehicle {
     const pg = createGraphics(158, 158);
     pg.pixelDensity(1);
     pg.translate(79, 88);
-    pg.stroke("#fff7e6");
-    pg.strokeWeight(4);
+    SugarStyle.outline(pg,"#a1dc50",105);
     pg.fill("#a1dc50");
     for (let i = 0; i < 10; i++) {
       const angle = i * TWO_PI / 10;
@@ -28,6 +27,7 @@ class AcidQueen extends Vehicle {
     pg.circle(0, 0, 102);
     pg.fill("#b4e775");
     pg.ellipse(-13, -17, 67, 49);
+    SugarStyle.gloss(pg,-19,-18,41,28);
     pg.fill("#fdd589");
     pg.stroke("#964a62");
     pg.beginShape();
@@ -53,11 +53,11 @@ class AcidQueen extends Vehicle {
   }
 
   // TP: 2-PursueEvade — Anticiper davantage à chaque phase du boss.
-  hunt(player, now, speed = 1) {
+  hunt(player, now, game) {
     if (this.defeated) return;
     this.clearSteeringDebug();
-    this.maxSpeed = (3.5 + this.phase * 1.06) * speed;
-    this.maxForce = 0.26 + this.phase * 0.075;
+    const charging = this.phase > 0 && now % 7600 > 6500;
+    Tuning.set(this,charging ? "bossCharge" : "boss",game,game.tuning?.bossSpeed);
     if (now >= this.hitUntil) this.applyForce(this.pursue(player, 10 + 4 * this.phase));
     else this.applyForce(this.steer(createVector()));
     this.update();
@@ -77,6 +77,7 @@ class AcidQueen extends Vehicle {
   }
 
   show(now) {
+    SugarStyle.shadow(this.pos.x,this.pos.y,this.r * 2.26);
     const stunned = now < this.hitUntil;
     const pulse = stunned ? 1 + 0.04 * sin(millis() * 0.045) : 1;
     const size = this.r * 2.6 * pulse;

@@ -10,10 +10,10 @@ class BabyMonster extends Vehicle {
     // Les 300 bébés peuvent partager le même dessin à toutes les tailles.
     const pg = createGraphics(48, 48);
     pg.pixelDensity(1);
-    pg.stroke("#fff7ff");
-    pg.strokeWeight(2);
+    SugarStyle.outline(pg,"#ad75ec",45);
     pg.fill("#ad75ec");
     pg.circle(24, 24, 45);
+    SugarStyle.gloss(pg,16,17,15,10);
     pg.noStroke();
     pg.fill("#dcb6ff");
     pg.ellipse(15, 13, 11, 6);
@@ -32,7 +32,7 @@ class BabyMonster extends Vehicle {
   follow(target, distance, showDebug, separation) {
     this.arrivalDebug = null;
     this.applyForce(this.arrive(target, distance, showDebug));
-    if (separation) this.applyForce(separation);
+    if (separation) this.applyForce(separation,1);
     this.update();
   }
 

@@ -5,7 +5,7 @@ class CandyGuard extends Target {
 
   constructor(segment, offset) {
     super(lerp(segment.a.x, segment.b.x, offset), lerp(segment.a.y, segment.b.y, offset));
-    this.vel.set(segment.direction).mult(3);
+    this.vel.set(segment.direction).mult(Tuning.speed("slow"));
     this.heading = this.vel.heading();
     this.status = "patrol";
     if (!CandyGuard.sprite) CandyGuard.sprite = CandyGuard.paintGuard();
@@ -45,13 +45,11 @@ class CandyGuard extends Target {
     this.clearSteeringDebug();
     if (offTrack && this.canSee(player)) {
       this.status = "alert";
-      this.maxSpeed = 5.9;
-      this.maxForce = 0.43;
+      Tuning.set(this,"hunter");
       this.applyForce(this.pursue(player, 10));
     } else {
       if (this.status === "alert") this.status = "return";
-      this.maxSpeed = 3.7;
-      this.maxForce = 0.33;
+      Tuning.set(this,"slow");
       const nearest = path.project(this.pos, this);
       if (this.status === "return" && nearest.distanceSq > (path.radius * 0.6) ** 2) {
         this.applyForce(this.seek(nearest.point));

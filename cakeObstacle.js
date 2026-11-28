@@ -6,8 +6,7 @@ class CakeObstacle extends Vehicle {
     this.r = radius;
     this.kind = kind;
     this.rolling = rolling;
-    this.maxSpeed = rolling ? 0.85 : 0;
-    this.maxForce = 0.075;
+    Tuning.set(this,"rolling",undefined,Number(rolling));
     if (!CakeObstacle.sprites.has(kind)) CakeObstacle.sprites.set(kind, CakeObstacle.paint(kind));
   }
 
@@ -15,8 +14,7 @@ class CakeObstacle extends Vehicle {
     const pg = createGraphics(144, 144);
     pg.pixelDensity(1);
     pg.translate(72, 72);
-    pg.stroke("#fff0dd");
-    pg.strokeWeight(4);
+    SugarStyle.outline(pg,"#d88eac",133);
     if (kind === "cone") {
       pg.fill("#c25a85"); pg.ellipse(0,40,123,31);
       pg.fill("#ffa76c"); pg.triangle(-40,40,0,-62,40,40);
@@ -58,6 +56,7 @@ class CakeObstacle extends Vehicle {
     pg.noStroke();
     pg.fill(icing);
     pg.circle(0, -5, 102);
+    SugarStyle.gloss(pg,-22,-16,35,24);
     if (kind === "lollipop" || kind === "rolling") {
       pg.noFill();
       pg.stroke("#fff5db");

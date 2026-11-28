@@ -2,15 +2,15 @@ class PrairieSettings {
   static groups = [
     ["Partie", [["difficulty", "Difficulté", [["Facile", "-1"], ["Normal", "0"], ["Difficile", "1"]], "0"]]],
     ["Joueur", [
-      ["playerSpeed", "Vitesse maximale", 2, 18, 0.1, 9],
-      ["playerForce", "Force maximale", 0.1, 2, 0.01, 0.83],
+      ["playerSpeed", "Vitesse maximale (u/s)", 14, 42, .5, Tuning.profiles.player[0]],
+      ["playerForce", "Agilité (s⁻¹)", 3, 16, .1, Tuning.profiles.player[1]],
       ["tailLimit", "Longueur max. de la queue (objectif : 35)", 35, 40, 1, 35],
       ["spacing", "Espacement d (px)", 0, 100, 1, 25],
       ["playerSlow", "Rayon de freinage (px)", 10, 250, 1, 78]
     ]],
     ["Alliés", [
       ["allies", "Nombre d’alliés", 0, 6, 1, 2],
-      ["allySpeed", "Vitesse des alliés", 1, 14, 0.1, 6.3],
+      ["allySpeed", "Vitesse des alliés (u/s)", 10, 38, .5, Tuning.profiles.ally[0]],
       ["allyRange", "Portée de vision (px)", 25, 700, 1, 350],
       ["allyAngle", "Angle de vision (°)", 10, 360, 1, 207]
     ]],

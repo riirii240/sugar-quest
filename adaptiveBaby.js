@@ -2,9 +2,8 @@ class AdaptiveBaby extends Vehicle {
   constructor(x, y, parent, mutation = 0.01) {
     super(x, y);
     this.r = 8;
-    this.maxSpeed = 3.4;
-    this.maxForce = 0.43;
-    this.vel.set(p5.Vector.random2D().mult(1.1));
+    Tuning.set(this,"arenaBaby");
+    this.vel.set(p5.Vector.random2D().mult(this.maxSpeed * .32));
     this.health = 1;
     this.genes = parent ? parent.slice() : [random(-2, 2), random(-2, 2), random(100), random(100)];
     if (parent) {
@@ -34,7 +33,7 @@ class AdaptiveBaby extends Vehicle {
       const dx = this.pos.x - item.x;
       const dy = this.pos.y - item.y;
       const sq = dx * dx + dy * dy;
-      if (sq < this.maxSpeed ** 2) {
+      if (sq < this.r ** 2) {
         this.health += nutrition;
         item.set(arena.randomPellet(nutrition < 0));
       } else if (sq < best) {

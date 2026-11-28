@@ -33,8 +33,7 @@ class Target extends Vehicle {
       pg.pop();
     }
 
-    pg.stroke("#c98a44");
-    pg.strokeWeight(2.5);
+    SugarStyle.outline(pg,"#e0a060",r * 2);
     pg.fill("#e0a060");
     pg.circle(0, 0, r * 2);
     pg.noStroke();
@@ -46,7 +45,7 @@ class Target extends Vehicle {
     }
     pg.endShape(CLOSE);
     pg.fill(255, 245, 252, 173);
-    pg.ellipse(-r * 0.46, -r * 0.42, r * 0.46, r * 0.18);
+    SugarStyle.gloss(pg,-r*.34,-r*.33,r*.60,r*.37);
 
     for (const sprinkle of sprinkles) {
       pg.push();
@@ -78,6 +77,7 @@ class Target extends Vehicle {
   }
 
   show() {
+    SugarStyle.shadow(this.pos.x,this.pos.y,this.r * 2.2);
     const sprite = Target.sprites[Number(this.hasWings)];
     const scale = this.r / this.baseRadius;
     image(sprite, this.pos.x - sprite.width * scale / 2, this.pos.y - sprite.height * scale / 2,

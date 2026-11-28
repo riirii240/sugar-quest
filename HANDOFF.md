@@ -19,3 +19,5 @@ Itération fluidité : accumulateur 60 Hz, interpolation, caméra et mini-carte 
 Grand Prix refait : vue fixe, Catmull-Rom en 200 échantillons, dimensionnement sur la boîte englobante, voitures dimensionnées selon la largeur de piste, positions par projection signée et podium après la dernière arrivée. En test Chrome, sept voitures ont terminé trois tours et le pilote scripté a changé de place puis terminé deuxième.
 
 Révision suivante : caméra à 92 % et dégagement du HUD dans les trois scènes à défilement. Façades du labyrinthe et caisse de la pince précalculées. Les cinq minima, le resize du Grand Prix, les objectifs Chrome et les limites de la vérification figurent dans SPECIFICATION.md.
+
+Harmonisation : les vitesses de référence sont en u/s dans config/tuning.js. Vehicle intègre en px/s et px/s² à pas fixe. Les projections, la caméra et les balayages utilisent des durées. Le Royaume utilise trois buffers parallaxes et un ciel aquarelle précalculé en qualité Standard. Voir RAPPORT-HARMONISATION.md pour les comparatifs avant/après, la charge en Difficile et les cinq captures.

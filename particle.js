@@ -29,9 +29,9 @@ class Particle extends Vehicle {
     this.pos.set(x, y);
     this.acc.set(0, 0);
     this.kind = kind;
-    this.maxSpeed = 10;
+    Tuning.set(this,"particle");
     const angle = random(TWO_PI);
-    const speed = random(2, 8);
+    const speed = random(.2,.8) * this.maxSpeed;
     this.vel.set(cos(angle) * speed, sin(angle) * speed);
     this.size = random(5, 9);
     this.rot = random(TWO_PI);
@@ -51,12 +51,12 @@ class Particle extends Vehicle {
 
   applyBehaviors() {
     // frottement de l'air : force opposée à la vitesse (la particule ralentit)
-    this.applyForce(p5.Vector.mult(this.vel, -0.06));
+    this.applyForce(p5.Vector.mult(this.vel,-3.6));
     if (this.kind === "feather") {
       // la plume flotte : faible gravité + balancement latéral
-      this.applyForce(createVector(0.04 * sin(this.phase), 0.02));
+      this.applyForce(createVector(Tuning.unit() * 5 * sin(this.phase), Tuning.unit() * 3));
     } else {
-      this.applyForce(createVector(0, 0.12));
+      this.applyForce(createVector(0,Tuning.unit() * 18));
     }
   }
 

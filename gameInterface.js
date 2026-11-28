@@ -123,11 +123,12 @@ class GameInterface {
     });
     if (game.campaignOptions) {
       for (const [id, label, low, high, step, initial] of game.campaignOptions()) {
-        const input = createSlider(low, high, game.tuning?.[id] ?? initial, step);
+        const input = createSlider(low, high, Tuning.read(id,game.tuning?.[id] ?? initial), step);
         this.setting(label, input);
         input.input(() => {
           game.tuning ??= {};
           game.tuning[id] = Number(input.value());
+          Tuning.write(id,game.tuning[id]);
           game.applyCampaignOptions?.();
         });
       }

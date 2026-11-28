@@ -7,7 +7,7 @@ class FlockDonut extends Target {
     this.spawnType = "flock";
     this.baseRadius = 9;
     this.r = this.baseRadius;
-    this.vel.set(p5.Vector.random2D().setMag(random(2, 4)));
+    this.vel.set(p5.Vector.random2D().setMag(Tuning.speed("flock") * .55));
     this.avoidWeight = 15;
     this.debugTracked = false;
     this.setFlockSpeed();
@@ -19,18 +19,18 @@ class FlockDonut extends Target {
     }
   }
 
-  setFlockSpeed() {
-    this.maxSpeed = 5;
-    this.maxForce = 0.2;
+  setFlockSpeed(game) {
+    Tuning.set(this,"flock",game);
   }
 
   // TP: 7-Boids — Poids séparation 2, alignement 1,5, cohésion 1, confinement 10.
-  flockBehavior(neighbors, player) {
-    this.setFlockSpeed();
+  flockBehavior(neighbors,player,game) {
+    this.setFlockSpeed(game);
     this.clearSteeringDebug();
     const forces = this.flockForces(neighbors, FlockDonut.perception);
-    this.acc.x += forces.separation.x * 2 + forces.alignment.x * 1.5 + forces.cohesion.x;
-    this.acc.y += forces.separation.y * 2 + forces.alignment.y * 1.5 + forces.cohesion.y;
+    this.applyForce(forces.separation.mult(.5),1);
+    this.applyForce(forces.alignment.mult(.28));
+    this.applyForce(forces.cohesion.mult(.24));
     const containment = this.flockBoundary(25);
     if (containment) this.applyForce(containment.mult(10));
     const dx = this.pos.x - player.pos.x;

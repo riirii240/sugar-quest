@@ -15,10 +15,11 @@ class JellyMaze {
     const pg = this.layer = createGraphics(arenaWidth(), arenaHeight());
     pg.pixelDensity(pixelDensity() * .65);
     pg.noStroke();
+    const palette = SugarStyle.themes.city;
     for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) {
       const pos = this.center({ x, y });
       const wall = JellyMaze.rows[y][x] === "#";
-      pg.fill(wall ? ["#e8758e", "#f2ab71", "#9dd4ac"][(x + y) % 3] : "#f6d792");
+      pg.fill(wall ? palette[1 + (x + y) % 3] : palette[0]);
       pg.rectMode(CENTER);
       pg.rect(pos.x, pos.y, this.w + 1, this.h + 1, wall ? 5 : 0);
       if (wall) {
@@ -90,15 +91,15 @@ class JellyMaze {
 
   steer(actor) {
     const radius = min(actor.r, this.w * .37, this.h * .37);
-    if (!this.fits(actor.pos.x + actor.vel.x * 4, actor.pos.y, radius)) actor.applyForce(createVector(-actor.vel.x * .2, 0));
-    if (!this.fits(actor.pos.x, actor.pos.y + actor.vel.y * 4, radius)) actor.applyForce(createVector(0, -actor.vel.y * .2));
+    if (!this.fits(actor.pos.x + actor.vel.x * (4 * Tuning.dt), actor.pos.y, radius)) actor.applyForce(createVector(-actor.vel.x * 7, 0),0);
+    if (!this.fits(actor.pos.x, actor.pos.y + actor.vel.y * (4 * Tuning.dt), radius)) actor.applyForce(createVector(0, -actor.vel.y * 7),0);
   }
 
   integrate(actor) {
     const radius = min(actor.r, this.w * .37, this.h * .37);
-    if (this.fits(actor.pos.x + actor.vel.x, actor.pos.y, radius)) actor.pos.x += actor.vel.x;
+    if (this.fits(actor.pos.x + actor.vel.x * Tuning.dt, actor.pos.y, radius)) actor.pos.x += actor.vel.x * Tuning.dt;
     else actor.vel.x = 0;
-    if (this.fits(actor.pos.x, actor.pos.y + actor.vel.y, radius)) actor.pos.y += actor.vel.y;
+    if (this.fits(actor.pos.x, actor.pos.y + actor.vel.y * Tuning.dt, radius)) actor.pos.y += actor.vel.y * Tuning.dt;
     else actor.vel.y = 0;
   }
 

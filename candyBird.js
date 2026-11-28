@@ -4,8 +4,7 @@ class CandyBird extends Vehicle {
   constructor(x, y) {
     super(x, y);
     this.r = this.baseRadius = 19;
-    this.maxSpeed = 6.3;
-    this.maxForce = 0.27;
+    Tuning.set(this,"hunter");
     this.lastCatch = -Infinity;
     if (!CandyBird.sprite) CandyBird.sprite = CandyBird.paint();
   }

@@ -50,10 +50,7 @@ class Scenery {
     this.hills = createGraphics(width, height);
     this.hills.pixelDensity(density);
     this.paintHills(this.hills);
-    this.kingdom?.remove();
-    this.kingdom = createGraphics(width, height);
-    this.kingdom.pixelDensity(density);
-    this.paintKingdom(this.kingdom);
+    this.paintKingdom();
   }
 
   updateSkyResolution() {
@@ -75,14 +72,24 @@ class Scenery {
       const gradient = ctx.createLinearGradient(0, 0, w, h);
       const colors = [
         ["#ded0fa", "#fad0e7", "#ffe0c8"], ["#beb5ed", "#f4aad4", "#ffdaae"],
-        ["#9a78be", "#e588ac", "#ffc080"], ["#262450", "#49386c", "#8d578e"], ["#9edfeb", "#d4edf5", "#fff2e1"]
+        ["#9a78be", "#e588ac", "#ffc080"], SugarStyle.themes.clouds.slice(0,3), ["#9edfeb", "#d4edf5", "#fff2e1"]
       ][this.mood];
       colors.forEach((color, i) => gradient.addColorStop(i / 2, color));
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
+      if (this.mood === 3) {
+        for (let i = 0; i < 8; i++) {
+          const x = ((i * .39) % 1) * w;
+          const y = ((i * .57) % 1) * h;
+          const wash = ctx.createRadialGradient(x,y,0,x,y,w*.37);
+          wash.addColorStop(0,i % 2 ? "#bda3d955" : "#dfb8c84a");
+          wash.addColorStop(1,"#d7b9e000");
+          ctx.fillStyle = wash; ctx.fillRect(0,0,w,h);
+        }
+      }
     }
-    const terrain = this.mood === 4 ? this.hills : this.mood === 3 ? this.kingdom : this.land;
-    ctx.drawImage(terrain.canvas, 0, 0, w, h);
+    const terrain = this.mood === 4 ? this.hills : this.land;
+    if (this.mood !== 3) ctx.drawImage(terrain.canvas,0,0,w,h);
   }
 
   renderSky(waves, now) {
@@ -147,45 +154,83 @@ class Scenery {
     drawingContext.drawImage(this.backdrop, 0, 0, width, height);
   }
 
-  paintKingdom(pg) {
-    pg.noStroke();
-    for (const [x, y, scale] of [[.20,.73,.9],[.52,.58,1.4],[.83,.72,1]]) {
-      pg.push();
-      pg.translate(x * width, y * height);
-      pg.scale(scale);
-      pg.fill("#8e72a9");
-      pg.ellipse(0, 15, 190, 71);
-      pg.fill("#e4c9e8");
-      pg.ellipse(0, 2, 205, 55);
-      pg.fill("#f9daec");
-      pg.ellipse(0, -5, 183, 40);
-      pg.fill("#edc5df");
-      if (scale > 1) {
-        pg.rect(-46, -65, 92, 61, 6);
-        for (const side of [-1, 1]) {
-          pg.fill("#d5a6df");
-          pg.rect(side * 44 - 13, -86, 26, 80, 6);
-          pg.fill("#c988c4");
-          pg.triangle(side * 44 - 18, -78, side * 44, -109, side * 44 + 18, -78);
-        }
-        pg.fill("#775584");
-        pg.rect(-12, -39, 24, 35, 9);
-      } else {
-        for (const offset of [-28, 25]) {
-          pg.rect(offset - 10, -38, 20, 34, 6);
-          pg.fill("#d984ac");
-          pg.arc(offset, -34, 42, 33, PI, TWO_PI, CHORD);
-          pg.fill("#edc5df");
-          pg.circle(offset + 7, -41, 7);
-        }
-      }
-      pg.pop();
+  paintKingdom() {
+    for (const layer of this.cloudLayers ?? []) layer.remove();
+    this.cloudLayers = Array.from({ length: 3 }, () => {
+      const pg = createGraphics(width,height);
+      pg.pixelDensity(pixelDensity());
+      return pg;
+    });
+    const [far,mid,front] = this.cloudLayers;
+    const palette = SugarStyle.themes.clouds;
+    far.noStroke();
+    far.drawingContext.filter = "blur(2.5px)";
+    far.push();
+    far.translate(width * .68,height * .31);
+    const buildingScale = constrain(min(width,height) / 630,.55,1.4);
+    far.scale(buildingScale);
+    far.fill("#c2b3d58c");
+    far.rect(-62,-24,124,60,11);
+    for (const side of [-1,1]) {
+      const x = side * 57;
+      far.fill("#bcacd499"); far.rect(x-15,-49,30,87,7);
+      far.fill("#d8bddf99"); far.triangle(x-22,-41,x,-82,x+22,-41);
+      far.fill("#ffecd39e"); far.rect(x-3,-20,6,15,4);
     }
-    pg.fill("#fff1c9");
-    for (let i = 0; i < 22; i++) {
+    far.fill("#dec3db78"); far.ellipse(0,44,205,37);
+    far.pop();
+    far.drawingContext.filter = "none";
+    far.fill("#fff0db77");
+    for (let i = 0; i < 35; i++) {
       const x = width * ((i * .168) % .94 + .03);
-      const y = height * (.2 + (i * .073) % .7);
-      pg.quad(x - 4, y, x, y - 6, x + 4, y, x, y + 6);
+      const y = height * (.10 + (i * .073) % .78);
+      const r = i % 6 ? 2 : 6;
+      far.quad(x-r,y,x,y-r*1.4,x+r,y,x,y+r*1.4);
+    }
+    mid.noStroke();
+    for (const [x,y,w] of [[.14,.30,.17],[.89,.39,.24],[.46,.28,.15],[.70,.61,.15],[.14,.77,.20]]) {
+      mid.fill("#eee1f030");
+      mid.ellipse(width*x,height*y,width*w,34);
+      mid.ellipse(width*(x-.014),height*y-10,width*w*.53,35);
+    }
+    for (const [x,y,s] of [[.19,.55,.8],[.81,.66,1],[.59,.86,.88]]) {
+      mid.push(); mid.translate(width*x,height*y); mid.scale(buildingScale*s);
+      this.cloudIsland(mid,palette,168,29);
+      mid.noStroke();
+      for (const dx of [-31,22]) {
+        mid.fill("#e2c4da"); mid.rect(dx-10,-42,20,37,5);
+        SugarStyle.outline(mid,"#c692b8",40);
+        mid.fill("#cf9bbd"); mid.arc(dx,-33,43,37,PI,TWO_PI,CHORD);
+        SugarStyle.gloss(mid,dx-6,-39,20,11);
+        mid.noStroke(); mid.fill("#fff0dc"); mid.circle(dx+4,-40,5);
+      }
+      mid.pop();
+    }
+    for (const [x,y,s] of [[.12,.83,.85],[.88,.88,1],[.48,.95,1.25]]) {
+      front.push(); front.translate(width*x,height*y); front.scale(buildingScale*s);
+      this.cloudIsland(front,palette,184,37);
+      for (const hx of [-24,8,36]) {
+        SugarStyle.outline(front,palette[5],12); front.fill(palette[5]); front.ellipse(hx,-14,10,14);
+        SugarStyle.gloss(front,hx-1,-14,8,9);
+      }
+      front.pop();
+    }
+  }
+
+  cloudIsland(pg,palette,w,h) {
+    pg.noStroke(); pg.fill("#4d345337"); pg.ellipse(9,12,w,h*.82);
+    SugarStyle.outline(pg,palette[6],h);
+    pg.fill(palette[6]); pg.ellipse(2,7,w,h);
+    pg.fill(palette[3]); pg.ellipse(0,0,w,h*.88);
+    SugarStyle.gloss(pg,-w*.24,-1,w*.36,h*.54);
+  }
+
+  showKingdom(camera) {
+    const dx = ((camera?.x ?? 0) / max(1,width) - 1) * width;
+    const dy = ((camera?.y ?? 0) / max(1,height) - 1) * height;
+    for (let i = 0; i < this.cloudLayers.length; i++) {
+      const depth = .035 + i * .045;
+      image(this.cloudLayers[i],-dx*depth,-dy*depth,width,height);
     }
   }
 
@@ -196,9 +241,10 @@ class Scenery {
       pg.ellipse(x * width, height * .17, width * .13, 32);
       pg.ellipse((x - .02) * width, height * .15, width * .07, 30);
     }
-    pg.fill("#aedba2");
+    const palette = SugarStyle.themes.hills;
+    pg.fill(palette[1]);
     pg.ellipse(width * .24, height * .89, width * .91, height * .66);
-    pg.fill("#eaa8c4");
+    pg.fill(palette[2]);
     pg.ellipse(width * .81, height * .91, width * .89, height * .58);
     pg.fill("#cba27e");
     pg.ellipse(width * .43, height * 1.06, width * .98, height * .42);

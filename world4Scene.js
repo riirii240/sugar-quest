@@ -10,7 +10,7 @@ class World4Scene extends World1Scene {
   skyMood() { return 3; }
 
   campaignOptions() {
-    return [["playerSpeed", "Vitesse du serpent", 4, 14, .1, 9], ["playerForce", "Force du serpent", .2, 1.5, .05, .83],
+    return [["playerSpeed","Vitesse du serpent (u/s)",14,42,.5,Tuning.profiles.player[0]], ["playerForce","Agilité du serpent (s⁻¹)",3,16,.1,Tuning.profiles.player[1]],
       ["minions", "Nombre de sbires", 1, 12, 1, 7], ["bossSpeed", "Vitesse de la Reine (×)", .6, 1.5, .05, 1],
       ["columns", "Piliers temporaires", 0, 5, 1, 4]];
   }
@@ -100,7 +100,7 @@ class World4Scene extends World1Scene {
     this.collectBodies();
     for (const obstacle of this.field.obstacles) obstacle.advance();
     super.moveWorld();
-    this.queen.hunt(this.player, this.worldTime, this.tuning?.bossSpeed ?? 1);
+    this.queen.hunt(this.player,this.worldTime,this);
     if (this.worldTime >= this.nextShot && !this.queen.defeated) {
       const shot = new AcidShot(this.queen);
       this.field.place(shot);

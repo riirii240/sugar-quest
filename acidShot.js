@@ -2,13 +2,13 @@ class AcidShot extends Vehicle {
   constructor(queen) {
     super(queen.pos.x, queen.pos.y);
     this.r = 9;
-    this.maxSpeed = 6;
-    this.maxForce = .43;
+    Tuning.set(this,"shot");
     this.life = 450;
     this.returning = false;
   }
 
   advance(game) {
+    Tuning.set(this,"shot",game);
     if (this.returning && game.touches(this, game.queen)) {
       game.hitQueen(millis());
       return false;
@@ -36,10 +36,12 @@ class AcidShot extends Vehicle {
 
   show() {
     push();
-    noStroke();
+    stroke(SugarStyle.ink);
+    strokeWeight(this.r * 2 * SugarStyle.lineRatio);
     fill(this.returning ? "#ffd28a" : "#d5f76a");
     circle(this.pos.x, this.pos.y, this.r * 2);
-    fill("#fff6e6");
+    noStroke();
+    fill(SugarStyle.cream);
     circle(this.pos.x - 2, this.pos.y - 3, 5);
     pop();
     this.showDebug();

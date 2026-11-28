@@ -1,6 +1,6 @@
 class World3Scene extends World1Scene {
   campaignOptions() {
-    return [["speed", "Vitesse du glouton", 3, 9, .1, 6], ["force", "Force du glouton", .2, 1.5, .05, .83],
+    return [["playerSpeed","Vitesse du glouton (u/s)",14,42,.5,Tuning.profiles.player[0]], ["playerForce","Agilité du glouton (s⁻¹)",3,16,.1,Tuning.profiles.player[1]],
       ["enemies", "Nombre de meringues", 1, 4, 1, 4], ["enemySpeed", "Vitesse des meringues (×)", .5, 1.5, .05, 1]];
   }
 
@@ -61,8 +61,7 @@ class World3Scene extends World1Scene {
     const player = this.player;
     player.slowRadius = 27;
     player.clearSteeringDebug();
-    player.maxSpeed = (this.tuning?.speed ?? 6) * (this.guimauves.some(actor => this.touches(actor, player)) ? .5 : 1);
-    player.maxForce = this.tuning?.force ?? .83;
+    Tuning.set(player,"player",this,this.guimauves.some(actor => this.touches(actor,player)) ? .65 : 1);
     if (!this.keyboard) {
       const cell = this.maze.cell(this.pointer);
       const from = this.maze.cell(player.pos);
@@ -78,9 +77,7 @@ class World3Scene extends World1Scene {
   moveWorld() {
     for (const actor of this.meringues) actor.chase(this);
     for (const actor of this.guimauves) {
-      actor.maxSpeed = 1.3;
-      actor.flockBehavior(this.guimauves, this.player);
-      actor.maxSpeed = 1.3;
+      actor.flockBehavior(this.guimauves,this.player,this);
       actor.applyForce(actor.wander(.20).mult(.5));
       actor.update();
     }

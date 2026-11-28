@@ -4,8 +4,7 @@ class FloatingPoints extends Vehicle {
     this.points = candy.points + bonus;
     this.age = 0;
     this.duration = 780;
-    this.maxSpeed = 0.65;
-    this.maxForce = 0.12;
+    Tuning.set(this,"points");
   }
 
   // EXERCICE ARRIVE 4 — Monter à vitesse douce en se dissipant.

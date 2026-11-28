@@ -22,8 +22,8 @@ class Monster extends Vehicle {
 
   pilot(pointer, direction, now) {
     if (this.isDashing(now)) {
-      this.maxSpeed *= 2.15;
-      this.maxForce *= 3;
+      this.maxSpeed *= Tuning.dash;
+      this.maxForce = this.maxSpeed * this.agility * 1.35;
     }
     this.arrivalDebug = null;
     this.controlVelocity ??= createVector();
@@ -56,8 +56,8 @@ class Monster extends Vehicle {
       this.applyForce(patrol());
     } else {
       const margin = this.r + 35;
-      const nextX = this.pos.x + 15 * this.vel.x;
-      const nextY = this.pos.y + 15 * this.vel.y;
+      const nextX = this.pos.x + .25 * this.vel.x;
+      const nextY = this.pos.y + .25 * this.vel.y;
       const close = nextX < margin || nextX > arenaWidth() - margin || nextY < margin || nextY > arenaHeight() - margin;
       const force = close ? this.seek(createVector(arenaWidth() / 2, arenaHeight() / 2)) : this.wander(jitter);
       this.applyForce(force);
@@ -147,7 +147,7 @@ class Monster extends Vehicle {
     }
 
     pg.stroke("#fff7ff");
-    pg.strokeWeight(3);
+    SugarStyle.outline(pg,"#ad70ee",86);
     const ctx = pg.drawingContext;
     const satin = ctx.createRadialGradient(-18, -24, 1, 0, 7, 52);
     satin.addColorStop(0, "#edc6ff");
@@ -156,6 +156,7 @@ class Monster extends Vehicle {
     pg.fill("#a36bea");
     ctx.fillStyle = satin;
     pg.ellipse(0, 0, r * 2.1, r * 1.9);
+    SugarStyle.gloss(pg,-17,-14,32,24);
     pg.noStroke();
     pg.fill(255, 255, 255, 120);
     pg.ellipse(-21, -21, 20, 10);
@@ -177,10 +178,10 @@ class Monster extends Vehicle {
     const pg = createGraphics(104, 120);
     pg.pixelDensity(1);
     pg.translate(52, 63);
-    pg.stroke("#fff3f4");
-    pg.strokeWeight(3);
+    SugarStyle.outline(pg,"#ea77ad",90);
     pg.fill("#ea77ad");
     pg.ellipse(0, 3, 90, 76);
+    SugarStyle.gloss(pg,-19,-8,31,22);
     pg.noStroke();
     pg.fill("#ffacd0");
     pg.ellipse(-8, -7, 67, 53);
@@ -227,15 +228,14 @@ class Monster extends Vehicle {
 
   show() {
     const now = millis();
+    SugarStyle.shadow(this.pos.x,this.pos.y,this.r * 2.12);
     const bite = this.prairieStyle ? Math.max(0, (this.capturePoseUntil ?? 0) - now) / 190 : 0;
-    const stretch = this.prairieStyle ? this.vel.mag() * 0.009 + bite * 0.17 : 0;
+    const stretch = this.prairieStyle ? this.vel.mag() * Tuning.dt * 0.009 + bite * 0.17 : 0;
     const squash = constrain(1 + 0.045 * sin(now * 0.004) - stretch, 0.7, 1.16);
     if (this.prairieStyle) {
       push();
       noStroke();
-      Monster.shadow ??= Monster.makeShadow();
-      image(Monster.shadow, this.pos.x - this.r * 1.24, this.pos.y + this.r * 0.54,
-        this.r * 2.48, this.r * 0.66);
+
       if (this.selected) {
         Monster.regalia ??= Monster.makeRegalia();
         const ratio = this.r / 32;

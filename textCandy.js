@@ -3,8 +3,7 @@ class TextCandy extends Vehicle {
     super(random(width), random(height));
     this.target = createVector(point.x, point.y);
     this.r = radius;
-    this.maxSpeed = 12;
-    this.maxForce = 0.7;
+    Tuning.set(this,"text");
     this.slowRadius = 68;
     const kind = ["wrapped", "lollipop", "macaron", "heart"][index % 4];
     if (!Candy.sprites.has(kind)) Candy.sprites.set(kind, Candy.createSprite(kind));

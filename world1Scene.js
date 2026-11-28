@@ -206,7 +206,7 @@ class World1Scene extends SugarGame {
     if (key === "debug") return Vehicle.debug;
     if (key === "difficulty") return String(this.readDifficulty?.() ?? 0);
     if (key === "scale" || key === "quality") return this.settings[key];
-    return this.practice[key];
+    return Tuning.read(key,this.practice[key]);
   }
 
   changePracticeSetting(key, value) {
@@ -224,6 +224,7 @@ class World1Scene extends SugarGame {
       if (key === "scale") this.applyPracticeScale();
     } else {
       this.practice[key] = value;
+      Tuning.write(key,value);
       if (World1Scene.roster.includes(key)) {
         this.changedRoster.add(key);
         this.resizePracticeRoster(key);
@@ -247,6 +248,10 @@ class World1Scene extends SugarGame {
 
   resetPracticeSettings() {
     Object.assign(this.practice, PrairieSettings.defaults(), { pauseSettings: false });
+    for (const key of ["playerSpeed","playerForce","allySpeed"]) {
+      const [profile,option] = Tuning.shared[key];
+      delete Tuning.overrides[profile]?.[option];
+    }
     this.changedRoster.clear();
     this.applyLevelRoster();
     this.resizePracticeAllies();

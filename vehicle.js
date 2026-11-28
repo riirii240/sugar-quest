@@ -37,7 +37,7 @@ class Vehicle {
     return this.motionStep === Vehicle.step && abs(this.pos.y - this.oldY) < 60 ? lerp(this.oldY, this.pos.y, alpha) : this.pos.y;
   }
 
-  smoothHeading(threshold = .32) {
+  smoothHeading(threshold = this.maxSpeed * .05) {
     if (this.vel.magSq() < threshold ** 2) return;
     const delta = this.vel.heading() - this.heading;
     this.heading += atan2(sin(delta), cos(delta)) * .22;
@@ -48,16 +48,23 @@ class Vehicle {
     this.vel = createVector();
     this.acc = createVector();
     this.mass = 1;
-    this.maxSpeed = 6;
-    this.maxForce = 0.2;
+    Tuning.set(this,"player");
+    this.desiredVelocity = createVector();
+    this.priorityForces = [createVector(),createVector(),this.acc,createVector()];
+    this.acceleration = createVector();
     this.r = 16;
     this.slowRadius = 100;
   }
 
   // La force de pilotage corrige l'écart entre les deux vitesses.
   steer(desired) {
-    if (Vehicle.debug) this.debugDesired = desired;
-    return p5.Vector.sub(desired, this.vel).limit(this.maxForce);
+    if (!this.hasDesired) this.desiredVelocity.set(this.vel);
+    // Le lissage agit sur le cap. Un arrêt demandé peut freiner immédiatement.
+    const smooth = desired.magSq() < 1e-6 ? this.desiredVelocity.set(0,0)
+      : this.desiredVelocity.lerp(desired,Tuning.desiredBlend);
+    this.hasDesired = true;
+    if (Vehicle.debug) this.debugDesired = smooth.copy();
+    return p5.Vector.sub(smooth,this.vel).mult(desired.magSq() < 1e-6 ? Tuning.brakingResponse : Tuning.response);
   }
 
   // TP: 1-Seek
@@ -78,9 +85,10 @@ class Vehicle {
     const desired = p5.Vector.sub(target, this.pos);
     const distance = desired.mag();
     let speed = this.maxSpeed;
-    if (distance <= d) speed = 0;
+    if (distance <= d + min(2,Tuning.unit() * .14)) speed = 0;
     else if (distance < this.slowRadius) speed = map(distance, d, this.slowRadius, 0, this.maxSpeed);
 
+    this.braking = speed === 0;
     if (Vehicle.debug && showDebug) this.arrivalDebug = { target, d };
     return this.steer(desired.setMag(speed));
   }
@@ -109,18 +117,27 @@ class Vehicle {
     }
     // Reynolds : un point perturbé sur un cercle placé devant le véhicule.
     this.wanderAngle ??= random(TWO_PI);
-    this.wanderAngle += random(-jitter, jitter);
+    this.wanderRate ??= 0;
+    this.wanderUntil ??= 0;
+    this.wanderUntil -= Tuning.dt;
+    if (this.wanderUntil <= 0) {
+      this.wanderRate = random(-jitter,jitter) * 8;
+      this.wanderUntil += .18;
+    }
+    this.wanderAngle += this.wanderRate * Tuning.dt;
     const heading = this.vel.magSq() > 0.001 ? this.vel.heading() : this.heading ?? this.wanderAngle;
     const center = createVector(this.pos.x + distance * cos(heading), this.pos.y + distance * sin(heading));
     const angle = heading + this.wanderAngle;
     const target = createVector(center.x + radius * cos(angle), center.y + radius * sin(angle));
     if (Vehicle.debug) this.wanderDebug = { center, target, radius };
-    return this.seek(target);
+    const force = this.seek(target);
+    force.priority = 3;
+    return force;
   }
 
   // TP: 5-1-ScalarProjection — Projection sur l'axe unitaire du segment.
   projectOnSegmentAxis(point, a, direction) {
-    return p5.Vector.sub(point, a).dot(direction);
+    return (point.x - a.x) * direction.x + (point.y - a.y) * direction.y;
   }
 
   // TP: 5-3-PathFollowingComplex — La correction ne s'applique que hors de la route.
@@ -134,7 +151,7 @@ class Vehicle {
 
   // TP: 5-2-PathFollowing — Sur un segment, projeter pos + vel × 20.
   followSegment(segment, radius) {
-    const predicted = this.predictPosition(this, 20);
+    const predicted = this.predictPosition(this, 1 / 3);
     const offset = this.projectOnSegmentAxis(predicted, segment.a, segment.direction);
     const point = p5.Vector.add(segment.a, p5.Vector.mult(segment.direction, offset));
     if (Vehicle.debug) this.pathDebug = { predicted, point, target: point, segment };
@@ -143,25 +160,26 @@ class Vehicle {
 
   clearSteeringDebug() {
     this.debugPrediction = null;
+    this.debugDesired = null;
     this.wanderDebug = null;
     this.pathDebug = null;
     this.hideDebug = null;
   }
 
-  predictPosition(target, frames) {
-    return p5.Vector.add(target.pos, p5.Vector.mult(target.vel, frames));
+  predictPosition(target, seconds) {
+    return p5.Vector.add(target.pos, p5.Vector.mult(target.vel, seconds));
   }
 
   // TP: 6-PursuitEvasion
   pursue(target, frames = 10) {
-    const point = this.predictPosition(target, frames);
+    const point = this.predictPosition(target, frames * Tuning.dt);
     this.markPrediction(point, "#08734a");
     return this.seek(point);
   }
 
   // TP: 6-PursuitEvasion
   evade(pursuer, frames = 10) {
-    const point = this.predictPosition(pursuer, frames);
+    const point = this.predictPosition(pursuer, frames * Tuning.dt);
     this.markPrediction(point, "#c52142");
     return this.flee(point);
   }
@@ -186,8 +204,8 @@ class Vehicle {
     if (Vehicle.debug) this.debugPrediction = { point, tint };
   }
 
-  applyForce(force) {
-    this.acc.add(this.mass === 1 ? force : p5.Vector.div(force, this.mass));
+  applyForce(force, priority = force.priority ?? 2) {
+    this.priorityForces[priority].add(force.x / this.mass,force.y / this.mass);
   }
 
   // TP: 7-Boids — Séparation courte, pondérée par l'inverse du carré de la distance.
@@ -264,7 +282,7 @@ class Vehicle {
 
   flockVector(force, x, y, count) {
     force.set(0, 0);
-    if (count) force.set(x / count, y / count).setMag(this.maxSpeed).sub(this.vel).limit(this.maxForce);
+    if (count) force.set(x / count, y / count).setMag(this.maxSpeed).sub(this.vel).mult(Tuning.response);
   }
 
   // TP: 7-Boids — Remplacer la composante du cap qui pointe vers le bord.
@@ -279,8 +297,8 @@ class Vehicle {
   // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
   avoid(obstacles, debug = Vehicle.debug, antenna = 30) {
     const { x, y } = this.pos;
-    const vx = this.vel.x * antenna;
-    const vy = this.vel.y * antenna;
+    const vx = this.vel.x * antenna * Tuning.dt;
+    const vy = this.vel.y * antenna * Tuning.dt;
     let obstacle = null;
     let nearest = Infinity;
     for (const candidate of obstacles) {
@@ -368,10 +386,27 @@ class Vehicle {
   update() {
     this.rememberMotion();
     if (this.obstacleField) this.obstacleField.steer(this);
-    this.vel.add(this.acc).limit(this.maxSpeed);
+    let remaining = this.maxForce;
+    this.acceleration.set(0,0);
+    for (const force of this.priorityForces) {
+      const magnitude = force.mag();
+      if (magnitude > 0 && remaining > 0) {
+        const share = min(magnitude,remaining);
+        this.acceleration.add(force.x * share / magnitude,force.y * share / magnitude);
+        remaining -= share;
+      }
+      force.set(0,0);
+    }
+    const dt = Tuning.dt;
+    if (!this.acceleration.magSq()) {
+      this.vel.mult(Tuning.idleFriction);
+      this.hasDesired = false;
+    }
+    this.vel.add(this.acceleration.x * dt,this.acceleration.y * dt).limit(this.maxSpeed);
+    if (this.braking && this.vel.magSq() < (Tuning.unit() * .17) ** 2) this.vel.set(0,0);
+    this.braking = false;
     if (this.obstacleField) this.obstacleField.integrate(this);
-    else this.pos.add(this.vel);
-    this.acc.set(0, 0);
+    else this.pos.add(this.vel.x * dt,this.vel.y * dt);
   }
 
   edges() {
@@ -431,7 +466,7 @@ class Vehicle {
       stroke("#bc2945");
       strokeWeight(2);
       circle(hit.pos.x, hit.pos.y, hit.r * 2 + 5);
-      line(this.pos.x, this.pos.y, this.pos.x + force.x * 65, this.pos.y + force.y * 65);
+      line(this.pos.x, this.pos.y, this.pos.x + force.x * .018, this.pos.y + force.y * .018);
     }
     pop();
   }
@@ -489,7 +524,7 @@ class Vehicle {
     if (vector.magSq() === 0) return;
     push();
     rotate(vector.heading());
-    const length = vector.mag() * 10;
+    const length = vector.mag() / 6;
     const tip = min(6, length * 0.45);
     stroke(tint);
     strokeWeight(2);

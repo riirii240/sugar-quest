@@ -80,18 +80,15 @@ class SugarActor extends Vehicle {
     const urgency = game.jitter;
     let force;
     if (this.kind === "ghost") {
-      force = this.ghostForce(player, gap, game.worldTime, urgency, game.practice?.enemySpeed);
+      force = this.ghostForce(player, gap, game.worldTime, urgency, game);
     } else if (this.kind === "acid") {
-      this.maxSpeed = Math.min(5, 2.25 + game.level * 0.23) * (game.practice?.enemySpeed ?? 1);
-      this.maxForce = 0.18;
+      Tuning.set(this,"slow",game,game.practice?.enemySpeed);
       force = gap < 205 ? this.seek(player.pos) : this.wander(urgency * 0.7, 40, 18);
     } else if (this.kind === "butterfly") {
-      this.maxSpeed = Math.min(8.2, 5.2 + game.level * 0.15) * (game.practice?.preySpeed ?? 1);
-      this.maxForce = 1.05;
+      Tuning.set(this,"butterfly",game,game.practice?.preySpeed);
       force = this.wander(urgency * 2, 26, 34);
     } else {
-      this.maxSpeed = 2.1;
-      this.maxForce = 0.18;
+      Tuning.set(this,"pickup",game);
       force = this.steer(createVector(0, this.maxSpeed));
     }
     this.applyForce(force);
@@ -99,7 +96,7 @@ class SugarActor extends Vehicle {
     if (!SugarActor.pickupKinds.includes(this.kind)) this.edges();
   }
 
-  ghostForce(player, gap, now, jitter, speedScale = 1) {
+  ghostForce(player, gap, now, jitter, game) {
     if (this.phase === "pulse" && now >= this.phaseUntil) {
       this.phase = "charge";
       this.phaseUntil = now + 900;
@@ -109,8 +106,8 @@ class SugarActor extends Vehicle {
       this.phase = "pulse";
       this.phaseUntil = now + 500;
     }
-    this.maxSpeed = (this.phase === "charge" ? 8.6 : 2.1) * speedScale;
-    this.maxForce = this.phase === "charge" ? 0.67 : 0.22;
+    Tuning.set(this,this.phase === "charge" ? "hunter" : "slow",game,
+      min(1,game.practice?.enemySpeed ?? 1));
     return this.phase === "charge" ? this.pursue(player, 12)
       : this.phase === "pulse" ? this.steer(createVector()) : this.wander(jitter * 0.7);
   }

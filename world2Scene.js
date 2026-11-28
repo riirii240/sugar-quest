@@ -1,6 +1,6 @@
 class World2Scene extends World1Scene {
   static colors = ["#ee6ca1","#98dce7","#bfe78e","#ffd09b","#c2a5ef","#8ddbc3","#f4e785"];
-  static speeds = [0,5.05,4.65,4.50,4.35,4.19,3.95];
+  static rivalFactors = [0,1.12,1.045,1,.965,.93,.88];
 
   enter() {
     this.ui.root.addClass("race-ui");
@@ -16,7 +16,7 @@ class World2Scene extends World1Scene {
   resultStars(passed) { return passed ? 4 - this.place : 0; }
 
   campaignOptions() {
-    return [["speed","Vitesse du pilote",4,10,.1,6.5],["force","Force de braquage",.2,1.2,.05,.65],
+    return [["raceSpeed","Vitesse du pilote (u/s)",36,88,.5,Tuning.profiles.racePlayer[0]],["raceForce","Agilité du pilote (s⁻¹)",4,17,.1,Tuning.profiles.racePlayer[1]],
       ["rivals","Nombre de rivaux",3,6,1,6],["obstacles","Cônes",0,3,1,3]];
   }
 
@@ -76,11 +76,11 @@ class World2Scene extends World1Scene {
       const human = car === this.car;
       if (human && !this.keyboard && !this.mouseDriving) continue;
       const boosted = human && this.elapsed < this.trackBoostUntil;
-      const speed = human ? (this.tuning?.speed ?? 6.5) * (boosted ? 1.22 : 1)
-        : World2Scene.speeds[car.driver] * (1 + (this.difficulty ?? 0) * .055);
+      const factor = human ? (boosted ? 1.22 : 1) : World2Scene.rivalFactors[car.driver];
+      Tuning.set(car,human ? "racePlayer" : "raceRival",this,factor);
       const slippery = this.caramel.some(p => car.pos.dist(p) < this.path.radius * .68);
       car.drive(this.path, this.keyboard && human ? this.direction : null,this.pointer,
-        this.carGrid.near(car.pos,car.r * 2.45),speed,slippery,human ? this.tuning?.force ?? .65 : .86);
+        this.carGrid.near(car.pos,car.r * 2.45),slippery);
       this.recordProgress(car);
     }
     const rank = this.finishers.indexOf(this.car);

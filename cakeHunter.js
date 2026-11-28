@@ -7,8 +7,7 @@ class CakeHunter extends SugarActor {
 
   move(game) {
     this.clearSteeringDebug();
-    this.maxSpeed = 4.4;
-    this.maxForce = 0.26;
+    Tuning.set(this,"hunter",game);
     const player = game.player;
     const alert = this.pos.dist(player.pos) < 210;
     if (alert && !this.alert) game.effects?.play("alert");

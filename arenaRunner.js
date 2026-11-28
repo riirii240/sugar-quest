@@ -3,7 +3,7 @@ class ArenaRunner extends Vehicle {
     super(nest.x, nest.y);
     this.dna = dna;
     this.r = 4;
-    this.maxSpeed = 14;
+    Tuning.set(this,"arena");
     this.bestDistance = Infinity;
     this.finishTime = 0;
     this.hitTarget = false;
@@ -21,15 +21,15 @@ class ArenaRunner extends Vehicle {
     this.finishTime = index + 1;
     if (this.hitObstacle) return;
     this.origin.set(this.pos);
-    this.applyForce(this.force.set(this.dna.genes[index * 2], this.dna.genes[index * 2 + 1]));
+    this.applyForce(this.force.set(this.dna.genes[index * 2], this.dna.genes[index * 2 + 1]).mult(Tuning.unit() * 180));
     this.update();
     const hit = arena.collision.firstHit(this.sweepProbe, arena.obstacles);
     const targetHit = arena.collision.firstHit(this.sweepProbe, arena.goals);
     if (targetHit && (!hit || targetHit.when < hit.when)) {
-      this.pos.set(this.origin.x + this.vel.x * targetHit.when, this.origin.y + this.vel.y * targetHit.when);
+      this.pos.set(this.origin.x + this.vel.x * Tuning.dt * targetHit.when, this.origin.y + this.vel.y * Tuning.dt * targetHit.when);
       this.hitTarget = true;
     } else if (hit) {
-      this.pos.set(this.origin.x + this.vel.x * hit.when, this.origin.y + this.vel.y * hit.when);
+      this.pos.set(this.origin.x + this.vel.x * Tuning.dt * hit.when, this.origin.y + this.vel.y * Tuning.dt * hit.when);
       this.hitObstacle = true;
     } else if (this.pos.x < 0 || this.pos.x > arena.boardWidth || this.pos.y < 0 || this.pos.y > arena.boardHeight) {
       this.hitObstacle = true;

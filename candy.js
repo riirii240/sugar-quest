@@ -14,8 +14,7 @@ class Candy extends Vehicle {
     if (!Candy.sprites.has(kind)) Candy.sprites.set(kind, Candy.createSprite(kind));
     Object.assign(this, Candy.recipes[kind]);
     this.r = 12;
-    this.maxSpeed = 0.65;
-    this.maxForce = 0.12;
+    Tuning.set(this,"candy");
     this.phase = random(TWO_PI);
   }
 
@@ -27,7 +26,7 @@ class Candy extends Vehicle {
     return "wrapped";
   }
 
-  applyBehaviors(monsters, detection, magnet, speedScale = 1) {
+  applyBehaviors(monsters, detection, magnet, game) {
     let closest = null;
     let distance = detection;
     this.clearSteeringDebug();
@@ -38,8 +37,7 @@ class Candy extends Vehicle {
         distance = gap;
       }
     }
-    this.maxSpeed = (magnet ? 8.5 : closest ? 3.8 : 1.05) * speedScale;
-    this.maxForce = magnet ? 0.65 : 0.15;
+    Tuning.set(this,magnet ? "player" : "candy",game,(game?.practice?.preySpeed ?? 1) * (magnet ? .95 : 1));
     if (magnet) this.applyForce(this.arrive(magnet.pos));
     else if (closest) this.applyForce(this.flee(closest.pos));
     else this.applyForce(this.wander(0.16, 30, 14));
@@ -47,6 +45,7 @@ class Candy extends Vehicle {
 
   // EXERCICE ARRIVE 4 — Dessiner le bonbon et son reflet.
   show(time) {
+    SugarStyle.shadow(this.pos.x,this.pos.y,this.r * 2.44);
     push();
     translate(this.pos.x, this.pos.y);
     // Le cœur rare émet un anneau doré, même sans shader.

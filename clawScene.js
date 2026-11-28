@@ -2,14 +2,13 @@ class ClawScene extends World1Scene {
   roundGoal() { return 10; }
 
   campaignOptions() {
-    return [["speed", "Vitesse de la pince", 3, 12, .1, 7], ["force", "Force de la pince", .2, 1.5, .05, .8],
+    return [["clawSpeed","Vitesse de la pince (u/s)",25,80,.5,Tuning.profiles.claw[0]], ["clawForce","Agilité de la pince (s⁻¹)",4,16,.1,Tuning.profiles.claw[1]],
       ["toys", "Nombre de peluches", 6, 18, 1, 15]];
   }
 
   applyCampaignOptions() {
     if (!this.claw) return;
-    this.claw.maxSpeed = this.tuning.speed ?? 7;
-    this.claw.maxForce = this.tuning.force ?? .8;
+    Tuning.set(this.claw,"claw",this);
     const count = this.tuning.toys ?? 15;
     while (this.toys.length < count) this.toys.push(this.makeToy(-1));
     this.toys.length = count;
@@ -28,8 +27,7 @@ class ClawScene extends World1Scene {
     this.party = [this.player];
     this.player.pos.set(width / 2, height / 2);
     this.claw = new Vehicle(width / 2, height / 2);
-    this.claw.maxSpeed = this.tuning?.speed ?? 7;
-    this.claw.maxForce = .8;
+    Tuning.set(this.claw,"claw",this);
     this.claw.slowRadius = 55;
     this.claw.r = 37;
     this.toys = Array.from({ length: 15 + 2 * (this.difficulty ?? 0) }, (_, i) => this.makeToy(i));
@@ -42,8 +40,7 @@ class ClawScene extends World1Scene {
     const toy = new Candy(random(width * .22, width * .78), random(height * .28, height * .77));
     toy.gold = index === 0;
     toy.r *= 1.35;
-    toy.maxSpeed = 1.75 + (this.difficulty ?? 0) * .28;
-    toy.maxForce = .17;
+    Tuning.set(toy,"toy",this);
     return toy;
   }
 
@@ -65,6 +62,7 @@ class ClawScene extends World1Scene {
 
   moveParty() {
     const claw = this.claw;
+    Tuning.set(claw,"claw",this);
     const aim = this.clawAim.set(constrain(this.pointer.x, width * .19, width * .81),
       constrain(this.pointer.y, height * .24, height * .82));
     claw.applyForce(claw.arrive(this.drop === null ? aim : claw.pos));
@@ -76,7 +74,7 @@ class ClawScene extends World1Scene {
     this.centerAim.set(width / 2,height * .54);
     for (const toy of this.toys) {
       const forces = toy.flockForces(this.toyGrid.near(toy.pos,35), 35);
-      toy.applyForce(forces.separation.mult(.8));
+      toy.applyForce(forces.separation.mult(.36),1);
       const distance = toy.pos.dist(this.claw.pos);
       const inside = toy.pos.x > width * .18 && toy.pos.x < width * .82 &&
         toy.pos.y > height * .24 && toy.pos.y < height * .82;
@@ -123,7 +121,8 @@ class ClawScene extends World1Scene {
     const pg = this.cabinet = createGraphics(width,height);
     pg.pixelDensity(pixelDensity());
     pg.rectMode(CENTER);
-    pg.stroke("#e87db4"); pg.strokeWeight(15); pg.fill("#afe2ee");
+    const palette = SugarStyle.themes.claw;
+    pg.stroke(palette[1]); pg.strokeWeight(min(width,height) * SugarStyle.lineRatio); pg.fill(palette[0]);
     pg.rect(width / 2,height * .53,width * .72,height * .72,25);
     pg.noFill(); pg.stroke("#fff4ff"); pg.strokeWeight(3);
     pg.rect(width / 2,height * .53,width * .68,height * .67,18);
