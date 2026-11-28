@@ -5,7 +5,10 @@ class CaramelPath {
     [815,325],[728,358],[650,313],[705,247],[827,223],[865,127],
     [773,74],[555,77],[383,107],[254,170],[172,149],[87,188],[89,296],[180,358],[140,455]];
 
-  constructor() {
+  constructor(layout = CaramelPath.layout, night = false, maze = false) {
+    this.layout = layout;
+    this.night = night;
+    this.maze = maze;
     this.model = Array.from({ length: 1400 }, (_, i) => this.sample(i / 1400));
     let length = 0;
     this.modelLength = this.model.map((p, i) => {
@@ -26,7 +29,7 @@ class CaramelPath {
   }
 
   sample(fraction) {
-    const layout = CaramelPath.layout;
+    const layout = this.layout;
     const index = floor(fraction * layout.length);
     const t = fraction * layout.length - index;
     const node = delta => layout[(index + delta + layout.length) % layout.length];
@@ -35,7 +38,8 @@ class CaramelPath {
   }
 
   resize() {
-    const pad = CaramelPath.roadRadius + 4;
+    const roadRadius = this.maze ? 26 : CaramelPath.roadRadius;
+    const pad = roadRadius + 4;
     const left = min(...this.samples.map(p => p.x)) - pad;
     const right = max(...this.samples.map(p => p.x)) + pad;
     const top = min(...this.samples.map(p => p.y)) - pad;
@@ -46,7 +50,7 @@ class CaramelPath {
     this.scale = min(width * .9 / (right - left), areaHeight * .9 / (bottom - top));
     this.x = width / 2 - (left + right) / 2 * this.scale;
     this.y = height - areaHeight / 2 - (top + bottom) / 2 * this.scale;
-    this.radius = CaramelPath.roadRadius * this.scale;
+    this.radius = roadRadius * this.scale;
     this.points = this.samples.map(p => this.screen(p.x, p.y));
     this.segments = this.points.map((a, i) => {
       const b = this.points[(i + 1) % this.points.length];
@@ -54,6 +58,7 @@ class CaramelPath {
       const length = direction.mag();
       return { a, b, direction: direction.normalize(), length };
     });
+    this.walls = new RoadWalls(this);
     this.paint();
   }
 
@@ -96,7 +101,7 @@ class CaramelPath {
     const pg = this.layer = createGraphics(width, height);
     pg.pixelDensity(pixelDensity());
     const palette = SugarStyle.themes.race;
-    pg.background(palette[0]);
+    if(!this.night)pg.background(this.maze?"#edbddb":palette[0]);
     pg.noStroke();
     for (let i = 0; i < 3100; i++) {
       const x = ((i * 73.786) % 1013) / 1013 * width;
@@ -153,12 +158,13 @@ class CaramelPath {
     pg.pop();
 
     pg.noFill(); pg.strokeJoin(ROUND); pg.strokeCap(ROUND);
-    for (const [color, outline] of [["#9b647b48", 2.22], ["#fff6ed", 2.03], ["#d477a4", 1.92], [palette[1], 1.72]]) {
+    for (const [color, outline] of [["#9b647b48", 2.22], [this.night?"#ddb1f3":"#fff6ed", 2.03], ["#d477a4", 1.92], [this.night?"#382b59":palette[1], 1.72]]) {
       pg.stroke(color); pg.strokeWeight(this.radius * outline); this.drawLine(pg);
     }
     pg.drawingContext.setLineDash([9 * this.scale, 14 * this.scale]);
     pg.stroke("#fff2e5"); pg.strokeWeight(max(1, this.scale * 1.8)); this.drawLine(pg);
     pg.drawingContext.setLineDash([]);
+    this.walls.draw(pg);
     const start = this.points[0];
     pg.push(); pg.translate(start.x, start.y); pg.rotate(this.segments[0].direction.heading());
     pg.noStroke();

@@ -19,6 +19,9 @@ class SceneManager {
     this.bonus = new ClawScene(scenery, this.progress, back);
     this.arena = new GeneticArenaScene(scenery, this.progress, back);
     this.worlds = [this.world, this.world2, this.world3, this.world4];
+    this.school = new PilotSchool(scenery,back);
+    const school = createButton("École de pilotage neuronale").addClass("campaign-button").parent(this.map.root.elt.querySelector(".game-card"));
+    school.elt.addEventListener("click",()=>this.change(this.school));
     const effects = new SoundEffects(this.world.settings);
     for (const [i, world] of [...this.worlds, this.bonus].entries()) {
       world.stage = min(i + 1, 4);
@@ -110,7 +113,7 @@ class SceneManager {
     if (scene instanceof SugarGame) this.activeWorld = game = scene;
     scene.enter();
     if (scene.camera) scene.cameraNeedsSnap = true;
-    this.gear.elt.hidden = Boolean(scene.practicePanel);
+    this.gear.elt.hidden = Boolean(scene.practicePanel) || scene === this.school;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this.fade?.cancel();
       this.zoom?.cancel();

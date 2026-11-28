@@ -42,6 +42,7 @@ class RaceCar extends Vehicle {
       if (this.future.distanceSq > (path.radius * .72) ** 2) this.applyForce(this.seek(aim));
       else this.applyForce(this.steer(this.aim.sub(this.pos).setMag(targetSpeed)));
       this.applyForce(this.flockForces(neighbors,this.r * 2.45).separation.mult(.28),1);
+      path.walls.steer(this);
       this.smoothHeading();
       if (Vehicle.debug) this.markPrediction(future, "#764465");
     }

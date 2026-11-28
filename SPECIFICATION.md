@@ -80,3 +80,23 @@ Les caches de sprites et de décor et la réutilisation des listes réduisent le
 ## Harmonisation
 
 Les profils de vitesse et d’agilité sont centralisés dans [config/tuning.js](config/tuning.js). Les paramètres de mouvement passent par les réglages et la difficulté. L’unité du monde vaut 1 % du plus petit côté de l’aire de jeu. Le pas est de 1/60 s. Les références, mesures avant/après, limites et captures se trouvent dans le [rapport d’harmonisation](RAPPORT-HARMONISATION.md). Le [guide visuel](config/style.js) définit les cinq palettes et les règles communes de trait et de lumière.
+
+## École de pilotage neuronale
+
+Le bouton **École de pilotage neuronale** est sur la carte des niveaux. Les circuits sont indépendants de la progression de campagne. **D** affiche les rayons du meilleur pilote, **Échap** revient à la carte et **L** recharge la sauvegarde locale. Le mode Défi lance une manche contre cinq cerveaux. Les flèches et ZQSD pilotent le joueur.
+
+| Source du cours | Adaptation dans Sugar Quest |
+|---|---|
+| [TP 9, 9-specification.md](../9-VoitureSuitCircuit%20genetic%20algo/9-specification.md) | Projection et progression de circuit. PilotRay adapte Ray.distanceTo, avec détection rayon–segment sans allocation. Les distances normalisées et la vitesse alimentent deux commandes. PilotSchool utilise la roulette pondérée par la fitness. |
+| [TP 9b, 9b-specification.md](../9b%20-%20Voiture%20suit%20circuit%20version%202/9b-specification.md) | PilotBrain reprend le calcul dense sigmoïde et la lecture en tableaux typés de NeuralNetwork.predict, avec une ou deux couches. Les poids sont édités et lus directement en JS, sans charger TensorFlow. Les rayons sont réutilisés. La sélection par tournoi de 9b est remplacée par la roulette de 9, conformément au cahier des charges. |
+| TP 10, DNA et Population | Crossover à un point et mutation par gène. L’élite est copiée à l’identique. La collision et le blocage interrompent un essai. |
+
+RoadWalls échantillonne les deux rails depuis la spline, accélère les recherches par grille et ramène les voitures de course dans la largeur praticable. Les rivales scriptées anticipent les bords. Un choc annule la vitesse sortante et multiplie la composante tangentielle par 0,6. Les Collines appliquent une projection à distance fixe après Arrive. La courbe du ruban est tracée avec curveVertex.
+
+- **Cœur** : circuit de référence et cerveau fourni dans [assets/brains](assets/brains/coeurneuronal.json).
+- **Fraise expert** : tracé différent et deux cônes mobiles. La portée des capteurs comprend leurs intersections.
+- **Nuit des Néons** : piste sinueuse, phares, ciel sombre et portée réduite de 30 %.
+- **Labyrinthe neuronal** : couloirs roses et sortie. Deux clics tracent un mur. La nouvelle population repart du meilleur cerveau disponible et recommence avec les rayons et collisions mis à jour.
+- Les modes accélérés demandent plusieurs pas par image, avec un budget de calcul pour conserver la réactivité.
+
+Les résultats en navigateur, le nombre de générations et les captures de la queue sont regroupés dans le [rapport de neuro-évolution](RAPPORT-NEURO-EVOLUTION.md).

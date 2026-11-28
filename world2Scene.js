@@ -82,6 +82,10 @@ class World2Scene extends World1Scene {
       car.drive(this.path, this.keyboard && human ? this.direction : null,this.pointer,
         this.carGrid.near(car.pos,car.r * 2.45),slippery);
       this.recordProgress(car);
+      if (this.path.walls.enforce(car,car.projection) && this.elapsed >= (car.wallFxUntil ?? 0)) {
+        car.wallFxUntil = this.elapsed + 270;
+        this.biteEffects(car,0,"wall");
+      }
     }
     const rank = this.finishers.indexOf(this.car);
     this.place = rank < 0 ? 1 + this.cars.reduce((count,car) =>

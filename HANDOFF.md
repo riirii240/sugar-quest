@@ -21,3 +21,7 @@ Grand Prix refait : vue fixe, Catmull-Rom en 200 échantillons, dimensionnement 
 Révision suivante : caméra à 92 % et dégagement du HUD dans les trois scènes à défilement. Façades du labyrinthe et caisse de la pince précalculées. Les cinq minima, le resize du Grand Prix, les objectifs Chrome et les limites de la vérification figurent dans SPECIFICATION.md.
 
 Harmonisation : les vitesses de référence sont en u/s dans config/tuning.js. Vehicle intègre en px/s et px/s² à pas fixe. Les projections, la caméra et les balayages utilisent des durées. Le Royaume utilise trois buffers parallaxes et un ciel aquarelle précalculé en qualité Standard. Voir RAPPORT-HARMONISATION.md pour les comparatifs avant/après, la charge en Difficile et les cinq captures.
+
+École de pilotage : PilotSchool orchestre quatre tracés, dont le labyrinthe avec murs dessinables. PilotBrain reprend l’inférence dense de 9b en tableaux typés, PilotRay adapte le raycasting de 9 et RoadWalls indexe les rails et les murs ajoutés. Le chromosome du tour validé au Cœur est dans assets/brains/coeurneuronal.json. SPECIFICATION.md fait le lien avec les exercices du professeur.
+
+Validation Chrome : G12 sur le Cœur, G3 sur Fraise expert, G2 sur Nuit des Néons, G1 sur le labyrinthe de base. Un tour du cerveau fourni a été revérifié dans une nouvelle page en 22,17 s simulées. Mesure ×1 avec 100 actives : 59,6 FPS minimum. Voir RAPPORT-NEURO-EVOLUTION.md pour les limites.

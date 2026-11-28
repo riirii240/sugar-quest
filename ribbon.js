@@ -9,6 +9,8 @@ class Ribbon {
     this.babies = [];
     this.targets = Ribbon.offsets.map(() => createVector());
     this.formation = formation;
+    this.left = [];
+    this.right = [];
     this.setLength(length);
   }
 
@@ -57,7 +59,8 @@ class Ribbon {
         baby.acc.set(0, 0);
         baby.obstacleField?.clearOverlap(baby);
       }
-      baby.r = this.formation ? 12 : lerp(15, 5, i / max(1, this.length - 1));
+      baby.r = this.formation ? 12 : lerp(15, 15 * .45, i / max(1, this.length - 1));
+      if (this.leader.serpentStyle) baby.expression = 0;
       Tuning.set(baby,"baby",settings.game,baby.champion ? 1.08 : 1);
       baby.slowRadius = this.formation ? min(45, settings.slowRadius) : settings.slowRadius;
       if (this.formation) {
@@ -69,8 +72,25 @@ class Ribbon {
         const separation = settings.babySeparation && this.length > 1
           ? baby.separateRibbon(this.babies, settings.babySeparation, i, this.leader.heading) : null;
         baby.follow(previous.pos, spacing, debug && i === 0, separation);
+        if (this.leader.serpentStyle) this.constrainRing(baby,previous,spacing);
       }
       previous = baby;
+    }
+  }
+
+  constrainRing(baby,previous,spacing) {
+    const dx = baby.pos.x - previous.pos.x;
+    const dy = baby.pos.y - previous.pos.y;
+    const angle = dx*dx + dy*dy > .001 ? atan2(dy,dx) : this.leader.heading + PI;
+    const obstacles = baby.obstacleField?.obstacles;
+    // Essayer le rayon courant, puis les angles voisins si ce rayon entre dans un obstacle.
+    for (let i = 0; i < 25; i++) {
+      const turn = i ? ceil(i/2) * PI/12 * (i%2 ? 1 : -1) : 0;
+      const x = previous.pos.x + spacing*cos(angle + turn);
+      const y = previous.pos.y + spacing*sin(angle + turn);
+      if (obstacles?.some(o => (x-o.pos.x)**2 + (y-o.pos.y)**2 < (o.r+baby.r)**2)) continue;
+      baby.pos.set(x,y);
+      return;
     }
   }
 
@@ -80,8 +100,31 @@ class Ribbon {
       if (Vehicle.debug) this.showTargets();
       return;
     }
-    this.showLinks();
+    if (this.leader.serpentStyle) this.showCurve();
+    else this.showLinks();
     for (let i = this.length - 1; i >= 0; i--) this.babies[i].show(debug && i === 0);
+  }
+
+  showCurve() {
+    if (!this.length) return;
+    const left = this.left, right = this.right;
+    for (let i = 0; i <= this.length; i++) {
+      const center = i ? this.babies[i-1] : this.leader;
+      const previous = i > 1 ? this.babies[i-2] : this.leader;
+      const next = this.babies[min(i,this.length-1)];
+      const dx = next.pos.x-previous.pos.x, dy = next.pos.y-previous.pos.y;
+      const scale = (i ? center.r : this.babies[0].r) / max(.01,Math.hypot(dx,dy));
+      (left[i] ??= createVector()).set(center.pos.x-dy*scale,center.pos.y+dx*scale);
+      (right[i] ??= createVector()).set(center.pos.x+dy*scale,center.pos.y-dx*scale);
+    }
+    push(); noStroke(); fill("#e077b2b3");
+    beginShape();
+    curveVertex(right[0].x,right[0].y);
+    for (let i = 0; i <= this.length; i++) curveVertex(left[i].x,left[i].y);
+    for (let i = this.length; i >= 0; i--) curveVertex(right[i].x,right[i].y);
+    curveVertex(left[0].x,left[0].y);
+    curveVertex(left[1].x,left[1].y);
+    endShape(CLOSE); pop();
   }
 
   showLinks() {
