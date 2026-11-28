@@ -28,7 +28,7 @@ class World3Scene extends World1Scene {
     const start = this.maze.center({ x: 1, y: 1 });
     this.player.pos.set(start);
     this.waypoint = start;
-    this.player.setSize(.47);
+    this.player.setSize(.57);
     this.player.obstacleField = this.maze;
     this.party = [this.player];
     this.exit = this.maze.center({ x: 13, y: 9 });
@@ -142,7 +142,7 @@ class World3Scene extends World1Scene {
     push();
     noStroke();
     fill("#fff8de");
-    for (const p of this.perles) circle(p.x, p.y, 7);
+    for (const p of this.perles) circle(p.x, p.y, 9);
     fill(this.eaten >= this.goal ? "#68bb98" : "#b880ab");
     circle(this.exit.x, this.exit.y, 28);
     fill("white");
@@ -158,8 +158,8 @@ class World3Scene extends World1Scene {
       circle(this.superSugar.x, this.superSugar.y, 18);
     }
     pop();
-    for (const actor of this.guimauves) actor.show();
-    for (const actor of this.meringues) actor.show(this.elapsed < this.superUntil);
+    for (const actor of this.guimauves) if (this.camera?.visible(actor) ?? true) actor.show();
+    for (const actor of this.meringues) if (this.camera?.visible(actor) ?? true) actor.show(this.elapsed < this.superUntil);
     if (this.elapsed >= this.invulnerableUntil || floor(this.elapsed / 105) % 2) this.player.show();
     for (const effect of this.explosions) effect.show();
     pop();

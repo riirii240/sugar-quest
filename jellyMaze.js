@@ -22,8 +22,16 @@ class JellyMaze {
       pg.rectMode(CENTER);
       pg.rect(pos.x, pos.y, this.w + 1, this.h + 1, wall ? 5 : 0);
       if (wall) {
+        pg.fill("#a4587844");
+        pg.rect(pos.x,pos.y + this.h * .18,this.w * .89,this.h * .57,10);
         pg.fill("#fff4d799");
-        pg.rect(pos.x, pos.y - this.h * .23, this.w * .65, this.h * .14, 6);
+        pg.rect(pos.x,pos.y - this.h*.23,this.w*.74,this.h*.16,9);
+        for (const side of [-1,1]) {
+          const windowX = pos.x + side * this.w * .23;
+          pg.fill("#fff2cb"); pg.rect(windowX,pos.y + this.h * .05,this.w*.19,this.h*.23,8);
+          pg.fill("#e7b5aa"); pg.rect(windowX,pos.y + this.h * .05,this.w*.014,this.h*.20);
+        }
+        pg.fill("#875477"); pg.rect(pos.x,pos.y + this.h * .30,this.w*.14,this.h*.30,7);
         if ((x + 2 * y) % 5 === 0) {
           pg.fill("#fff1c7");
           pg.rect(pos.x, pos.y + this.h * .1, 11, 10, 3);
@@ -33,6 +41,12 @@ class JellyMaze {
           pg.fill("#8cd6ab");
           pg.circle(pos.x, pos.y - 2, min(this.w, this.h) * .46);
         }
+      } else {
+        pg.fill("#dca66b40");
+        pg.rect(pos.x,pos.y,this.w*.95,this.h*.94,12);
+        pg.fill("#fff6d145");
+        for (let i = 0; i < 6; i++) pg.ellipse(pos.x + ((i*37)%57 - 28)*this.w/63,
+          pos.y + ((i*23)%49 - 24)*this.h/55,8,4);
       }
     }
     this.mapLayer ??= createGraphics(144, 90);
@@ -93,8 +107,8 @@ class JellyMaze {
     const { x, y } = camera;
     const left = max(0, x - 16);
     const top = max(0, y - 16);
-    const w = min(width + 32, arenaWidth() - left);
-    const h = min(height + 32, arenaHeight() - top);
+    const w = min(width / camera.zoom + 32, arenaWidth() - left);
+    const h = min(height / camera.zoom + 32, arenaHeight() - top);
     image(this.layer, left, top, w, h, left, top, w, h);
   }
 }

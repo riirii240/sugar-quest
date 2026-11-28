@@ -23,11 +23,12 @@ class Explosion {
       p.applyBehaviors();
       p.update();
     }
-    this.particles = this.particles.filter(particle => {
-      if (!particle.isDead()) return true;
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const particle = this.particles[i];
+      if (!particle.isDead()) continue;
       Particle.release(particle);
-      return false;
-    });
+      this.particles.splice(i,1);
+    }
     if (this.boom) {
       this.boom.applyBehaviors();
       this.boom.update();

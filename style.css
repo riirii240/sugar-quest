@@ -329,3 +329,4 @@ h1 { margin: 0 0 13px; line-height: 1; font-size: clamp(1.8rem, 6vw, 2.8rem); }
   .race-podium-step[data-rank="3"] { animation-delay:140ms; }
   @keyframes race-podium-rise { from { opacity:0; transform:translateY(12px) scaleY(.6); } }
 }
+.claw-ui .vital-bar { display:none; }

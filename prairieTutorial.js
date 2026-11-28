@@ -1,6 +1,6 @@
 class PrairieTutorial {
   static steps = [
-    { id: "move", at: 0, text: "Déplace la souris ou utilise les flèches. Attrape les donuts avant la fin du chrono." },
+    { id: "move", at: 0, text: "Déplace la souris ou utilise les flèches. Mange 20 donuts et fais grandir le serpent jusqu’à 35 anneaux." },
     { id: "dash", at: 4400, text: "Espace déclenche le dash. La jauge se recharge en deux secondes." },
     { id: "formation", at: 8900, text: "F alterne entre le serpent et l’escadrille en V. Les bébés attrapent aussi les donuts." },
     { id: "ally", at: 13500, text: "Clique sur un allié pour le piloter. Appuie brièvement sur D pour voir les forces." }

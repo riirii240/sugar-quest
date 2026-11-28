@@ -2,37 +2,42 @@ class CampaignCamera {
   constructor() {
     this.x = 0;
     this.y = 0;
-    this.zoom = 1;
+    this.zoom = .92;
   }
 
   follow(actor, alpha, dt, combo, snap = false) {
     const x = actor.renderX(alpha);
     const y = actor.renderY(alpha);
     const blend = snap ? 1 : 1 - exp(-dt / 125);
-    const desiredX = constrain(x + actor.vel.x * 13 - width / 2, 0, max(0, arenaWidth() - width));
-    const desiredY = constrain(y + actor.vel.y * 13 - height / 2, 0, max(0, arenaHeight() - height));
+    this.zoom = lerp(this.zoom, .92 + min(3, combo - 1) * .008, blend);
+    const visibleWidth = width / this.zoom;
+    const visibleHeight = height / this.zoom;
+    const hud = min(115, height * .20) / this.zoom;
+    const desiredX = constrain(x + actor.vel.x * 13 - visibleWidth / 2, 0, max(0, arenaWidth() - visibleWidth));
+    const desiredY = constrain(y + actor.vel.y * 13 - (visibleHeight + hud) / 2,
+      -hud, max(0, arenaHeight() - visibleHeight));
     this.x = lerp(this.x, desiredX, blend);
     this.y = lerp(this.y, desiredY, blend);
-    this.zoom = lerp(this.zoom, 1 + min(3, combo - 1) * .009, blend);
+
   }
 
   begin(shake = 0) {
     push();
     this.reducedMotion ??= matchMedia("(prefers-reduced-motion: reduce)");
     const motion = this.reducedMotion.matches ? 0 : shake;
-    translate(width / 2 + sin(frameCount * 1.37) * motion, height / 2 + cos(frameCount * 1.57) * motion);
+    translate(sin(frameCount * 1.37) * motion, cos(frameCount * 1.57) * motion);
     scale(this.zoom);
-    translate(-width / 2 - this.x, -height / 2 - this.y);
+    translate(-this.x, -this.y);
   }
 
   visible(actor) {
     const r = actor.r + (Vehicle.debug ? 430 : 80);
-    return actor.pos.x >= this.x - r && actor.pos.x <= this.x + width + r &&
-      actor.pos.y >= this.y - r && actor.pos.y <= this.y + height + r;
+    return actor.pos.x >= this.x - r && actor.pos.x <= this.x + width / this.zoom + r &&
+      actor.pos.y >= this.y - r && actor.pos.y <= this.y + height / this.zoom + r;
   }
 
-  worldX(x) { return (x - width / 2) / this.zoom + width / 2 + this.x; }
-  worldY(y) { return (y - height / 2) / this.zoom + height / 2 + this.y; }
+  worldX(x) { return x / this.zoom + this.x; }
+  worldY(y) { return y / this.zoom + this.y; }
 
   map(game, actor) {
     const w = min(144, width * .23);
@@ -50,17 +55,7 @@ class CampaignCamera {
       image(game.maze.mapLayer, 0, 0, w, h);
       fill(game.eaten >= game.goal ? "#37ab75" : "#865297");
       circle(game.exit.x * sx, game.exit.y * sy, 6);
-    } else if (game.path) {
-      image(game.path.mapLayer, 0, 0, w, h);
-      for (const car of game.cars) {
-        fill(car.paint);
-        circle(car.pos.x * sx, car.pos.y * sy, 4);
-      }
-      const gate = game.path.points[game.car.nextGate];
-      fill("#fffb94");
-      circle(gate.x * sx, gate.y * sy, 6);
-    }
-    else {
+    } else {
       fill("#d2aed1");
       for (const obstacle of game.field?.obstacles ?? []) ellipse(obstacle.pos.x * sx, obstacle.pos.y * sy,
         max(3, obstacle.r * 2 * sx), max(3, obstacle.r * 2 * sy));
@@ -72,7 +67,7 @@ class CampaignCamera {
     }
     noFill();
     stroke("#663b749a");
-    rect(this.x * sx, this.y * sy, width * sx, height * sy);
+    rect(this.x * sx, max(0,this.y) * sy, width * sx / this.zoom, min(arenaHeight(), height / this.zoom + min(0,this.y)) * sy);
     noStroke();
     fill("#703eaa");
     circle(actor.pos.x * sx, actor.pos.y * sy, 6);

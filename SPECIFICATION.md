@@ -5,7 +5,7 @@ La campagne p5.js se joue dans [index.html](index.html) depuis un serveur statiq
 | Niveau | Objectif et comportements | TP du prof |
 |---|---|---|
 | 1 · Collines du Serpent | 20 donuts **et** 35 anneaux. `Monster.pilot` utilise arrive ou les forces au clavier. `Ribbon.update` fait suivre chaque anneau à distance `d` avec séparation. Les alliés errent et poursuivent. Les donuts errent, anticipent et cherchent un abri. Les chasseurs prédisent, se séparent et se placent près des abris. Les bonbons acides utilisent seek. | 1-Seek, 2-PursueEvade, 3-Arrival, 4-Wander, 6-ObstacleAvoidance, 6-PursuitEvasion, 7-Boids |
-| 2 · Grand Prix du Cœur | Trois tours et top 3 parmi sept voitures. `RaceCar.drive` utilise la projection scalaire du point prédit, seek, séparation et avoid. Les gardes poursuivent hors piste dans leur cône de vision. Le caramel réduit la force de braquage. | 1-Seek, 2-PursueEvade, 5-1-ScalarProjection, 5-3-PathFollowingComplex, 6-ObstacleAvoidance, 7-Boids |
+| 2 · Grand Prix du Cœur | Trois tours et top 3 parmi sept voitures. `CaramelPath` échantillonne une boucle Catmull-Rom en 200 points à intervalles réguliers. `RaceCar.drive` projette son point prédit sur les segments et combine correction, séparation et avoid. Les donuts accélèrent, le caramel fait déraper et l’herbe réduit la vitesse. Le podium apparaît après la dernière arrivée. | 1-Seek, 2-PursueEvade, 5-1-ScalarProjection, 5-3-PathFollowingComplex, 6-ObstacleAvoidance, 7-Boids |
 | 3 · Labyrinthe de la Ville Gelée | 58 des 72 perles puis la sortie. `JellyMaze.route` calcule les chemins BFS sur la grille. `Meringue.chase` suit les points de passage et choisit entre poursuite, anticipation, patrouille et interception. Le freinage anticipé et la collision par axe bloquent les murs. Le super sucre déclenche evade pendant 6 s. Les guimauves se déplacent en boids. | 2-PursueEvade, 3-Arrival, 5-2-PathFollowing, 6-ObstacleAvoidance, 7-Boids |
 | 4 · Royaume des Nuages | La Reine utilise pursue et invoque des sbires, des meringues et des piliers temporaires. Un obstacle mobile ou un tir renvoyé avec un dash lui enlève un point. Trois phases de 3, 4 et 5 coups. Le texte de victoire utilise `textToPoints` et arrive. | 1-Seek, 2-PursueEvade, 3-Arrival, 4-Wander, 5-TextToPoints, 6-ObstacleAvoidance |
 | Bonus · Machine à pinces | 30 secondes. `ClawScene.moveParty` déplace la pince avec arrive. Les peluches utilisent wander, séparation, evade et hide. La peluche dorée absorbe le prochain coup au niveau suivant. | 2-PursueEvade, 3-Arrival, 4-Wander, 6-ObstacleAvoidance, 7-Boids |
@@ -14,10 +14,10 @@ La campagne p5.js se joue dans [index.html](index.html) depuis un serveur statiq
 ## Progression et commandes
 
 - La carte propose les niveaux, trois accès à la pince et la difficulté. **U** débloque les quatre niveaux. Chaque étape commence par une fiche et un compte à rebours.
-- Trois vies au départ. Un coup donne 1,5 s d’invincibilité. Chaque niveau se termine sur succès ou perte des vies. Le chrono rapporte un bonus décroissant jusqu’à 60 s. La pince se termine à 30 s.
+- Trois vies au départ. Un coup donne 1,5 s d’invincibilité. Le Grand Prix classe le joueur à la fin des trois tours. Les autres niveaux se terminent sur succès ou perte des vies. Le chrono rapporte un bonus décroissant jusqu’à 60 s. La pince se termine à 30 s.
 - Le checkpoint se déclenche à mi-objectif et permet de reprendre après une défaite. Chaque résultat affiche jusqu’à trois étoiles.
 - Souris ou flèches/ZQSD pour le serpent et le glouton. **F** change la formation. **Espace** déclenche le dash ou actionne la pince.
-- Sur la piste, **haut/Z** accélère, **bas/S** recule, **gauche/Q** et **droite/D** braquent.
+- Sur la piste, **haut/Z** accélère, **bas/S** freine ou recule, **gauche/Q** et **droite/D** braquent. Cliquer sur le circuit active le pilotage à la souris. Le HUD indique le tour, le classement, le temps total et le meilleur tour.
 - **D** brièvement ou **Maj+D** affiche les vecteurs, prédictions, repères de suivi et FPS. **P** ou **Échap** ouvre la pause. **⚙** ouvre les réglages.
 
 ## Implémentation
@@ -27,7 +27,7 @@ La campagne p5.js se joue dans [index.html](index.html) depuis un serveur statiq
 - Les quatre niveaux et le bonus ont une mélodie Web Audio distincte dans `SoundEffects`.
 
 
-## Validation Chrome
+## Validation Chrome · campagne initiale
 
 Chrome headless, fenêtre demandée 1440 × 900, qualité Standard, debug désactivé. Moyennes sur 4,2 s en jeu, en comptant les images p5.
 
@@ -44,13 +44,13 @@ Le parcours automatisé utilise des entrées scriptées et des placements contr�
 
 ## Fluidité et grands niveaux
 
-Les quatre niveaux utilisent un espace de jeu trois fois plus large et trois fois plus haut que le viewport. La caméra interpolée anticipe la direction du mouvement. La mini-carte indique le viewport et les objectifs. Le circuit dessiné à la main compte désormais 27 portes par tour. Les Collines ont des passages fixes, trois vagues et une cachette. La Ville Gelée contient aussi une réserve cachée.
+Les Collines, la Ville Gelée et le Royaume utilisent un espace trois fois plus large et trois fois plus haut que le viewport. Leur caméra interpolée anticipe le mouvement et ménage le HUD. Le Grand Prix et la pince utilisent une vue fixe. Le Grand Prix recalcule sa boîte englobante au redimensionnement avec une marge de 5 % dans la zone de jeu et un espace réservé au HUD. Les Collines ont des passages fixes, trois vagues et une cachette. La Ville Gelée contient aussi une réserve cachée.
 
 La simulation avance par pas de 16,67 ms. Le rendu interpole les coordonnées et les angles entre deux états. Jusqu’à six pas sont rattrapés par image. Les touches brèves sont mémorisées et le dash donne une invincibilité de 230 ms. Les collisions avec les obstacles utilisent la taille physique. Les contacts avec ennemis et objets utilisent des marges distinctes.
 
 Sous 55 FPS pendant 2 s, le jeu réduit les nouvelles particules et la résolution du shader. Il restaure la qualité après 7 s au-dessus de 58 FPS. Le niveau de qualité sélectionné reste la référence.
 
-### Minima en difficulté Difficile
+### Minima en difficulté Difficile · avant la refonte du Grand Prix
 
 Chrome headless, fenêtre 1440 × 900, qualité Standard, six fenêtres d’environ une seconde par niveau après préchauffage. Les chiffres indiquent le minimum des six débits, pas le plus long temps entre deux images.
 
@@ -62,3 +62,17 @@ Chrome headless, fenêtre 1440 × 900, qualité Standard, six fenêtres d’envi
 | Royaume des Nuages | 59,3 | Dernière phase, 11 ennemis, piliers et tirs |
 
 Le parcours scripté a couvert les quatre objectifs et le bonus. Le test du circuit a terminé 81 portes en environ 82 s. Le test BFS a validé des positions en rue jusqu’à la sortie. Les tests ciblés ont vérifié la collision balayée à vitesse élevée, l’interpolation, le dash et la réduction/restauration de la qualité. Aucun appel console.error ou exception JavaScript détecté dans le scénario de charge. La durée cible de 3 à 5 minutes et le nombre d’essais typique restent à vérifier avec des joueurs.
+
+## Grand Prix refait et validation des autres scènes
+
+Le Grand Prix reste entièrement visible, y compris après redimensionnement de 1422 × 748 à 840 × 560 dans Chrome. La course automatisée a terminé les trois tours avec les sept pilotes. La place du joueur a varié et le podium a affiché sa deuxième place. Les autres objectifs ont été terminés avec des commandes scriptées et, selon le niveau, des placements contrôlés. Les vérifications de charge n’ont relevé aucune erreur console.
+
+| Scène · qualité Standard, Difficile | FPS minimum sur six fenêtres d’environ 1 s | Charge |
+|---|---:|---|
+| Collines du Serpent | 59,5 | Troisième vague, 35 anneaux, 24 ennemis |
+| Grand Prix du Cœur | 59,5 | Sept voitures, cônes, pétales et tribunes |
+| Labyrinthe de la Ville Gelée | 59,0 | 72 perles au départ, quatre meringues et huit guimauves |
+| Royaume des Nuages | 59,5 | Phase finale, onze ennemis, piliers et tirs |
+| Machine à pinces | 59,4 | 18 peluches |
+
+Les caches de sprites et de décor et la réutilisation des listes réduisent les allocations. Certains calculs de steering et de dessin de p5.js créent encore des objets temporaires.

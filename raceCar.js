@@ -46,8 +46,9 @@ class RaceCar extends Vehicle {
       if (Vehicle.debug) this.markPrediction(future, "#764465");
     }
     this.update();
-    this.pos.x = constrain(this.pos.x, this.r, width - this.r);
-    this.pos.y = constrain(this.pos.y, this.r, height - this.r);
+    const margin = 25 * this.visualScale;
+    this.pos.x = constrain(this.pos.x, margin, width - margin);
+    this.pos.y = constrain(this.pos.y, margin, height - margin);
   }
 
   pilot(input, pointer, speed, scale) {

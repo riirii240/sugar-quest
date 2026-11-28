@@ -76,6 +76,7 @@ class SceneManager {
 
   playBonus(next) {
     if (next > 4 || next > this.progress.unlocked) return;
+    this.bonus.difficulty = this.map.difficulty;
     this.bonus.advance = gold => {
       this.bonusLife = gold;
       this.progress.rewardBonus(this.bonus.score);
@@ -154,5 +155,6 @@ class SceneManager {
   resize(scaleX, scaleY) {
     if (this.current !== this.title) this.title.resize();
     this.current.resize?.(scaleX, scaleY);
+    if (this.current.camera) this.current.cameraNeedsSnap = true;
   }
 }

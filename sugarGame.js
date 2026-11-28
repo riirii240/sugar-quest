@@ -457,7 +457,7 @@ class SugarGame {
       agent.update();
       agent.edges();
     }
-    for (const agent of [...this.dangers, ...this.pickups]) {
+    for (let i = 1; i < this.drawActors.length; i++) for (const agent of this.drawActors[i]) {
       agent.r = agent.baseRadius * scale;
       if (!this.isStunned?.(agent)) agent.move(this);
     }
@@ -603,15 +603,18 @@ class SugarGame {
   }
 
   updateEffects(dt) {
-    for (const explosion of this.explosions) explosion.update();
-    this.explosions = this.explosions.filter(explosion => !explosion.isDone());
+    for (let i = this.explosions.length - 1; i >= 0; i--) {
+      const explosion = this.explosions[i];
+      explosion.update();
+      if (explosion.isDone()) this.explosions.splice(i,1);
+    }
     for (const popup of this.popups) {
       popup.applyBehaviors();
       popup.update(dt);
     }
-    this.popups = this.popups.filter(popup => popup.age < popup.duration);
+    for (let i = this.popups.length - 1; i >= 0; i--) if (this.popups[i].age >= this.popups[i].duration) this.popups.splice(i,1);
     for (const wave of this.waves) wave.update(dt);
-    this.waves = this.waves.filter(wave => wave.age < wave.duration);
+    for (let i = this.waves.length - 1; i >= 0; i--) if (this.waves[i].age >= this.waves[i].duration) this.waves.splice(i,1);
   }
 
 
@@ -620,8 +623,8 @@ class SugarGame {
     this.clearInput();
     if (passed) this.score += max(0, floor((60000 - this.elapsed) / 100));
     this.saveBest();
-    const stars = passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
-      : Number(this.eaten >= this.goal * 0.5);
+    const stars = this.resultStars?.(passed) ?? (passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
+      : Number(this.eaten >= this.goal * 0.5));
     this.ui.renderHud();
     if (passed) this.onVictory?.(stars);
     this.rating = stars;

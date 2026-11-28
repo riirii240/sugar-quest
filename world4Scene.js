@@ -83,7 +83,8 @@ class World4Scene extends World1Scene {
   }
 
   collectBodies() {
-    this.field.actors = [...this.party, ...this.prey, ...this.dangers, ...this.pickups, ...this.projectiles];
+    this.field.actors.length = 0;
+    this.field.actors.push(...this.party,...this.prey,...this.dangers,...this.pickups,...this.projectiles);
     for (const head of this.party) {
       for (let i = 0; i < head.ribbon.activeCount; i++) this.field.actors.push(head.ribbon.babies[i]);
     }
@@ -91,7 +92,9 @@ class World4Scene extends World1Scene {
   }
 
   moveWorld() {
-    this.temporary = this.temporary.filter(item => item.expires > this.worldTime);
+    for (let i = this.temporary.length - 1; i >= 0; i--) {
+      if (this.temporary[i].expires <= this.worldTime) this.temporary.splice(i,1);
+    }
     this.field.obstacles.length = World4Scene.pillars.length;
     for (const item of this.temporary) this.field.obstacles.push(item.obstacle);
     this.collectBodies();
@@ -104,7 +107,9 @@ class World4Scene extends World1Scene {
       this.projectiles.push(shot);
       this.nextShot = this.worldTime + 3200 - this.queen.phase * 550;
     }
-    this.projectiles = this.projectiles.filter(shot => shot.advance(this));
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      if (!this.projectiles[i].advance(this)) this.projectiles.splice(i,1);
+    }
     if (this.field.obstacles.some(o => o.rolling && this.queen.pos.dist(o.pos) <= this.queen.r + o.r + 4)) {
       this.hitQueen(millis());
     }

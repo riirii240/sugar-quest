@@ -41,7 +41,7 @@ class CaramelPath {
     const top = min(...this.samples.map(p => p.y)) - pad;
     const bottom = max(...this.samples.map(p => p.y)) + pad;
     const header = document.querySelector(".race-ui:not([hidden]) .status-bar");
-    const reserved = max(72, (header?.getBoundingClientRect().bottom ?? 0) + 8);
+    const reserved = max(width < 601 ? 96 : 72, (header?.getBoundingClientRect().bottom ?? 0) + 8);
     const areaHeight = max(height * .45, height - reserved);
     this.scale = min(width * .9 / (right - left), areaHeight * .9 / (bottom - top));
     this.x = width / 2 - (left + right) / 2 * this.scale;
@@ -142,7 +142,7 @@ class CaramelPath {
         pg.fill(fans[(i + row) % fans.length]); pg.circle(x,y,10);
         pg.fill("#fff"); pg.circle(x,y-1,4);
         pg.fill("#65435e"); pg.circle(x,y-1,1.5);
-        pg.circle(x-6,y-3,3); pg.circle(x+6,y-3,3);
+
       }
     }
     pg.fill("#f8a2ba");

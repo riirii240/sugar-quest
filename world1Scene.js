@@ -291,7 +291,10 @@ class World1Scene extends SugarGame {
   }
 
   practiceBodies() {
-    const actors = [...this.party, ...this.prey, ...this.dangers, ...this.pickups];
+    this.practiceActors ??= [];
+    const actors = this.practiceActors;
+    actors.length = 0;
+    actors.push(...this.party,...this.prey,...this.dangers,...this.pickups);
     for (const head of this.party) {
       for (let i = 0; i < head.ribbon.activeCount; i++) actors.push(head.ribbon.babies[i]);
     }
@@ -307,7 +310,10 @@ class World1Scene extends SugarGame {
     if (this.practice && this.field) {
       this.field.time = this.elapsed;
       this.field.actors = this.practiceBodies();
-      this.swarmGrid.rebuild(this.dangers.filter(agent => agent.kind === "swarm"));
+      this.swarmActors ??= [];
+      this.swarmActors.length = 0;
+      for (const actor of this.dangers) if (actor.kind === "swarm") this.swarmActors.push(actor);
+      this.swarmGrid.rebuild(this.swarmActors);
       for (const obstacle of this.field.obstacles) obstacle.advance();
       if (this.elapsed >= this.waveAt && this.wave < 3) {
         this.wave++;
@@ -377,7 +383,7 @@ class World1Scene extends SugarGame {
   showTerrain() {
     if (this.practice) {
       this.field?.show(this.camera);
-      this.secret?.show();
+      this.secret?.show(this.elapsed);
     }
   }
 

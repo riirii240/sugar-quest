@@ -13,6 +13,7 @@ class World2Scene extends World1Scene {
   roundGoal() { return 3; }
   canFinishRound() { return this.finishers.length === this.cars.length && this.place <= 3; }
   checkpointProgress() { return 0; }
+  resultStars(passed) { return passed ? 4 - this.place : 0; }
 
   campaignOptions() {
     return [["speed","Vitesse du pilote",4,10,.1,6.5],["force","Force de braquage",.2,1.2,.05,.65],
@@ -50,14 +51,14 @@ class World2Scene extends World1Scene {
       const edge = path.segments[index];
       const gap = path.radius * (i % 2 ? -.62 : .66);
       return new CakeObstacle(edge.a.x - edge.direction.y * gap,
-        edge.a.y + edge.direction.x * gap,path.radius * .21,"lollipop");
+        edge.a.y + edge.direction.x * gap,path.radius * .24,"cone");
     });
     this.applyCampaignOptions();
     for (const car of this.allCars) this.field.place(car);
     this.trackDonuts = [13,44,85,114,157,185].map(index => {
       const p = path.points[index];
       const donut = new BouncingDonut(p.x,p.y);
-      donut.setSize(path.radius / 42);
+      donut.setSize(path.radius / 67);
       return donut;
     });
     this.caramel = [31,99,167].map(index => path.points[index]);
@@ -65,6 +66,7 @@ class World2Scene extends World1Scene {
     this.place = 1;
     this.trackBoostUntil = 0;
     this.finishTime = null;
+    this.stand = new RaceStand(path);
   }
 
   moveParty() {
@@ -131,6 +133,7 @@ class World2Scene extends World1Scene {
 
   show() {
     this.path.show();
+    this.stand.show(this.elapsed);
     this.field.show();
     push();
     noStroke(); fill("#a165539d");
@@ -176,6 +179,7 @@ class World2Scene extends World1Scene {
     const { scale,x,y } = this.path;
     this.path.resize();
     const ratio = this.path.scale / scale;
+    this.stand = new RaceStand(this.path);
     for (const actor of [...this.allCars,...this.trackDonuts,...this.allObstacles]) {
       actor.pos.set((actor.pos.x - x) * ratio + this.path.x,(actor.pos.y - y) * ratio + this.path.y);
       actor.vel.mult(ratio);
@@ -186,7 +190,7 @@ class World2Scene extends World1Scene {
       this.field.clearOverlap(car);
       this.path.project(car.pos,car,car.projection.index,car.projection);
     }
-    for (const donut of this.trackDonuts) donut.setSize(this.path.radius / 42);
+    for (const donut of this.trackDonuts) donut.setSize(this.path.radius / 67);
     for (const obstacle of this.allObstacles) obstacle.r *= ratio;
     for (const petal of this.petals) petal.pos.set(petal.pos.x * sx,petal.pos.y * sy);
     this.caramel = [31,99,167].map(index => this.path.points[index]);

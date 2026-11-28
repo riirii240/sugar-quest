@@ -17,6 +17,13 @@ class CakeObstacle extends Vehicle {
     pg.translate(72, 72);
     pg.stroke("#fff0dd");
     pg.strokeWeight(4);
+    if (kind === "cone") {
+      pg.fill("#c25a85"); pg.ellipse(0,40,123,31);
+      pg.fill("#ffa76c"); pg.triangle(-40,40,0,-62,40,40);
+      pg.noStroke(); pg.fill("#fff3d5");
+      pg.quad(-22,-4,22,-4,31,17,-31,17);
+      return pg;
+    }
     if (kind === "cloud") {
       pg.fill("#e1d1fa");
       pg.circle(0, 0, 132);
