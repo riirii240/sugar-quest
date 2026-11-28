@@ -144,7 +144,20 @@ class GameInterface {
   result(passed, stars) {
     const game = this.game;
     this.open("result", passed ? "Niveau réussi !" : "Partie terminée",
-      game.score + " points · Record " + game.bestScore);
+      game.raceTiming?.() ?? game.score + " points · Record " + game.bestScore);
+    if (game.finishers?.length) {
+      const podium = createDiv().addClass("race-podium").parent(this.card);
+      this.card.elt.insertBefore(podium.elt,this.actions.elt);
+      for (const rank of [2,1,3]) {
+        const car = game.finishers[rank - 1];
+        if (!car) continue;
+        const step = createDiv().addClass("race-podium-step").parent(podium);
+        step.elt.dataset.rank = rank;
+        step.elt.style.setProperty("--car",car.paint);
+        createElement("strong",rank + "ᵉ").parent(step);
+        createSpan(car.isPlayer ? "Toi" : "Pilote " + car.driver).parent(step);
+      }
+    }
     const rating = createDiv("★".repeat(stars) + "☆".repeat(3 - stars)).addClass("rating").parent(this.card);
     rating.attribute("aria-label", stars + " étoiles sur 3");
     this.card.elt.insertBefore(rating.elt, this.actions.elt);
@@ -169,6 +182,10 @@ class GameInterface {
     }
     this.setText(this.score, (this.shownScore ?? game.score).toLocaleString("fr-FR") + " pts");
     this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives) + (game.bonusShield ? " ✦" : ""));
+    if (game.raceTiming) {
+      this.raceTime ??= createSpan().addClass("race-time").parent(this.status);
+      this.setText(this.raceTime,game.raceTiming());
+    }
     this.setText(this.time, label);
     this.clock.elt.style.setProperty("--time", Math.floor(remaining / 600) + "%");
     this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);

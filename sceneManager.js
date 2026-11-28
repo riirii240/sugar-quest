@@ -1,7 +1,7 @@
 class SceneManager {
   static stages = [
     ["Collines du Serpent", "Serpent-monstre : mange 20 donuts et atteins 35 anneaux.", "Arrive · separation · evade · hide · avoid"],
-    ["Grand Prix du Cœur", "Monstre pilote : trois tours dans le top 3. Haut accélère, gauche et droite tournent.", "Projection scalaire · path following · separation · avoid"],
+    ["Grand Prix du Cœur", "Monstre pilote : trois tours dans le top 3. Haut accélère, gauche et droite tournent. Clique sur le circuit pour piloter à la souris.", "Projection scalaire · path following · separation · avoid"],
     ["Labyrinthe de la Ville Gelée", "Monstre glouton : mange 80 % des perles, puis trouve la sortie.", "BFS · arrive · evade · boids"],
     ["Royaume des Nuages", "Serpent et ses alliés : attire la Reine contre un obstacle mobile ou renvoie ses tirs avec un dash.", "Pursue · seek · wander · avoid"]
   ];
@@ -105,7 +105,7 @@ class SceneManager {
     this.intro.elt.hidden = true;
     this.current?.leave();
     this.current = scene;
-    arenaFactor = this.worlds.includes(scene) ? 3 : 1;
+    arenaFactor = this.worlds.includes(scene) && scene !== this.world2 ? 3 : 1;
     if (scene instanceof SugarGame) this.activeWorld = game = scene;
     scene.enter();
     if (scene.camera) scene.cameraNeedsSnap = true;

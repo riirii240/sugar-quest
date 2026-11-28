@@ -1,17 +1,53 @@
 class CaramelPath {
-  // Grande boucle avec deux épingles, un enchaînement intérieur et une ligne droite.
-  static layout = [[.09,.78],[.07,.65],[.08,.35],[.13,.17],[.29,.13],[.43,.18],[.53,.34],
-    [.67,.37],[.80,.26],[.85,.13],[.92,.14],[.95,.30],[.92,.52],[.85,.64],
-    [.72,.62],[.63,.50],[.53,.52],[.47,.66],[.53,.77],[.71,.80],[.86,.76],
-    [.90,.86],[.78,.93],[.57,.91],[.34,.90],[.18,.86],[.13,.76]];
+  static count = 200;
+  static roadRadius = 35;
+  static layout = [[290,510],[520,510],[825,508],[930,451],[918,365],
+    [815,325],[728,358],[650,313],[705,247],[827,223],[865,127],
+    [773,74],[555,77],[383,107],[254,170],[172,149],[87,188],[89,296],[180,358],[140,455]];
 
   constructor() {
+    this.model = Array.from({ length: 1400 }, (_, i) => this.sample(i / 1400));
+    let length = 0;
+    this.modelLength = this.model.map((p, i) => {
+      const previous = this.model[i - 1];
+      if (previous) length += p.dist(previous);
+      return length;
+    });
+    const total = length + this.model[0].dist(this.model.at(-1));
+    let i = 0;
+    this.samples = Array.from({ length: CaramelPath.count }, (_, k) => {
+      const distance = total * k / CaramelPath.count;
+      while (i + 1 < this.model.length && this.modelLength[i + 1] < distance) i++;
+      const edgeEnd = this.modelLength[i + 1] ?? total;
+      return p5.Vector.lerp(this.model[i], this.model[(i + 1) % this.model.length],
+        (distance - this.modelLength[i]) / (edgeEnd - this.modelLength[i]));
+    });
     this.resize();
   }
 
+  sample(fraction) {
+    const layout = CaramelPath.layout;
+    const index = floor(fraction * layout.length);
+    const t = fraction * layout.length - index;
+    const node = delta => layout[(index + delta + layout.length) % layout.length];
+    return createVector(curvePoint(node(-1)[0], node(0)[0], node(1)[0], node(2)[0], t),
+      curvePoint(node(-1)[1], node(0)[1], node(1)[1], node(2)[1], t));
+  }
+
   resize() {
-    this.radius = constrain(min(width, height) * 0.055, 18, 42);
-    this.points = CaramelPath.layout.map(([x, y]) => createVector(arenaWidth() * x, arenaHeight() * y));
+    const pad = CaramelPath.roadRadius + 4;
+    const left = min(...this.samples.map(p => p.x)) - pad;
+    const right = max(...this.samples.map(p => p.x)) + pad;
+    const top = min(...this.samples.map(p => p.y)) - pad;
+    const bottom = max(...this.samples.map(p => p.y)) + pad;
+    const header = document.querySelector(".race-ui:not([hidden]) .status-bar");
+    const reserved = max(72, (header?.getBoundingClientRect().bottom ?? 0) + 8);
+    const areaHeight = max(height * .45, height - reserved);
+    this.scale = min(width * .9 / (right - left), areaHeight * .9 / (bottom - top));
+    this.x = width / 2 - (left + right) / 2 * this.scale;
+    this.y = height - areaHeight / 2 - (top + bottom) / 2 * this.scale;
+    this.radius = CaramelPath.roadRadius * this.scale;
+    this.points = this.samples.map(p => this.screen(p.x, p.y));
     this.segments = this.points.map((a, i) => {
       const b = this.points[(i + 1) % this.points.length];
       const direction = p5.Vector.sub(b, a);
@@ -21,97 +57,130 @@ class CaramelPath {
     this.paint();
   }
 
-  // TP: 5-3-PathFollowingComplex — Retenir la normale la plus proche et l'axe de sortie.
-  project(position, vehicle) {
-    let best;
-    for (const [i, segment] of this.segments.entries()) {
-      const offset = vehicle.projectOnSegmentAxis(position, segment.a, segment.direction);
-      const clamped = constrain(offset, 0, segment.length);
-      const point = p5.Vector.add(segment.a, p5.Vector.mult(segment.direction, clamped));
-      const distanceSq = (position.x - point.x) ** 2 + (position.y - point.y) ** 2;
-      if (!best || distanceSq < best.distanceSq) {
-        best = { point, distanceSq, segment: offset >= segment.length - 0.01
-          ? this.segments[(i + 1) % this.segments.length] : segment };
-      }
+  screen(x, y) { return createVector(x * this.scale + this.x, y * this.scale + this.y); }
+
+  // Projection scalaire sur une fenêtre du chemin pour éviter les sauts aux épingles.
+  project(position, vehicle, hint, result = {}) {
+    const count = this.segments.length;
+    const range = Number.isInteger(hint) ? 16 : count / 2;
+    const base = hint ?? range;
+    let best = Infinity;
+    for (let i = base - range; i < base + range; i++) {
+      const index = (i + count) % count;
+      const segment = this.segments[index];
+      const distance = vehicle.projectOnSegmentAxis(position, segment.a, segment.direction);
+      const amount = constrain(distance, 0, segment.length);
+      const x = segment.a.x + segment.direction.x * amount;
+      const y = segment.a.y + segment.direction.y * amount;
+      const gap = (position.x - x) ** 2 + (position.y - y) ** 2;
+      if (gap >= best) continue;
+      best = gap;
+      result.index = index;
+      result.position = index + amount / segment.length;
+      result.x = x;
+      result.y = y;
+      result.segment = segment;
     }
-    return best;
+    result.distanceSq = best;
+    return result;
+  }
+
+  drawLine(pg) {
+    pg.beginShape();
+    for (const p of this.points) pg.vertex(p.x, p.y);
+    pg.endShape(CLOSE);
   }
 
   paint() {
-    if (this.layer) this.layer.remove();
-    const pg = this.layer = createGraphics(arenaWidth(), arenaHeight());
-    pg.pixelDensity(pixelDensity() * .65);
+    this.layer?.remove();
+    const pg = this.layer = createGraphics(width, height);
+    pg.pixelDensity(pixelDensity());
+    pg.background("#bddcb3");
     pg.noStroke();
-    pg.fill("#b7dcb9");
-    pg.rect(0, 0, arenaWidth(), arenaHeight());
-    pg.fill("#87cfe8");
-    pg.ellipse(arenaWidth() * .52, arenaHeight() * .48, arenaWidth() * .25, arenaHeight() * .21);
-    for (const [x, y, tint] of [[.33,.20,"#edb1c8"],[.48,.80,"#e1a9df"],[.80,.23,"#f0c894"],[.91,.70,"#9ed7cf"]]) {
-      const cx = x * arenaWidth();
-      const cy = y * arenaHeight();
-      pg.fill(tint);
-      pg.rect(cx - 16, cy, 32, 23, 5);
-      pg.fill("#ba749d");
-      pg.triangle(cx - 20, cy + 3, cx, cy - 17, cx + 20, cy + 3);
-      pg.fill("#fff2c9");
-      pg.rect(cx - 4, cy + 8, 8, 11, 2);
+    for (let i = 0; i < 3100; i++) {
+      const x = ((i * 73.786) % 1013) / 1013 * width;
+      const y = ((i * 31.173) % 997) / 997 * height;
+      pg.fill(i % 3 ? "#e7efd159" : "#84b99639");
+      pg.ellipse(x, y, i % 7 + 2, i % 5 + 1);
     }
-    for (const [x, y] of [[.10,.33],[.16,.25],[.30,.79],[.51,.22],[.86,.79],[.94,.34]]) {
-      const cx = x * arenaWidth();
-      const cy = y * arenaHeight();
-      pg.fill("#a07672");
-      pg.rect(cx - 2, cy - 2, 4, 13);
-      pg.fill("#86b3a6");
-      pg.triangle(cx - 13, cy + 5, cx, cy - 24, cx + 13, cy + 5);
-    }
+    pg.push();
+    pg.translate(this.x, this.y);
+    pg.scale(this.scale);
+    pg.fill("#93c9b1");
+    pg.ellipse(438, 324, 270, 170);
+    pg.fill("#8ad6e8");
+    pg.ellipse(438, 318, 248, 151);
     pg.noFill();
-    pg.strokeJoin(ROUND);
-    pg.strokeCap(ROUND);
-    for (const [tint, thickness, shift] of [
-      ["#a553804d", 2.5, 5], ["#fff7f5", 2.16, 0], ["#e67eac", 1.96, 0],
-      ["#f39aba", 1.55, 0]
-    ]) {
-      pg.stroke(tint);
-      pg.strokeWeight(this.radius * thickness);
-      pg.beginShape();
-      for (const point of this.points) pg.vertex(point.x, point.y + shift);
-      pg.endShape(CLOSE);
-    }
-    pg.drawingContext.setLineDash([12, 17]);
-    pg.stroke("#fff5ed");
-    pg.strokeWeight(2);
-    pg.beginShape();
-    for (const point of this.points) pg.vertex(point.x, point.y);
-    pg.endShape(CLOSE);
+    pg.stroke("#d9fbef");
+    pg.strokeWeight(3);
+    for (let i = 0; i < 6; i++) pg.arc(350 + i * 31, 300 + (i % 3) * 17, 30, 13, .2, 2.7);
     pg.noStroke();
-    pg.fill("#ffe2ed");
-    for (const i of [2, 4, 6, 8]) {
-      const p = this.points[i];
-      pg.circle(p.x - 3, p.y - 20, 7);
-      pg.circle(p.x + 3, p.y - 20, 7);
-      pg.triangle(p.x - 6, p.y - 19, p.x + 6, p.y - 19, p.x, p.y - 13);
+    for (const [x,y,tint] of [[260,242,"#e4a8c9"],[580,192,"#e6ba8e"],[735,146,"#c6b3e9"],[366,425,"#a6d8e1"]]) {
+      pg.fill("#87698338"); pg.ellipse(x + 8, y + 23, 54, 18);
+      pg.fill(tint); pg.rect(x - 23, y - 10, 46, 34, 6);
+      pg.fill("#ae628c"); pg.triangle(x - 30, y - 7, x, y - 33, x + 30, y - 7);
+      pg.fill("#fff1b5"); pg.rect(x - 6, y + 4, 12, 20, 3);
     }
-    this.mapLayer ??= createGraphics(144, 90);
-    this.mapLayer.image(pg, 0, 0, 144, 90);
+    for (let i = 0; i < 21; i++) {
+      const x = 220 + ((i * 73) % 595);
+      const y = 194 + ((i * 43) % 244);
+      pg.fill("#a37b72"); pg.rect(x - 2, y - 6, 5, 18);
+      if (i % 3) {
+        pg.fill("#81aa92"); pg.triangle(x - 13,y + 5,x,y - 27,x + 13,y + 5);
+        pg.fill("#a5ca9f"); pg.triangle(x - 10,y - 5,x,y - 27,x + 10,y - 5);
+      } else {
+        pg.fill("#eaa0bf"); pg.ellipse(x,y - 10,35,28);
+        pg.fill("#ffd8e6"); pg.circle(x - 7,y - 15,13);
+      }
+    }
+    pg.fill("#a47e9e"); pg.rect(430,412,164,48,7);
+    const fans = ["#ef9bb2","#a89aea","#83d0bb","#ffd096"];
+    for (let row = 0; row < 2; row++) {
+      pg.fill("#eac3d4"); pg.rect(436,417+row*18,152,13,3);
+      for (let i = 0; i < 10; i++) {
+        const x = 444 + i * 15, y = 422 + row * 18;
+        pg.fill(fans[(i + row) % fans.length]); pg.circle(x,y,10);
+        pg.fill("#fff"); pg.circle(x,y-1,4);
+        pg.fill("#65435e"); pg.circle(x,y-1,1.5);
+        pg.circle(x-6,y-3,3); pg.circle(x+6,y-3,3);
+      }
+    }
+    pg.fill("#f8a2ba");
+    for (const [x,y] of [[288,381],[445,222],[531,382],[680,414],[810,282],[265,80]]) {
+      pg.circle(x-4,y,9); pg.circle(x+4,y,9); pg.triangle(x-8,y+2,x+8,y+2,x,y+12);
+    }
+    pg.pop();
+
+    pg.noFill(); pg.strokeJoin(ROUND); pg.strokeCap(ROUND);
+    for (const [color, outline] of [["#9b647b48", 2.22], ["#fff6ed", 2.03], ["#d477a4", 1.92], ["#f0a0bc", 1.72]]) {
+      pg.stroke(color); pg.strokeWeight(this.radius * outline); this.drawLine(pg);
+    }
+    pg.drawingContext.setLineDash([9 * this.scale, 14 * this.scale]);
+    pg.stroke("#fff2e5"); pg.strokeWeight(max(1, this.scale * 1.8)); this.drawLine(pg);
+    pg.drawingContext.setLineDash([]);
+    const start = this.points[0];
+    pg.push(); pg.translate(start.x, start.y); pg.rotate(this.segments[0].direction.heading());
+    pg.noStroke();
+    const tile = this.radius / 4;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 2; x++) {
+      pg.fill((x + y) % 2 ? "#704565" : "#fff8eb");
+      pg.rect((x - 1) * tile,(y - 4) * tile,tile + .25,tile + .25);
+    }
+    pg.pop();
+    pg.textAlign(CENTER,CENTER); pg.textSize(14 * this.scale);
+    for (const [j, xy] of [[1,[950,420]],[2,[620,310]],[3,[865,199]],[4,[860,90]],[5,[156,111]],[6,[119,390]]]) {
+      const pos = this.screen(...xy);
+      pg.noStroke(); pg.fill("#a35a8b"); pg.circle(pos.x,pos.y,23*this.scale);
+      pg.fill("#fffaf2"); pg.text(j,pos.x,pos.y);
+    }
   }
 
-  show(camera) {
-    if (camera) {
-      const { x, y } = camera;
-      const left = max(0, x - 16);
-      const top = max(0, y - 16);
-      const w = min(width + 32, arenaWidth() - left);
-      const h = min(height + 32, arenaHeight() - top);
-      image(this.layer, left, top, w, h, left, top, w, h);
-    } else image(this.layer, 0, 0);
+  show() {
+    image(this.layer, 0, 0);
     if (!Vehicle.debug) return;
-    push();
-    noFill();
-    stroke("#793d65a0");
-    strokeWeight(1);
-    drawingContext.setLineDash([4, 6]);
+    push(); noFill(); stroke("#764465a0"); strokeWeight(1);
     beginShape();
-    for (const point of this.points) vertex(point.x, point.y);
+    for (const p of this.points) vertex(p.x,p.y);
     endShape(CLOSE);
     pop();
   }

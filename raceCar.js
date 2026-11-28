@@ -1,60 +1,96 @@
 class RaceCar extends Vehicle {
-  constructor(pos, color) {
-    super(pos.x, pos.y);
+  static sprites = new Map();
+
+  constructor(pos, color, isPlayer) {
+    super(pos.x,pos.y);
     this.paint = color;
-    this.r = 14;
+    this.isPlayer = isPlayer;
     this.heading = 0;
-    this.nextGate = 1;
-    this.gates = 0;
+    this.progress = 0;
     this.lapStarted = 0;
-    this.maxForce = 0.6;
+    this.bestLap = Infinity;
+    this.projection = {};
+    this.future = {};
+    this.predict = createVector();
+    this.aim = createVector();
   }
 
-  drive(path, input, cars, speed, slippery, force = .57) {
+  fit(path) {
+    this.visualScale = path.radius * (this.isPlayer ? .49 : .40) / 10;
+    this.r = path.radius * (this.isPlayer ? .37 : .31);
+  }
+
+  drive(path, input, pointer, neighbors, speed, slippery, force) {
     this.rememberMotion();
     this.clearSteeringDebug();
-    this.maxSpeed = speed;
-    this.maxForce = slippery ? force * .26 : force;
-    if (input) {
-      this.heading += input.x * 0.052;
-      const throttle = -input.y;
-      this.driveVelocity ??= createVector();
-      const desired = this.driveVelocity.set(cos(this.heading), sin(this.heading)).mult(speed * throttle);
-      if (!throttle) desired.set(this.vel).mult(0.965);
-      this.applyForce(this.steer(desired));
+    const scale = path.scale;
+    const offRoad = this.projection.distanceSq > path.radius ** 2;
+    const targetSpeed = speed * scale * (offRoad ? .5 : 1);
+    this.maxSpeed = max(targetSpeed, this.vel.mag() - .22 * scale);
+    this.maxForce = force * scale * (slippery || offRoad ? .36 : 1);
+    if (this.isPlayer) {
+      this.pilot(input, pointer, targetSpeed, scale);
     } else {
-      const segment = path.segments[(this.nextGate + path.segments.length - 1) % path.segments.length];
-      const correction = this.followSegment(segment, path.radius * 0.56);
-      this.applyForce(correction.magSq() ? correction : this.steer(segment.direction.copy().mult(speed)));
-      this.applyForce(this.seek(path.points[this.nextGate]).mult(0.55));
-      const social = this.flockForces(cars, this.r * 2.1);
-      this.applyForce(social.separation.mult(0.48));
-      this.smoothHeading();
+      const future = this.predict.set(this.pos).add(this.vel.x * 7, this.vel.y * 7);
+      path.project(future, this, this.projection.index, this.future);
+      const count = path.points.length;
+      const i = (this.future.index + 3) % count;
+      const next = path.points[i];
+      const axis = path.segments[i].direction;
+      const lateral = this.lane * path.radius;
+      const aim = this.aim.set(next.x - axis.y * lateral, next.y + axis.x * lateral);
+      if (this.future.distanceSq > (path.radius * .72) ** 2) this.applyForce(this.seek(aim));
+      else this.applyForce(this.steer(this.aim.sub(this.pos).setMag(targetSpeed)));
+      this.applyForce(this.flockForces(neighbors, this.r * 2.45).separation.mult(.50));
+      this.smoothHeading(.32 * scale);
+      if (Vehicle.debug) this.markPrediction(future, "#764465");
     }
     this.update();
-    this.pos.x = constrain(this.pos.x, this.r, arenaWidth() - this.r);
-    this.pos.y = constrain(this.pos.y, this.r, arenaHeight() - this.r);
+    this.pos.x = constrain(this.pos.x, this.r, width - this.r);
+    this.pos.y = constrain(this.pos.y, this.r, height - this.r);
+  }
+
+  pilot(input, pointer, speed, scale) {
+    const moving = this.vel.mag() / max(1, speed);
+    let throttle = input ? -input.y : .72;
+    let turn = input?.x ?? 0;
+    if (!input) {
+      const dx = pointer.x - this.pos.x, dy = pointer.y - this.pos.y;
+      const angle = atan2(dy, dx) - this.heading;
+      turn = constrain(atan2(sin(angle),cos(angle)) * 1.4,-1,1);
+      throttle *= constrain(Math.hypot(dx,dy) / (70 * scale),0,1) * (1 - abs(turn) * .56);
+    }
+    this.heading += turn * (.030 + min(1,moving) * .055);
+    const desired = this.aim.set(cos(this.heading), sin(this.heading)).mult(speed * throttle);
+    if (throttle === 0) desired.set(this.vel).mult(.93);
+    this.applyForce(this.steer(desired));
+  }
+
+  static sprite(color) {
+    if (this.sprites.has(color)) return this.sprites.get(color);
+    const pg = createGraphics(48,32);
+    pg.pixelDensity(1); pg.translate(24,16);
+    pg.noStroke(); pg.fill("#533e59");
+    for (const x of [-13,8]) for (const y of [-12,7]) pg.rect(x,y,9,5,2);
+    pg.stroke("#fff9ee"); pg.strokeWeight(2.5); pg.fill(color); pg.rect(-19,-10,38,20,7);
+    pg.noStroke(); pg.fill("#fff8e8"); pg.rect(8,-8,6,16,2);
+    pg.fill("#9466c6"); pg.ellipse(-5,0,15,14);
+    pg.fill("#fff"); pg.circle(-2,-2,6); pg.fill("#442e59"); pg.circle(-1,-2,2.8);
+    this.sprites.set(color,pg);
+    return pg;
   }
 
   show() {
+    const size = this.visualScale ?? 1;
     push();
     translate(this.pos.x, this.pos.y);
+    if (this.isPlayer) {
+      noStroke(); fill("#fff6b799"); circle(0,0,50*size);
+      stroke("#9d4b76"); strokeWeight(1.5); fill("#fff5dc");
+      triangle(-6*size,-21*size,6*size,-21*size,0,-13*size);
+    }
     rotate(this.heading);
-    noStroke();
-    fill("#63385345");
-    rect(-17, -8, 37, 24, 9);
-    fill("#4e3e59");
-    for (const x of [-12, 8]) for (const y of [-12, 8]) rect(x, y, 9, 5, 2);
-    fill(this.paint);
-    rect(-18, -10, 36, 20, 7);
-    fill("#fffcf0");
-    rect(6, -8, 7, 16, 3);
-    fill("#ad70c5");
-    ellipse(-5, 0, 15, 14);
-    fill("white");
-    circle(-2, -2, 5);
-    fill("#50304d");
-    circle(-1, -2, 2);
+    image(RaceCar.sprite(this.paint),-24*size,-16*size,48*size,32*size);
     pop();
     this.showDebug();
   }

@@ -15,3 +15,5 @@ Les anciennes phases de construction restent consultables dans l'historique Git.
 Validation Chrome : les quatre objectifs et le bonus atteignent leur écran de résultat avec des entrées scriptées et des placements contrôlés. Les mesures Standard vont de 59,4 à 59,9 FPS dans les niveaux et le bonus. L’Arène a été mesurée sur son écran de préparation. Voir SPECIFICATION.md pour les chiffres par scène.
 
 Itération fluidité : accumulateur 60 Hz, interpolation, caméra et mini-carte dans les quatre niveaux, mondes à l’échelle 3 × 3 et qualité adaptative. Le circuit compte 27 portes par tour. Les minima Difficile mesurés dans Chrome vont de 59,3 à 59,7 FPS sur des fenêtres d’une seconde. Les parcours et essais ciblés sont résumés dans SPECIFICATION.md. Le nombre d’essais et la durée d’une partie humaine restent à mesurer.
+
+Grand Prix refait : vue fixe, Catmull-Rom en 200 échantillons, dimensionnement sur la boîte englobante, voitures dimensionnées selon la largeur de piste, positions par projection signée et podium après la dernière arrivée. En test Chrome, sept voitures ont terminé trois tours et le pilote scripté a changé de place puis terminé deuxième.
