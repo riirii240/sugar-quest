@@ -27,6 +27,7 @@ const PLAYER = Object.freeze({
   mouseFullSpeedDistance: 75,
   cornerSlowdown: 0.5,
   cornerMinSpeed: 0.5,
+  sightMargin: 4,
   creepSpeed: 0.3
 });
 
@@ -50,8 +51,9 @@ const EVOLUTION = Object.freeze({
   speedBonus: 100
 });
 
-const RACE = Object.freeze({ laps: 3, opponents: 3, countdownSteps: 180, rowGap: 30, laneOffset: 9, carGap: 24, stalledSteps: 120, resetAhead: 6,
-  wallForce: 6, wallSoftness: 0.2, wallFriction: 0.98 });
+const RACE = Object.freeze({ laps: 3, opponents: 3, countdownSteps: 180, rowGap: 30, laneOffset: 9, carGap: 24, resetAhead: 6,
+  stalledSteps: 90, reverseSteps: 50, resetSteps: 240, reverseSpeed: 1.4, // blocage : marche arrière, puis remise en piste
+  wallForce: 6, wallSoftness: 0.2, wallRoom: 1.5, wallFriction: 0.95 });
 
 const TRACK = Object.freeze({
   width: 52,

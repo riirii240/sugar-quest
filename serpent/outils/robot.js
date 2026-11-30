@@ -55,6 +55,19 @@ window.robot = {
       constrain(head.pos.y + Math.sin(best) * reach + noise(), 5, height - 5));
   },
 
+  contacts: { bites: 0, deepest: 0, rings: 0 },
+
+  // Compte les anneaux dont le disque recouvre un obstacle.
+  measureContacts() {
+    for (const ring of [game.snake.head, ...game.snake.rings]) for (const obstacle of game.obstacles) {
+      const depth = obstacle.r + ring.r - ring.pos.dist(obstacle.pos);
+      this.contacts.rings++;
+      if (depth <= 0) continue;
+      this.contacts.bites++;
+      this.contacts.deepest = Math.max(this.contacts.deepest, depth);
+    }
+  },
+
   chooseFormation() {
     if (this.style === "file" || frameCount % 60 !== 0) return;
     const isDangerous = game.enemies.some((enemy) => enemy instanceof Hedgehog &&
@@ -73,6 +86,7 @@ window.robot = {
       this.chooseFormation();
       this.play();
       redraw();
+      this.measureContacts();
     }
     return { state: game.state, seconds: Math.round(frames / 60), length: game.snake.length, reason: game.reason };
   },
@@ -83,6 +97,7 @@ window.robot = {
       playLevel(level);
       game.level = { ...game.level, goal: 1000 };
       game.graceLeft = Infinity;
+      game.steps = 3600; // toutes les vagues sont arrivées
       while (game.snake.length < rings) game.snake.grow();
       Object.defineProperty(game.snake, "settleLeft", { get: () => 1, set: () => {} }); // sans morsure pendant la mesure
       loop();

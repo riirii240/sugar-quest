@@ -3,7 +3,10 @@ class SnakeRing extends Vehicle {
   static separationWeight = 0.15;
   static separationScale = 0.75;   // par rapport à d
   static slowRadiusScale = 2.2;    // zone de freinage, par rapport à d
-  static avoidWeight = 0.5;
+  static avoidWeight = 0.8;        // plus faible que arrive, dont le poids est 1
+  static avoidMargin = 11;
+  static longestLink = 48;         // en V, au-delà, la ligne entre deux anneaux n'est plus dessinée
+  static contactMargin = 8;
   static slotSlowRadius = 45;
   static colors = ["#8fe0b8", "#8fd3f0", "#c4b1f5", "#ffb3d1"];
 
@@ -23,7 +26,7 @@ class SnakeRing extends Vehicle {
     const position = progress * (SnakeRing.colors.length - 1);
     const index = Math.min(Math.floor(position), SnakeRing.colors.length - 2);
     this.r = lerp(frontRadius, tailRadius, progress);
-    this.largeurZoneEvitementDevantVaisseau = this.r;
+    this.largeurZoneEvitementDevantVaisseau = this.r + SnakeRing.avoidMargin;
     this.tint = lerpColor(color(SnakeRing.colors[index]), color(SnakeRing.colors[index + 1]), position - index);
   }
 
@@ -38,6 +41,7 @@ class SnakeRing extends Vehicle {
     const separation = this.separate(world.snake.rings, ringGap * SnakeRing.separationScale);
     this.applyWeighted(separation, SnakeRing.separationWeight, "#3a86ff");
     this.applyWeighted(this.avoid(world.obstacles), SnakeRing.avoidWeight, "#ffd23f");
+    this.applyWeighted(this.keepOut(world.obstacles, SnakeRing.contactMargin), 1, "#8d5524"); // en dernier
   }
 
   // =========================================================================
@@ -84,7 +88,7 @@ class SnakeRing extends Vehicle {
 
   // Ligne semi-transparente, aussi large que l'anneau, aux bords arrondis (TP 3-Arrival).
   drawLink() {
-    if (!this.linked) return;
+    if (!this.linked || (this.slot && this.pos.dist(this.linked.pos) > SnakeRing.longestLink)) return;
     stroke(255, 255, 255, this.slot ? 80 : 45);
     strokeWeight(this.r * 2);
     strokeCap(ROUND);

@@ -8,6 +8,9 @@ class AICar extends Car {
     this.resetAhead = RACE.resetAhead; // sinon elle raterait le même virage
     this.isDead = false;
     this.hasFinished = false;
+    this.isReversing = false;
+    this.blockedCount = 0; // blocages pendant une course
+    this.resetCount = 0;
     this.firstLapStep = null;
   }
 
@@ -15,8 +18,26 @@ class AICar extends Car {
     this.debugForces.length = 0; // à ×50, on ne dessine que les forces du dernier pas
     this.look(this.track.wallsNear(this.pos));
     const [steering, throttle] = this.brain.predict(this.inputs);
-    this.applyWeighted(this.drive(steering, throttle), 1, "#ff7b00");
+    const force = this.isReversing ? this.reverse() : this.drive(steering, throttle);
+    this.applyWeighted(force, 1, "#ff7b00");
     if (world.hasContacts) this.applyContacts(world);
+  }
+
+  // Marche arrière : vitesse désirée à l'opposé du cap.
+  reverse() {
+    return this.steer(p5.Vector.fromAngle(this.heading + PI, RACE.reverseSpeed));
+  }
+
+  // Pendant une course : bloquée 1,5 s, l'IA recule, réessaie, puis est remise en piste.
+  checkBlocked() {
+    const { stalledSteps, reverseSteps, resetSteps } = RACE;
+    const wasReversing = this.isReversing;
+    this.isReversing = this.stalledSteps > stalledSteps && this.stalledSteps <= stalledSteps + reverseSteps;
+    this.keepsNose = this.stalledSteps > stalledSteps;
+    if (this.isReversing && !wasReversing) this.blockedCount++;
+    if (this.stalledSteps <= resetSteps) return;
+    this.resetCount++;
+    this.needsReset = true;
   }
 
   // Remplit les entrées du réseau : proximité des murs (0 = loin, 1 = contre le mur), puis vitesse.

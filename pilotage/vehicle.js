@@ -190,10 +190,10 @@ class Vehicle {
     return this.steer(push.setMag(this.maxSpeed));
   }
 
-  closestPointOnSegment(a, b) {
+  closestPointOnSegment(a, b, position = this.pos) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const t = ((this.pos.x - a.x) * dx + (this.pos.y - a.y) * dy) / (dx * dx + dy * dy);
+    const t = ((position.x - a.x) * dx + (position.y - a.y) * dy) / (dx * dx + dy * dy);
     const clamped = Math.max(0, Math.min(1, t));
     return createVector(a.x + clamped * dx, a.y + clamped * dy);
   }

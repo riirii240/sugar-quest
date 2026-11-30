@@ -20,6 +20,7 @@ class Car extends Vehicle {
     // Dernier progrès constaté, pour repérer une voiture bloquée
     this.progressStep = 0;
     this.progressDistance = this.distance;
+    this.keepsNose = false; // vrai pendant une marche arrière : le cap ne se retourne pas
     this.needsReset = false;
     this.resetAhead = 0; // points de la ligne centrale entre la voiture et sa remise en piste
   }
@@ -59,7 +60,7 @@ class Car extends Vehicle {
     const velocity = p5.Vector.add(this.vel, this.acc).limit(this.maxSpeed);
     const excess = velocity.dot(outward) - room * RACE.wallSoftness;
     if (excess <= 0) return createVector(0, 0);
-    const friction = room < 1 ? RACE.wallFriction : 1;
+    const friction = room < RACE.wallRoom ? RACE.wallFriction : 1;
     const desired = p5.Vector.sub(velocity, p5.Vector.mult(outward, excess)).mult(friction);
     return desired.sub(this.vel).sub(this.acc).limit(RACE.wallForce);
   }
@@ -76,8 +77,12 @@ class Car extends Vehicle {
     super.update();
     this.steps++;
     const minSpeed = 0.05; // à l'arrêt, on garde le dernier cap
-    if (this.vel.mag() > minSpeed) this.heading = this.vel.heading();
+    if (this.vel.mag() > minSpeed) this.heading = this.vel.heading() + (this.isMovingBackwards ? PI : 0);
     this.measureProgress();
+  }
+
+  get isMovingBackwards() {
+    return this.keepsNose && Math.cos(this.vel.heading() - this.heading) < 0;
   }
 
   measureProgress() {

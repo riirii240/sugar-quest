@@ -103,6 +103,35 @@ const tests = {
     settings.circuit = "berlingot"; restartTraining();
     return cars.length === 3 && cars.every((car) => car.hasFinished);
   })`,
+  "souris : la cible est 15 à 25 points après le point de piste le plus proche, selon la vitesse": `(() => {
+    startRace(BrainArchive.provided("berlingot", 3)); const { player, mouseTarget } = race;
+    const c = track.centers[(player.index + 4) % track.count]; mouseTarget.aimAt(c.x, c.y);
+    const slow = mouseTarget.pointsAhead; player.vel.set(CAR.maxSpeed, 0); const fast = mouseTarget.pointsAhead;
+    showTraining();
+    return slow === 19 && fast === 29;
+  })()`,
+  "IA bloquée 1,5 s : elle recule sans se retourner, puis est replacée si elle reste bloquée": `(() => {
+    startRace(BrainArchive.provided("berlingot", 3)); race.countdown = 0; const car = race.cars[0];
+    race.cars = [car, race.player]; car.brain.weights.fill(0); car.brain.weights[car.brain.weights.length - 9] = -9; // immobile
+    for (let i = 0; i < 88; i++) simulate(race);
+    const before = car.blockedCount; const start = car.pos.copy(); const nose = car.heading;
+    for (let i = 0; i < 40; i++) simulate(race);
+    const moved = p5.Vector.sub(car.pos, start).dot(p5.Vector.fromAngle(nose));
+    const turned = Math.abs(Math.sin(car.heading - nose)) < 0.6 && Math.cos(car.heading - nose) > 0;
+    for (let i = 0; i < 130; i++) simulate(race);
+    const ok = before === 0 && moved < -15 && turned && car.blockedCount === 1 && car.resetCount === 1;
+    showTraining();
+    return ok;
+  })()`,
+  "frotter une bordure ralentit": `(() => {
+    startRace(BrainArchive.provided("berlingot", 3)); race.countdown = 0; const { player } = race; race.cars = [player];
+    const speed = (wheel) => { player.pos.set(track.centers[20]); player.index = 20; player.heading = track.headingAt(20); player.vel.set(p5.Vector.fromAngle(player.heading, 4));
+      player.press("up", true); player.press("right", wheel); player.press("left", false);
+      for (let i = 0; i < 45; i++) simulate(race); return player.vel.mag(); };
+    const clean = speed(false), rub = speed(true);
+    showTraining();
+    return rub < clean * 0.75;
+  })()`,
   "touche D et case restent synchronisées": `(() => {
     const press = () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "d" })); };

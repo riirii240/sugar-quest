@@ -1,6 +1,7 @@
 // La tête du serpent : elle arrive vers la cible, en tournant large pour ne pas se mordre.
 class SnakeHead extends Vehicle {
   static avoidWeight = 3;
+  static vSpeedScale = 0.75; // en V, la tête va 25 % moins vite
 
   constructor(x, y) {
     super(x, y);
@@ -12,14 +13,16 @@ class SnakeHead extends Vehicle {
     this.heading = 0;
     this.formationHeading = 0;         // cap lissé : les bras du V ne sautent pas
     this.isMouthOpen = false;
+    this.showsV(1, false);
   }
 
   applyBehaviors(world) {
-    this.maxSpeed = world.settings.headSpeed;
+    this.maxSpeed = world.settings.headSpeed * (world.snake.isV ? SnakeHead.vSpeedScale : 1);
     this.maxForce = world.settings.headForce;
     this.isMouthOpen = world.food.some((food) => this.distanceSqTo(food) < (this.r * 4) ** 2);
     this.applyWeighted(this.arriveTurning(world.target), 1, "#2f9e6e");
     this.applyWeighted(this.avoid(world.obstacles), SnakeHead.avoidWeight, "#ffd23f");
+    this.applyWeighted(this.keepOut(world.obstacles, 0), 1, "#8d5524"); // en dernier
   }
 
   // Comportement propre à la tête : arrive vers la cible, dans une direction proche de son cap.
@@ -30,6 +33,12 @@ class SnakeHead extends Vehicle {
     if (distance < this.r || Math.abs(gap) < this.maxTurn) return this.arrive(target);
     const turn = this.heading + Math.sign(gap) * this.maxTurn;
     return this.arrive(p5.Vector.fromAngle(turn, distance).add(this.pos));
+  }
+
+  // Ce que la jauge sous la tête doit montrer.
+  showsV(gauge, isV) {
+    this.gauge = gauge;
+    this.isGaugeUsed = isV;
   }
 
   // Écart entre deux angles, entre -PI et PI.
@@ -59,7 +68,23 @@ class SnakeHead extends Vehicle {
     ellipse(0, 0, this.r * 2.3, this.r * 2);
     this.drawFace();
     pop();
+    this.showGauge();
     if (Vehicle.debug) this.drawDebug();
+  }
+
+  // Orange : le V se vide. Gris : recharge. Vert : prêt.
+  showGauge() {
+    const size = { w: 46, h: 8 };
+    push();
+    translate(this.pos.x - size.w / 2, this.pos.y + this.r + 12);
+    stroke("#2f7d62");
+    strokeWeight(2);
+    fill("white");
+    rect(0, 0, size.w, size.h, 4);
+    noStroke();
+    fill(this.isGaugeUsed ? "#ff9f43" : this.gauge < 1 ? "#b9b3c9" : "#3cbf7f");
+    rect(1, 1, (size.w - 2) * this.gauge, size.h - 2, 3);
+    pop();
   }
 
   // Langue en ruban de réglisse, qui sort quand un bonbon est proche

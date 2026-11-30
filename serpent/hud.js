@@ -5,6 +5,7 @@ class Hud {
     this.level = select("#hud-level");
     this.length = select("#hud-length");
     this.formation = select("#hud-formation");
+    this.wave = select("#hud-wave");
     this.fps = select("#hud-fps");
     this.bar = select("#hud-bar");
     this.overlay = select("#overlay");
@@ -16,7 +17,8 @@ class Hud {
     const { snake, level } = game;
     this.write(this.level, `${game.levelIndex + 1}. ${level.name}`);
     this.write(this.length, `${snake.length} / ${level.goal}`);
-    this.write(this.formation, `Formation <b>${snake.isV ? "V" : "file"}</b>`);
+    this.write(this.formation, this.formationText(snake));
+    this.write(this.wave, this.waveText(game));
     this.write(this.fps, Vehicle.debug ? `${Math.round(frameRate())} FPS` : "");
     const progress = Math.min(100, Math.round(100 * snake.length / level.goal));
     if (this.shown.progress !== progress) {
@@ -24,6 +26,16 @@ class Hud {
       this.bar.style("width", `${progress}%`);
     }
     this.refreshScreen(game);
+  }
+
+  formationText(snake) {
+    if (snake.isV) return `<b>V</b> : ${Math.ceil(snake.vLeft / FRAMES_PER_SECOND)} s`;
+    const { rechargeLeft } = snake;
+    return rechargeLeft > 0 ? `V dans ${Math.ceil(rechargeLeft / FRAMES_PER_SECOND)} s` : "V prêt (<b>F</b>)";
+  }
+
+  waveText({ level, wave }) {
+    return level.waves.length > 0 ? `Vague <b>${wave + 1} / ${level.waves.length + 1}</b>` : "";
   }
 
   // On ne touche au DOM que si le texte a changé.
@@ -60,11 +72,11 @@ class Hud {
   showMenu(game) {
     this.addText("h1", "Serpent Gourmand");
     this.addText("p", "Mange les bonbons pour grandir. Évite les coccinelles, et garde ta queue loin des hérissons.");
-    this.addText("p", "<kbd>Souris</kbd>, <kbd>Flèches</kbd> ou <kbd>ZQSD</kbd> diriger · <kbd>F</kbd> formation en V : tous les anneaux mangent");
+    this.addText("p", "<kbd>Souris</kbd>, <kbd>Flèches</kbd> ou <kbd>ZQSD</kbd> diriger · <kbd>F</kbd> V de 4 s : tous les anneaux mangent, mais un anneau touché est perdu");
     const cards = createDiv().parent(this.overlay).class("cards");
     LEVELS.forEach((level, index) => {
       const label = `<b>${index + 1}. ${level.name}</b><span>longueur ${level.goal}</span>` +
-        `<span>${level.enemies} ennemis · ${level.obstacles.length} obstacles</span>`;
+        `<span>${level.enemies} ennemis${level.waves.length > 0 ? ` puis ${level.enemies + level.waves.length}` : ""} · ${level.obstacles.length} obstacles</span>`;
       const className = index === game.levelIndex ? "card chosen" : "card";
       this.addButton(label, () => this.actions.play(index), cards, className);
     });

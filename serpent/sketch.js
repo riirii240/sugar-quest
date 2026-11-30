@@ -57,17 +57,18 @@ function releaseFocus() {
 function draw() {
   game.scenery.show();
   game.beginStep();
-  game.snake.showOutline();
+  panel.follow("enemyCount"); // une vague a pu arriver
 
-  // Boucle canonique du cours
-  for (const vehicle of game.vehicles) {
-    if (game.canMove(vehicle)) {
-      vehicle.applyBehaviors(game);
-      vehicle.update();
-      vehicle.edges();
-    }
-    vehicle.show();
+  // Boucle canonique du cours. Le dessin vient après tous les déplacements : le corps relie des positions à jour.
+  const { vehicles } = game;
+  for (const vehicle of vehicles) {
+    if (!game.canMove(vehicle)) continue;
+    vehicle.applyBehaviors(game);
+    vehicle.update();
+    vehicle.edges();
   }
+  game.snake.showOutline();
+  for (const vehicle of vehicles) vehicle.show();
 
   game.endStep();
   hud.refresh(game);

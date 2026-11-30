@@ -3,8 +3,7 @@ class Hedgehog extends Enemy {
   static patrolSpeed = 1.7;
   static restFrames = 180; // temps sans piquer après une piqûre
 
-  constructor(path) {
-    const start = path.points[0];
+  constructor(path, start) {
     super(start.x, start.y, Hedgehog.patrolSpeed, 0.16);
     this.path = path;
     this.restLeft = 0;

@@ -1,8 +1,11 @@
-// Cible du mode souris : elle rejoint, par une force, un point du circuit situé devant la souris.
+/**
+ * Cible du mode souris : elle rejoint, par une force, le point de piste le plus proche de la souris,
+ * projeté 15 à 25 points plus loin selon la vitesse.
+ */
 class MouseTarget extends Vehicle {
-  static lead = 2;      // points de la ligne centrale devant la souris
-  static nearest = 3;   // fenêtre de recherche devant la voiture, en points
-  static farthest = 6;
+  static minLead = 15;   // points de la ligne centrale entre la souris et la cible, à l'arrêt
+  static maxLead = 25;   // et à pleine vitesse
+  static brakeLead = 3;  // la souris est derrière : la cible reste juste devant la voiture
 
   constructor(track, car) {
     super(car.pos.x, car.pos.y, 30, 10);
@@ -18,19 +21,29 @@ class MouseTarget extends Vehicle {
     this.mouse.set(x, y);
   }
 
-  // Le point du circuit le plus proche de la souris, cherché seulement devant la voiture.
-  roadPoint() {
-    const { centers, count } = this.track;
-    let best = MouseTarget.nearest;
+  // Indice du point de la ligne centrale le plus proche de la souris.
+  nearestIndex() {
+    let best = 0;
     let bestSq = Infinity;
-    for (let offset = MouseTarget.nearest; offset <= MouseTarget.farthest; offset++) {
-      const center = centers[(this.car.index + offset) % count];
+    this.track.centers.forEach((center, i) => {
       const distanceSq = (center.x - this.mouse.x) ** 2 + (center.y - this.mouse.y) ** 2;
-      if (distanceSq >= bestSq) continue;
+      if (distanceSq >= bestSq) return;
       bestSq = distanceSq;
-      best = offset;
-    }
-    return centers[(this.car.index + best + MouseTarget.lead) % count];
+      best = i;
+    });
+    return best;
+  }
+
+  // Nombre de points entre la voiture et la cible, vers l'avant.
+  get pointsAhead() {
+    const { count } = this.track;
+    const lead = Math.round(lerp(MouseTarget.minLead, MouseTarget.maxLead, this.car.vel.mag() / this.car.maxSpeed));
+    const ahead = (this.nearestIndex() + lead - this.car.index + 2 * count) % count;
+    return ahead > count / 2 ? MouseTarget.brakeLead : ahead;
+  }
+
+  roadPoint() {
+    return this.track.centers[(this.car.index + this.pointsAhead) % this.track.count];
   }
 
   applyBehaviors() {

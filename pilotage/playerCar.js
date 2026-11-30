@@ -42,18 +42,39 @@ class PlayerCar extends Car {
     return this.steer(p5.Vector.fromAngle(this.heading + wheel * yaw, wanted));
   }
 
-  // Mode souris : seek vers le point du circuit. Plus ce point est proche ou de côté, plus on ralentit.
+  /**
+   * Mode souris : seek vers la cible, ou vers le dernier point de piste visible avant elle si un virage la cache.
+   * Plus la cible est proche, ou de côté, plus on ralentit.
+   */
   driveTo(target) {
-    const gap = p5.Vector.sub(target.pos, this.pos);
+    const ahead = target.pointsAhead;
+    const point = this.visiblePoint(ahead);
+    const gap = p5.Vector.sub(point, this.pos);
     const difference = gap.heading() - this.heading;
     const turn = Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference)));
-    const reach = constrain(gap.mag() / PLAYER.mouseFullSpeedDistance, 0, 1);
+    const reach = constrain(ahead * this.track.spacing / PLAYER.mouseFullSpeedDistance, 0, 1);
     const corner = constrain(1 - PLAYER.cornerSlowdown * turn, PLAYER.cornerMinSpeed, 1);
     const change = constrain(CAR.maxSpeed * reach * corner - this.vel.mag(), -CAR.braking, PLAYER.acceleration);
     this.maxSpeed = Math.max(PLAYER.creepSpeed, this.vel.mag() + change);
-    const force = this.seek(target);
+    const force = this.seek(point);
     this.maxSpeed = CAR.maxSpeed;
     return force;
+  }
+
+  // Le plus loin des « ahead » points suivants que l'on peut viser sans sortir de la piste.
+  visiblePoint(ahead) {
+    const { centers, count } = this.track;
+    const limit = TRACK.width / 2 - this.r - PLAYER.sightMargin;
+    let best = centers[(this.index + Math.min(ahead, 2)) % count];
+    for (let offset = 3; offset <= Math.min(ahead, MouseTarget.maxLead); offset++) {
+      const point = centers[(this.index + offset) % count];
+      for (let between = 1; between < offset; between++) {
+        const center = centers[(this.index + between) % count];
+        if (this.closestPointOnSegment(this.pos, point, center).dist(center) > limit) return best;
+      }
+      best = point;
+    }
+    return best;
   }
 
   // =========================================================================

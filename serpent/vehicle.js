@@ -10,7 +10,7 @@
  *   5. applyBehaviors est redéfini par chaque sous-classe (R3).
  *
  * Par rapport à berger/vehicle.js, deux comportements du cours sont ajoutés : le paramètre d de arrive
- * (TP 3-Arrival) et follow (TP 5-3-PathFollowingComplex).
+ * (TP 3-Arrival) et follow (TP 5-3-PathFollowingComplex). keepOut est propre à ce jeu.
  */
 class Vehicle {
   static debug = false;
@@ -216,6 +216,26 @@ class Vehicle {
     }
     if (push.magSq() === 0) return push;
     return this.steer(push.setMag(this.maxSpeed));
+  }
+
+  /**
+   * Contact : retire la part de la vitesse qui ferait entrer le véhicule dans un obstacle. Force = désirée − vitesse (R4).
+   * À appliquer en dernier : la vitesse tient compte des forces déjà reçues. Rien n'est ajouté loin des obstacles.
+   */
+  keepOut(obstacles, margin) {
+    const softness = 0.3;
+    const velocity = p5.Vector.add(this.vel, this.acc).limit(this.maxSpeed);
+    const desired = velocity.copy();
+    for (const obstacle of obstacles) {
+      const away = p5.Vector.sub(this.pos, obstacle.pos);
+      const room = away.mag() - obstacle.r - this.r - margin;
+      if (room > this.maxSpeed / softness) continue;
+      away.normalize();
+      const excess = -desired.dot(away) - room * softness;
+      if (excess > 0) desired.add(away.mult(excess));
+    }
+    if (desired.equals(velocity)) return createVector(0, 0);
+    return desired.sub(this.vel).sub(this.acc);
   }
 
   // Même idée pour des segments { a, b } : on s'éloigne du point le plus proche de chaque clôture.

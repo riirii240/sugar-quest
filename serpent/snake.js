@@ -4,17 +4,22 @@
  */
 class Snake {
   static safeRings = 8;         // la tête peut toucher ces premiers anneaux sans danger
-  static biteScale = 0.42;      // part des rayons qui doit se chevaucher pour mordre
-  static settleFrames = 100;    // temps laissé aux anneaux pour reformer la file
-  static vAngle = 0.62;         // demi-ouverture du V, en radians
+  static biteScale = 0.38;      // part des rayons qui doit se chevaucher pour mordre
+  static settleFrames = 40;     // temps laissé aux anneaux pour reformer la file
+  static vAngle = 0.5;          // demi-ouverture du V, en radians
   static vGap = 30;
-  static vLength = 300;         // longueur maximale d'un bras
+  static vLength = 130;         // longueur maximale d'un bras
+  static vFrames = 240;         // durée du V : 4 s
+  static rechargeFrames = 360;  // puis 6 s de recharge
+  static slotMargin = 8;
 
   constructor(x, y, ringCount, gap) {
     this.head = new SnakeHead(x, y);
     this.rings = Array.from({ length: ringCount }, (_, i) => new SnakeRing(x - (i + 1) * gap, y));
     this.isV = false;
     this.settleLeft = 0;
+    this.vLeft = 0;
+    this.rechargeLeft = 0;
     this.relink();
   }
 
@@ -52,15 +57,54 @@ class Snake {
     return lost;
   }
 
-  toggleV() {
-    this.isV = !this.isV;
-    this.settleLeft = Snake.settleFrames;
+  // Retire un seul anneau : les suivants se raccrochent.
+  lose(ring) {
+    this.rings.splice(this.rings.indexOf(ring), 1);
+    this.relink();
   }
 
-  // Avant chaque image : les places du V suivent la tête.
-  beginStep() {
+  // Sans effet pendant la recharge. Toute sortie du V, même avant la fin, lance une recharge complète.
+  toggleV() {
+    if (this.isV) this.leaveV();
+    else if (this.rechargeLeft === 0) {
+      this.isV = true;
+      this.vLeft = Snake.vFrames;
+    }
+  }
+
+  leaveV() {
+    this.isV = false;
+    this.settleLeft = Snake.settleFrames;
+    this.rechargeLeft = Snake.rechargeFrames;
+  }
+
+  // Jauge du V, entre 0 et 1 : temps restant, ou recharge.
+  get gauge() {
+    return this.isV ? this.vLeft / Snake.vFrames : 1 - this.rechargeLeft / Snake.rechargeFrames;
+  }
+
+  // Avant chaque image : durées du V, et places qui suivent la tête.
+  beginStep(obstacles) {
     if (this.settleLeft > 0) this.settleLeft--;
-    this.rings.forEach((ring, i) => { ring.slot = this.isV ? this.slotOf(i) : null; });
+    if (this.rechargeLeft > 0) this.rechargeLeft--;
+    if (this.isV) {
+      if (this.vLeft === 0) this.leaveV();
+      else this.vLeft--;
+    }
+    this.rings.forEach((ring, i) => {
+      ring.slot = this.isV ? this.freeSlot(this.slotOf(i), ring.r, obstacles) : null;
+    });
+    this.head.showsV(this.gauge, this.isV);
+  }
+
+  // Une place reste dans le monde et hors des obstacles.
+  freeSlot(slot, radius, obstacles) {
+    for (const obstacle of obstacles) {
+      const away = p5.Vector.sub(slot, obstacle.pos);
+      const reach = obstacle.r + radius + Snake.slotMargin;
+      if (away.mag() < reach) slot = away.setMag(reach).add(obstacle.pos);
+    }
+    return createVector(constrain(slot.x, radius, width - radius), constrain(slot.y, radius, height - radius));
   }
 
   // Un anneau sur deux dans chaque bras, de plus en plus loin derrière la tête.

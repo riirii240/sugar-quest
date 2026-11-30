@@ -24,9 +24,10 @@ class Game {
     if (this.scenery) this.scenery.dispose();
     this.scenery = new Scenery(this.level.colors);
     this.obstacles = this.level.obstacles.map(({ x, y, r, kind }) => new Obstacle(x, y, r, kind));
-    this.paths = this.level.paths.map((points) => new PatrolPath(points));
+    // Vérification au chargement : aucun chemin ne traverse un obstacle.
+    this.paths = this.level.zones.map((zone) => PatrolPath.generate(zone, this.obstacles));
 
-    const start = { x: 260, y: WORLD_HEIGHT / 2 };
+    const start = { x: 360, y: WORLD_HEIGHT / 2 };
     this.snake = new Snake(start.x, start.y, this.level.startRings, this.settings.ringGap);
     this.target = new CursorTarget(start.x + 40, start.y);
     this.enemies = [];
@@ -37,6 +38,8 @@ class Game {
     this.particles = [];
 
     this.graceLeft = Game.graceFrames;
+    this.steps = 0;
+    this.wave = 0;
     this.eaten = 0;
     this.state = "menu"; // "menu", "playing", "paused", "won" ou "lost"
     this.reason = "";
@@ -73,13 +76,15 @@ class Game {
   // =========================================================================
   beginStep() {
     if (!this.isPlaying) return;
+    this.startWaves();
     this.syncEnemies();
-    this.snake.beginStep();
+    this.snake.beginStep(this.obstacles);
   }
 
   endStep() {
     this.particles = this.particles.filter((particle) => !particle.isDead);
     if (!this.isPlaying) return;
+    this.steps++;
     if (this.graceLeft > 0) this.graceLeft--;
     this.eat();
     this.cut();
@@ -99,6 +104,15 @@ class Game {
     return place;
   }
 
+  // Un ennemi de plus à chaque vague du niveau.
+  startWaves() {
+    const { waves } = this.level;
+    while (this.wave < waves.length && this.steps >= waves[this.wave] * FRAMES_PER_SECOND) {
+      this.wave++;
+      this.settings.enemyCount++;
+    }
+  }
+
   // Le nombre d'ennemis peut changer en direct depuis le panneau.
   syncEnemies() {
     while (this.enemies.length > this.settings.enemyCount) this.enemies.pop();
@@ -108,8 +122,8 @@ class Game {
   // Les ennemis du niveau ont une place prévue ; ceux du curseur apparaissent loin de la tête.
   createEnemy(index) {
     const { roster } = this.level;
-    const { kind, x, y, path } = roster[index % roster.length];
-    if (kind === "hedgehog") return new Hedgehog(this.paths[path]);
+    const { kind, x, y, zone } = roster[index % roster.length];
+    if (kind === "hedgehog") return new Hedgehog(this.paths[zone], this.paths[zone].farthestCorner(this.snake.head.pos));
     const place = index < roster.length && this.state !== "playing" ? { x, y } : this.freePlace(Game.enemyDistance);
     return new Ladybug(place.x, place.y);
   }
@@ -136,6 +150,10 @@ class Game {
   // Un hérisson coupe le serpent à l'anneau touché. Un anneau perdu sur deux redevient un bonbon.
   cut() {
     if (this.graceLeft > 0) return;
+    if (this.snake.isV) {
+      this.loseTouchedRings();
+      return;
+    }
     for (const enemy of this.enemies) {
       const ring = this.snake.rings.find((other) => enemy.pricks(other));
       if (!ring) continue;
@@ -144,6 +162,15 @@ class Game {
         this.particles.push(...Particle.burst(lost.pos.x, lost.pos.y, lost.tint, 5));
         if (i % 2 === 1) this.food.push(new Food(lost.pos.x, lost.pos.y));
       });
+    }
+  }
+
+  // En V, chaque anneau touché par un ennemi est perdu, sans couper les autres.
+  loseTouchedRings() {
+    const lost = this.snake.rings.filter((ring) => this.enemies.some((enemy) => enemy.touches(ring)));
+    for (const ring of lost) {
+      this.snake.lose(ring);
+      this.particles.push(...Particle.burst(ring.pos.x, ring.pos.y, ring.tint, 8));
     }
   }
 

@@ -49,8 +49,8 @@ class Race {
     }
     this.steps++;
     for (const car of this.running) {
-      // Une IA bloquée est remise en piste, le joueur décide lui-même avec R.
-      if (car !== this.player && car.stalledSteps > RACE.stalledSteps) car.needsReset = true;
+      // Le joueur décide lui-même avec R.
+      if (car !== this.player) car.checkBlocked();
       if (car.laps < RACE.laps) continue;
       car.finishSteps = this.steps;
       this.finishers.push(car);

@@ -32,7 +32,7 @@ header b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .bar { width: 110px; height: 12px; border-radius: 6px; background: #dcefe4; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: #58b98a; border-radius: 6px; }
 .keys { margin-left: auto; font-size: 0.9rem; color: #7a6a8c; }
-#hud-formation { min-width: 110px; }
+#hud-formation { min-width: 90px; }
 #hud-fps { min-width: 60px; color: #7a6a8c; }
 kbd {
   padding: 1px 7px;

@@ -8,18 +8,20 @@ const WORLD_HEIGHT = 750;
 const FRAMES_PER_SECOND = 60;
 
 /*
- * enemies : nombre d'ennemis au départ. Le curseur peut en ajouter, pris dans l'ordre de roster (en boucle).
- * paths : boucles de patrouille des hérissons. Chaque hérisson de roster donne l'indice de la sienne.
+ * enemies : nombre d'ennemis au départ. waves : instants, en secondes, où un ennemi de plus arrive.
+ * Le curseur peut aussi en ajouter. Ils sont pris dans l'ordre de roster (en boucle).
+ * zones : où tirer les chemins de patrouille (centre et dimensions). Chaque hérisson de roster donne l'indice de sa zone.
  */
 const LEVELS = Object.freeze([
   {
     name: "Jardin",
     goal: 15,
     startRings: 5,
-    food: 9,
+    food: 7,
     enemies: 2,
-    roster: [{ kind: "ladybug", x: 1080, y: 110 }, { kind: "hedgehog", path: 0 }],
-    paths: [[[760, 110], [1090, 250], [1060, 620], [740, 650]]],
+    waves: [],
+    roster: [{ kind: "ladybug", x: 1080, y: 110 }, { kind: "hedgehog", zone: 0 }],
+    zones: [{ x: 900, y: 385, w: 480, h: 620 }],
     obstacles: [
       { x: 420, y: 190, r: 40, kind: "fleur" },
       { x: 590, y: 480, r: 34, kind: "rocher" },
@@ -33,14 +35,12 @@ const LEVELS = Object.freeze([
     startRings: 8,
     food: 12,
     enemies: 3,
+    waves: [18],
     roster: [
-      { kind: "ladybug", x: 1090, y: 100 }, { kind: "hedgehog", path: 0 },
-      { kind: "ladybug", x: 1090, y: 660 }, { kind: "hedgehog", path: 1 }
+      { kind: "ladybug", x: 1090, y: 100 }, { kind: "hedgehog", zone: 0 },
+      { kind: "ladybug", x: 1090, y: 660 }, { kind: "hedgehog", zone: 1 }
     ],
-    paths: [
-      [[720, 90], [1120, 130], [1100, 330], [760, 320]],
-      [[560, 460], [1080, 450], [1110, 640], [600, 670]]
-    ],
+    zones: [{ x: 900, y: 215, w: 520, h: 330 }, { x: 800, y: 560, w: 640, h: 320 }],
     obstacles: [
       { x: 330, y: 170, r: 38, kind: "fleur" },
       { x: 560, y: 230, r: 32, kind: "rocher" },
@@ -55,19 +55,15 @@ const LEVELS = Object.freeze([
     name: "Clair de lune",
     goal: 40,
     startRings: 18,
-    food: 15,
-    enemies: 5,
+    food: 18,
+    enemies: 3,
+    waves: [30, 60],
     roster: [
-      { kind: "ladybug", x: 1090, y: 100 }, { kind: "hedgehog", path: 0 },
-      { kind: "ladybug", x: 1090, y: 660 }, { kind: "hedgehog", path: 1 },
-      { kind: "hedgehog", path: 2 }, { kind: "hedgehog", path: 3 }
+      { kind: "ladybug", x: 1090, y: 100 }, { kind: "hedgehog", zone: 0 },
+      { kind: "ladybug", x: 1090, y: 660 }, { kind: "hedgehog", zone: 1 },
+      { kind: "hedgehog", zone: 2 }, { kind: "hedgehog", zone: 3 }
     ],
-    paths: [
-      [[700, 80], [1120, 110], [1120, 300], [720, 290]],
-      [[700, 480], [1110, 450], [1120, 660], [680, 670]],
-      [[130, 90], [520, 90], [470, 270], [140, 260]],
-      [[180, 480], [430, 470], [430, 690], [170, 700]]
-    ],
+    zones: [{ x: 900, y: 200, w: 540, h: 330 }, { x: 880, y: 560, w: 560, h: 330 }, { x: 330, y: 190, w: 480, h: 280 }, { x: 300, y: 590, w: 420, h: 300 }],
     obstacles: [
       { x: 300, y: 180, r: 32, kind: "fleur" },
       { x: 590, y: 300, r: 32, kind: "rocher" },
@@ -75,7 +71,7 @@ const LEVELS = Object.freeze([
       { x: 900, y: 570, r: 38, kind: "fleur" },
       { x: 500, y: 560, r: 36, kind: "rocher" },
       { x: 305, y: 585, r: 34, kind: "fleur" },
-      { x: 130, y: 400, r: 26, kind: "rocher" },
+      { x: 120, y: 480, r: 26, kind: "rocher" },
       { x: 830, y: 385, r: 26, kind: "rocher" },
       { x: 1080, y: 380, r: 26, kind: "rocher" }
     ],

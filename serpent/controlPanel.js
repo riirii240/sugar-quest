@@ -73,6 +73,12 @@ class ControlPanel {
     }
   }
 
+  // Met un curseur d'accord avec sa valeur si le jeu l'a changée.
+  follow(key) {
+    if (this.rows.get(key).slider.value() === this.settings[key]) return;
+    this.refresh();
+  }
+
   reset() {
     const { enemyCount, controls } = this.settings;
     Object.assign(this.settings, this.defaults, { enemyCount, controls });

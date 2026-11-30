@@ -73,11 +73,11 @@ const tests = {
       hog.path.points.forEach((p, k) => { if (hog.pos.dist(p) < 60) seen[h].add(k); });
       worst = Math.max(worst, Math.min(...hog.path.points.map((a, k) => hog.pos.dist(hog.closestPointOnSegment(a, hog.path.points[(k + 1) % hog.path.points.length])))));
     });
-    return hogs.length === [1, 1, 3][level] && seen.every((s) => s.size === 4) && worst < 60;
+    return hogs.length === [1, 1, 1][level] && seen.every((s, h) => s.size === hogs[h].path.points.length) && worst < 45;
   })`,
   "le hérisson coupe le serpent à l'anneau touché, puis se repose": `(() => {
     prepare(0, 12); game.target.aimAt(700, 375); run(120);
-    const ring = game.snake.rings[6]; const hog = new Hedgehog(new PatrolPath([[0, 0], [1, 1]]));
+    const ring = game.snake.rings[6]; const hog = new Hedgehog(new PatrolPath([[0, 0], [1, 1]]), createVector(0, 0));
     hog.pos.set(ring.pos.x, ring.pos.y + 14); game.enemies = [hog]; settings.enemyCount = 1; game.cut();
     return game.snake.length < 12 && game.snake.length >= 5 && game.snake.length <= 6 && hog.restLeft > 0 && !hog.pricks(game.snake.rings[0]);
   })()`,
@@ -86,7 +86,7 @@ const tests = {
     game.snake.head.pos.set(260, 378); let closest = Infinity;
     game.target.aimAt(900, 375); run(400, () => { closest = Math.min(closest, game.snake.head.pos.dist(game.obstacles[0].pos)); });
     const passed = game.snake.head.pos.x > 850;
-    const hog = new Hedgehog(new PatrolPath([[300, 335], [700, 335], [700, 700], [300, 700]])); let hogClosest = Infinity; let maxX = 0;
+    const hog = new Hedgehog(new PatrolPath([[300, 335], [700, 335], [700, 700], [300, 700]]), createVector(300, 335)); let hogClosest = Infinity; let maxX = 0;
     for (let i = 0; i < 500; i++) { hog.applyBehaviors({ obstacles: game.obstacles, enemies: [] }); hog.update();
       hogClosest = Math.min(hogClosest, hog.pos.dist(game.obstacles[0].pos)); maxX = Math.max(maxX, hog.pos.x); }
     return passed && closest > 40 && hogClosest > 40 && maxX > 650;
@@ -95,7 +95,7 @@ const tests = {
     prepare(0, 14); game.target.aimAt(800, 375); run(150);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "f", code: "KeyF", keyCode: 70 }));
     window.dispatchEvent(new KeyboardEvent("keyup", { key: "f", code: "KeyF", keyCode: 70 }));
-    run(250);
+    run(200);
     const inV = game.snake.isV && game.snake.rings.every((ring) => ring.pos.dist(ring.slot) < 14);
     const last = game.snake.rings[13]; game.food.push(new Food(last.pos.x, last.pos.y)); redraw();
     const ate = game.snake.length === 15;
@@ -103,6 +103,44 @@ const tests = {
     const line = game.snake.rings.every((ring) => ring.slot === null && ring.pos.dist(ring.previous.pos) < 30);
     return inV && ate && line && game.state === "playing";
   })()`,
+  "V : 4 s au maximum, tête 25 % plus lente, 6 s de recharge même après une sortie volontaire": `(() => {
+    prepare(0, 10); const { snake } = game; const heading = () => game.target.aimAt(snake.head.pos.x < 600 ? 1100 : 100, 375);
+    game.target.aimAt(1150, 375); run(60); const fast = snake.head.vel.mag();
+    snake.toggleV(); run(90); const slow = snake.head.vel.mag(); let frames = 91; game.target.aimAt(100, 375);
+    while (snake.isV && frames < 1000) { redraw(); frames++; }
+    snake.toggleV(); const blocked = !snake.isV; let wait = 0;
+    while (!snake.isV && wait < 1000) { redraw(); wait++; snake.toggleV(); }
+    run(10); snake.toggleV(); const again = !snake.isV && snake.rechargeLeft === Snake.rechargeFrames;
+    return Math.abs(slow / fast - 0.75) < 0.02 && Math.abs(frames - 241) <= 2 && blocked && Math.abs(wait - 360) <= 2 && again;
+  })()`,
+  "V : un anneau touché par une coccinelle ou un hérisson est perdu, seul": `["bug", "hog"].every((kind) => {
+    prepare(0, 12); game.target.aimAt(700, 375); run(60); game.snake.toggleV(); run(120);
+    const ring = game.snake.rings[11]; const others = game.snake.rings.filter((r) => r !== ring);
+    const enemy = kind === "bug" ? new Ladybug(0, 0) : new Hedgehog(new PatrolPath([[0, 0], [1, 1]]), createVector(0, 0));
+    enemy.r = 3; enemy.pos.set(ring.pos); game.enemies = [enemy]; game.cut();
+    return game.snake.length === 11 && others.every((r) => game.snake.rings.includes(r)) && game.state === "playing";
+  })`,
+  "vagues du niveau 3 : un ennemi de plus à chaque instant prévu, et le curseur suit": `(() => {
+    playLevel(2); const start = game.enemies.length; const counts = LEVELS[2].waves.map((seconds) => {
+      game.steps = seconds * 60 - 1; game.graceLeft = 1e6; redraw(); const before = game.enemies.length; game.steps = seconds * 60; redraw();
+      const far = game.enemies[game.enemies.length - 1].pos.dist(game.snake.head.pos) > 200;
+      return game.enemies.length === before + 1 && far && panel.rows.get("enemyCount").slider.value() === game.enemies.length; });
+    return start === LEVELS[2].enemies && counts.every(Boolean);
+  })()`,
+  "chemins générés : jamais à travers un obstacle (200 chargements par niveau)": `[0, 1, 2].every((level) => {
+    for (let i = 0; i < 200; i++) {
+      const obstacles = LEVELS[level].obstacles.map(({ x, y, r, kind }) => new Obstacle(x, y, r, kind));
+      for (const zone of LEVELS[level].zones) {
+        const path = PatrolPath.generate(zone, obstacles);
+        for (let t = 0; t < path.points.length * 50; t++) {
+          const a = path.points[Math.floor(t / 50)], b = path.points[(Math.floor(t / 50) + 1) % path.points.length];
+          const x = lerp(a.x, b.x, t % 50 / 50), y = lerp(a.y, b.y, t % 50 / 50);
+          if (obstacles.some((o) => Math.hypot(o.pos.x - x, o.pos.y - y) < o.r + 19 + 14)) return false;
+        }
+      }
+    }
+    return true;
+  })`,
   "mort : la tête touche un ennemi": `(() => {
     prepare(); const bug = new Ladybug(0, 0); bug.pos.set(game.snake.head.pos); game.enemies = [bug]; settings.enemyCount = 1; redraw();
     return game.state === "lost" && game.reason.includes("coccinelle");
