@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="libraries/p5.min.js"></script>
     <script src="config.js"></script>
+    <script src="providedBrains.js"></script>
     <!-- Structures de données -->
     <script src="boundary.js"></script>
     <script src="ray.js"></script>
@@ -18,6 +19,7 @@
     <script src="car.js"></script>
     <script src="aiCar.js"></script>
     <script src="playerCar.js"></script>
+    <script src="mouseTarget.js"></script>
     <!-- Apprentissage, course et interface -->
     <script src="geneticAlgorithm.js"></script>
     <script src="brainArchive.js"></script>
@@ -26,6 +28,7 @@
     <script src="fitnessChart.js"></script>
     <script src="networkView.js"></script>
     <script src="controlPanel.js"></script>
+    <script src="overlay.js"></script>
     <script src="sketch.js"></script>
   </head>
   <body>
@@ -33,7 +36,7 @@
       <a href="../index.html">← Accueil</a>
       <strong>École de pilotage neuronale</strong>
       <span id="info"></span>
-      <span class="keys"><kbd>← ↑ ↓ →</kbd> conduire en course <kbd>R</kbd> remise en piste <kbd>P</kbd> pause <kbd>D</kbd> debug</span>
+      <span class="keys"><kbd>Flèches</kbd> <kbd>ZQSD</kbd> piloter <kbd>M</kbd> souris <kbd>R</kbd> replacer <kbd>P</kbd> pause <kbd>D</kbd> debug (<kbd>Maj</kbd> <kbd>D</kbd> en course) <kbd>Échap</kbd> accueil</span>
     </header>
     <div id="layout">
       <main id="stage"></main>

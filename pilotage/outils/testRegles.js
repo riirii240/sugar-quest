@@ -92,6 +92,17 @@ const tests = {
     archive.imported = null;
     return accepted && good.includes("chargé") && bad.includes("JSON valide");
   })()`,
+  "cerveaux fournis : valides, ils bouclent deux tours en essai, sur leur circuit": `Object.keys(CIRCUITS).every((circuit) => {
+    settings.circuit = circuit; restartTraining();
+    const cars = BrainArchive.provided(circuit, 3).map(({ brain }) =>
+      new AICar(track, { x: track.centers[0].x, y: track.centers[0].y, heading: track.startHeading, index: 0 }, brain));
+    for (let i = 0; i < EVOLUTION.maxSteps; i++) for (const car of cars) {
+      if (car.isDead) continue;
+      car.applyBehaviors(training); car.update(); car.edges(); car.checkTrial();
+    }
+    settings.circuit = "berlingot"; restartTraining();
+    return cars.length === 3 && cars.every((car) => car.hasFinished);
+  })`,
   "touche D et case restent synchronisées": `(() => {
     const press = () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "d" })); };
@@ -105,13 +116,13 @@ const tests = {
 const raceCode = `(() => {
   settings.seed = 1; restartTraining();
   while (training.generation < 26) simulate(training);
-  toggleRace();
+  startRace(archive.opponents(RACE.opponents));
   const held = {};
   const codes = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }; // p5 distingue les touches par leur code
   const hold = (key, isDown) => {
     if (Boolean(held[key]) === isDown) return;
     held[key] = isDown;
-    window.dispatchEvent(new KeyboardEvent(isDown ? "keydown" : "keyup", { key, keyCode: codes[key] }));
+    window.dispatchEvent(new KeyboardEvent(isDown ? "keydown" : "keyup", { key, code: key, keyCode: codes[key] }));
   };
   const before = race.cars[0].pos.copy();
   redraw();
@@ -129,7 +140,7 @@ const raceCode = `(() => {
 })()`;
 
 const fpsCode = (speed) => `new Promise((resolve) => {
-  settings.seed = 1; restartTraining(); panel.setSpeed(${speed}); loop();
+  settings.seed = 1; restartTraining(); showTraining(); panel.setSpeed(${speed}); loop();
   const start = performance.now(), first = frameCount;
   let steps = 0;
   const original = TrainingSession.prototype.endStep;

@@ -35,6 +35,16 @@ class BrainArchive {
     return [this.imported, ...this.entries].filter(Boolean).slice(0, count);
   }
 
+  // Faux tant qu'aucun adversaire n'a bouclé un tour.
+  get hasLapChampion() {
+    return this.imported !== null || this.entries.some((entry) => entry.fitness >= EVOLUTION.pointsPerLap);
+  }
+
+  // Cerveaux livrés avec le jeu (outils/exporteCerveaux.js). Ils n'entrent jamais dans la population.
+  static provided(circuit, count) {
+    return PROVIDED_BRAINS[circuit].slice(0, count).map((data) => ({ brain: NeuralNetwork.fromJSON(data) }));
+  }
+
   download() {
     const { fitness, generation, brain } = this.champion;
     const data = { ...brain.toJSON(), fitness, generation };

@@ -1,13 +1,11 @@
 // Une voiture : véhicule qui sait transformer des commandes en force et mesurer sa progression.
 class Car extends Vehicle {
-  // Poids des contacts pendant une course
-  static wallWeight = 4;
+  // Poids de l'écart entre voitures pendant une course
   static separationWeight = 1.2;
 
   constructor(track, { x, y, heading, index }, couleur) {
     super(x, y, CAR.maxSpeed, CAR.maxForce);
     this.r = CAR.radius;
-    this.wallMargin = this.r + 6;
     this.couleur = couleur;
     this.heading = heading;
     this.steps = 0;
@@ -45,10 +43,33 @@ class Car extends Vehicle {
     return this.steer(p5.Vector.fromAngle(this.heading + steering * CAR.maxTurn, targetSpeed));
   }
 
-  // En course, les murs repoussent les voitures et elles s'écartent les unes des autres.
+  // En course, les voitures s'écartent les unes des autres. Les bordures les repoussent, en dernier.
   applyContacts(world) {
-    this.applyWeighted(this.avoidWalls(this.track.wallsNear(this.pos)), Car.wallWeight, "#8d5524");
-    this.applyWeighted(this.separate(world.vehicles, RACE.carGap), Car.separationWeight, "#3a86ff");
+    this.applyWeighted(this.separate(world.running, RACE.carGap), Car.separationWeight, "#3a86ff");
+    this.applyWeighted(this.stayOnTrack(), 1, "#8d5524");
+  }
+
+  /**
+   * Répulsion des bordures. Plus la voiture est près du bord, moins elle a le droit d'aller vers lui :
+   * vitesse désirée = vitesse sans l'excès vers l'extérieur. Force = désirée − vitesse (R4).
+   * La vitesse tient compte des forces déjà reçues : aucune poussée ne peut donc faire traverser le bord.
+   */
+  stayOnTrack() {
+    const { outward, room } = this.roomToEdge();
+    const velocity = p5.Vector.add(this.vel, this.acc).limit(this.maxSpeed);
+    const excess = velocity.dot(outward) - room * RACE.wallSoftness;
+    if (excess <= 0) return createVector(0, 0);
+    const friction = room < 1 ? RACE.wallFriction : 1;
+    const desired = p5.Vector.sub(velocity, p5.Vector.mult(outward, excess)).mult(friction);
+    return desired.sub(this.vel).sub(this.acc).limit(RACE.wallForce);
+  }
+
+  // Direction de la bordure la plus proche, et place qui reste avant de la toucher.
+  roomToEdge() {
+    const normal = p5.Vector.fromAngle(this.track.headingAt(this.index) + HALF_PI);
+    const offset = p5.Vector.sub(this.pos, this.track.centers[this.index]).dot(normal);
+    const outward = offset < 0 ? normal.mult(-1) : normal;
+    return { outward, room: TRACK.width / 2 - this.r - Math.abs(offset) };
   }
 
   update() {

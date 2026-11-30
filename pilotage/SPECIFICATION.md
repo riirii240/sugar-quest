@@ -70,15 +70,33 @@ Une IA bloquée 2 s est remise au milieu de la piste, 60 px plus loin, dans `edg
 `node pilotage/outils/mesureGenerations.js` entraîne cinq populations avec le code du jeu et note la génération
 du premier tour bouclé.
 
+## Tâche 7 — Conduite du joueur [DONE]
+
+- **Accueil** : deux gros boutons, « Entraîner les IA » et « Course contre l'IA ». La voiture rose porte un halo et
+  une flèche « TOI ».
+- **Clavier** : flèches, ZQSD et WASD, lus par position physique (`event.code`). Volant et pédale progressifs,
+  virage plus doux à haute vitesse.
+- **Souris** : la voiture fait un `seek` vers `MouseTarget`, un point du circuit placé devant la souris.
+- **Bordures** : `stayOnTrack` est une force qui retire l'excès de vitesse vers l'extérieur. Elle est appliquée en
+  dernier, aux voitures du joueur et des IA. `pos` n'est jamais modifiée.
+- **Touches** : un clic sur le canvas et un début de course retirent le focus du panneau. Perdre la fenêtre relâche
+  les touches.
+- **D** tourne à droite pendant une course au clavier : le debug y est sur Maj+D. Ailleurs, D reste le debug (R7).
+- **Cerveau fourni** : si aucune IA n'a bouclé un tour, le jeu propose `providedBrains.js`, fait par
+  `outils/exporteCerveaux.js` (champions de 40 générations, aucun poids réglé à la main).
+
+**Validation** : `node pilotage/outils/testConduite.js` conduit avec de vraies touches et une vraie souris.
+
 ## Commandes
 
 | Commande | Action |
 |---|---|
-| Flèches | Conduire pendant la course |
+| Flèches, ZQSD, WASD | Conduire pendant la course |
+| M | Clavier ou souris |
 | R | Remise en piste pendant la course |
-| D | Debug |
+| D | Debug (Maj+D pendant une course au clavier) |
 | P | Pause |
-| Échap | Quitter la course |
+| Échap | Accueil du jeu |
 
 ## Mesures
 
@@ -101,5 +119,10 @@ trop rapide pour voir l'apprentissage. Vérification sur cinq graines neuves :
 Une graine donne toujours le même apprentissage, sauf si on lance une course pendant l'entraînement : elle
 consomme aussi des nombres aléatoires.
 
-`node pilotage/outils/testRegles.js` (Chrome sans fenêtre, 1440 × 900) : 11 tests sur 11, 60 images par seconde à
+`node pilotage/outils/testRegles.js` (Chrome sans fenêtre, 1440 × 900) : 12 tests sur 12, 60 images par seconde à
 ×1, ×10 et ×50. À ×50, 48 pas par image en moyenne : le calcul est limité à 11 ms par image.
+
+`node pilotage/outils/testConduite.js` : 19 tests sur 19. Le robot boucle un tour du Berlingot en 11,8 s avec
+les flèches, ZQSD et WASD, et en 12,0 s à la souris. Sur 320 000 positions de voitures jetées contre les bordures,
+le centre n'est jamais passé à moins de 5,9 px d'un bord (rayon de la voiture : 8 px). Course entière du robot :
+34,5 s, contre 33,7 s pour la meilleure IA entraînée.

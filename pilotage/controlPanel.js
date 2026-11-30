@@ -38,6 +38,14 @@ class ControlPanel {
     });
     this.raceButton = this.createAction("Course contre l'IA", () => this.actions.toggleRace(), this.root);
     this.raceButton.class("main");
+    this.createAction("Accueil du jeu", () => this.actions.home(), this.root).class("wide");
+    this.controls = createSelect().parent(this.createRow(this.root, "Conduire (touche M)"));
+    this.controls.option("clavier", "keyboard");
+    this.controls.option("souris", "mouse");
+    this.controls.changed(() => {
+      this.controls.elt.blur();
+      this.actions.setControls(this.controls.value());
+    });
     this.setSpeed(this.settings.speed);
   }
 
@@ -120,6 +128,12 @@ class ControlPanel {
     for (const entry of this.speedButtons) entry.button.elt.classList.toggle("active", entry.speed === speed);
   }
 
+  // La touche M et la liste passent par ici : elles restent synchronisées.
+  setControls(mode) {
+    this.settings.controls = mode;
+    this.controls.selected(mode);
+  }
+
   restart() {
     this.settings.seed = Math.floor(Number(this.seed.value())) || 1;
     this.seed.value(String(this.settings.seed));
@@ -156,7 +170,6 @@ class ControlPanel {
     this.write(this.firstLap, firstLap === null ? "pas encore" : `génération ${firstLap}`);
     this.write(this.raceButton, isRacing ? "Quitter la course" : "Course contre l'IA");
     this.saveButton.elt.disabled = archive.champion === null;
-    this.raceButton.elt.disabled = archive.opponents(1).length === 0;
     if (this.chartLength !== training.history.length || this.chartSource !== training) {
       this.chartLength = training.history.length;
       this.chartSource = training;

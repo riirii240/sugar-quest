@@ -14,6 +14,22 @@ const CAR = Object.freeze({
   radius: 8
 });
 
+// Voiture du joueur : volant et pédale progressifs, angles tournés par pas.
+const PLAYER = Object.freeze({
+  maxForce: 0.45,
+  acceleration: 0.11,
+  topSpeedFade: 0.6,    // l'accélération faiblit avec la vitesse
+  coasting: 0.988,      // sans pédale, la voiture ralentit doucement
+  slowYaw: 0.1,
+  fastYaw: 0.062,       // virage plus doux à haute vitesse
+  wheelEase: 0.22,
+  pedalEase: 0.06,
+  mouseFullSpeedDistance: 75,
+  cornerSlowdown: 0.5,
+  cornerMinSpeed: 0.5,
+  creepSpeed: 0.3
+});
+
 // Capteurs : rayons répartis sur 180° devant la voiture.
 const SENSORS = Object.freeze({ count: 7, range: 170, spread: Math.PI });
 
@@ -34,7 +50,8 @@ const EVOLUTION = Object.freeze({
   speedBonus: 100
 });
 
-const RACE = Object.freeze({ laps: 3, opponents: 3, countdownSteps: 180, rowGap: 30, laneOffset: 9, carGap: 24, stalledSteps: 120, resetAhead: 6 });
+const RACE = Object.freeze({ laps: 3, opponents: 3, countdownSteps: 180, rowGap: 30, laneOffset: 9, carGap: 24, stalledSteps: 120, resetAhead: 6,
+  wallForce: 6, wallSoftness: 0.2, wallFriction: 0.98 });
 
 const TRACK = Object.freeze({
   width: 52,
@@ -68,5 +85,6 @@ const settings = {
   seed: 1,
   population: 60,
   mutationRate: 0.1,
-  speed: 1
+  speed: 1,
+  controls: "keyboard" // ou "mouse"
 };

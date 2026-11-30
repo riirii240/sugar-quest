@@ -47,7 +47,7 @@ kbd {
   gap: 12px;
   padding: 12px;
 }
-#stage { width: var(--stage); aspect-ratio: 16 / 10; }
+#stage { position: relative; width: var(--stage); aspect-ratio: 16 / 10; }
 #stage canvas { display: block; width: 100% !important; height: 100% !important; border-radius: 16px; }
 #side { width: var(--panel); flex: none; }
 
@@ -77,6 +77,47 @@ button:disabled { opacity: 0.45; cursor: default; }
 button.active { background: #8f63c4; border-color: #8f63c4; color: white; }
 button.main { width: 100%; background: #ff5d8f; border-color: #ff5d8f; color: white; font-size: 1rem; }
 button.main:hover:enabled { background: #e9487b; border-color: #e9487b; }
+
+button.wide { width: 100%; margin: 6px 0; }
+
+/* Écrans par-dessus le canvas */
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(250, 247, 255, 0.78);
+  text-align: center;
+}
+#overlay h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 3rem); color: #6b3f8f; }
+#overlay p { margin: 0; max-width: 640px; font-size: 1.1rem; }
+#overlay .small { font-size: 0.95rem; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 16px 0; }
+#overlay button { padding: 11px 24px; font-size: 1.05rem; }
+#overlay button.main { width: auto; }
+#overlay button.big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 300px;
+  min-height: 150px;
+  border: 0;
+  border-radius: 24px;
+  background: #8f63c4;
+  color: white;
+  box-shadow: 0 8px 22px rgba(110, 70, 150, 0.25);
+}
+#overlay button.big b { font-size: 1.6rem; }
+#overlay button.big:hover, #overlay button.big:focus-visible { background: #7a4fb0; outline: 4px solid white; }
+#overlay button.big.pink { background: #e9487b; }
+#overlay button.big.pink:hover, #overlay button.big.pink:focus-visible { background: #cf3567; }
 
 details summary { margin-bottom: 4px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
 .row { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-bottom: 5px; font-size: 0.85rem; }
