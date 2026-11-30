@@ -4,7 +4,7 @@ class PrairieSettings {
     ["Joueur", [
       ["playerSpeed", "Vitesse maximale (u/s)", 14, 42, .5, Tuning.profiles.player[0]],
       ["playerForce", "Agilité (s⁻¹)", 3, 16, .1, Tuning.profiles.player[1]],
-      ["tailLimit", "Longueur max. de la queue (objectif : 35)", 35, 40, 1, 35],
+      ["tailLimit", "Longueur max. de la queue (étoile : 35)", 35, 40, 1, 35],
       ["spacing", "Espacement d (px)", 0, 100, 1, 25],
       ["playerSlow", "Rayon de freinage (px)", 10, 250, 1, 78]
     ]],
@@ -23,10 +23,10 @@ class PrairieSettings {
     ]],
     ["Ennemis", [
       ["acid", "Bonbons acides", 0, 14, 1, 2],
-      ["ghost", "Fantômes de sucre (niveau 3+)", 0, 8, 1, 0],
+      ["ghost", "Fantômes de sucre", 0, 8, 1, 0],
       ["licorice", "Chasseurs réglisse", 0, 10, 1, 1],
       ["gelatin", "Gardiens gélatine", 0, 10, 1, 1],
-      ["swarm", "Piquants (niveau 4+)", 0, 16, 1, 0],
+      ["swarm", "Piquants", 0, 16, 1, 0],
       ["enemySpeed", "Vitesse des ennemis (×)", 0.25, 2.5, 0.05, 1]
     ]],
     ["Obstacles", [
@@ -57,7 +57,7 @@ class PrairieSettings {
     this.inputs = new Map();
     this.root = createDiv().addClass("prairie-settings");
     const toggle = this.button = createButton("⚙").addClass("prairie-settings-toggle").parent(this.root);
-    toggle.attribute("aria-label", "Réglages des Collines").attribute("title", "Réglages (S)");
+    toggle.attribute("aria-label", "Réglages des Collines").attribute("title", "Réglages (Tab)");
     toggle.attribute("aria-controls", "prairie-settings-panel").attribute("aria-expanded", "false");
     toggle.elt.addEventListener("click", () => this.toggle());
     this.panel = createElement("aside").id("prairie-settings-panel").parent(this.root);
@@ -74,7 +74,9 @@ class PrairieSettings {
       const section = createElement("details").parent(this.panel);
       section.elt.open = title === "Joueur";
       createElement("summary", title).parent(section);
-      if (title === "Obstacles") createP("D affiche les antennes, les obstacles détectés et les abris des donuts.").parent(section);
+      if (title === "Obstacles") {
+        createP("² ou F3 affiche les antennes, les obstacles détectés et les abris.").parent(section);
+      }
       for (const row of rows) this.addRow(section, row);
     }
     const reset = createButton("Réinitialiser").parent(this.panel);

@@ -46,7 +46,8 @@ class ObstacleField {
     }
     const antenna = this.tuning?.antenna ?? 30;
     const weight = this.tuning?.avoidWeight ?? agent.avoidWeight ?? 3;
-    agent.applyForce(agent.avoid(this.obstacles, Vehicle.debug && agent.debugTracked !== false, antenna).mult(weight),0);
+    const showAntenna = Vehicle.debug && agent.debugTracked !== false;
+    agent.applyForce(agent.avoid(this.obstacles, showAntenna, antenna).mult(weight), 0);
     if ((agent.blockedSteps ?? 0) > 10 && agent.contactNormal) {
       // Petite poussée tangentielle pour sortir de l'axe du pilier.
       const side = agent.escapeSide ??= random() < 0.5 ? -1 : 1;

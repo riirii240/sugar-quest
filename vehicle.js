@@ -29,12 +29,15 @@ class Vehicle {
     }
   }
 
+  // Interpolation entre les deux derniers pas. Un saut de plus de 60 px est une téléportation : pas de lissage.
   renderX(alpha) {
-    return this.motionStep === Vehicle.step && abs(this.pos.x - this.oldX) < 60 ? lerp(this.oldX, this.pos.x, alpha) : this.pos.x;
+    const isSmooth = this.motionStep === Vehicle.step && abs(this.pos.x - this.oldX) < 60;
+    return isSmooth ? lerp(this.oldX, this.pos.x, alpha) : this.pos.x;
   }
 
   renderY(alpha) {
-    return this.motionStep === Vehicle.step && abs(this.pos.y - this.oldY) < 60 ? lerp(this.oldY, this.pos.y, alpha) : this.pos.y;
+    const isSmooth = this.motionStep === Vehicle.step && abs(this.pos.y - this.oldY) < 60;
+    return isSmooth ? lerp(this.oldY, this.pos.y, alpha) : this.pos.y;
   }
 
   smoothHeading(threshold = this.maxSpeed * .05) {
@@ -287,11 +290,12 @@ class Vehicle {
 
   // TP: 7-Boids — Remplacer la composante du cap qui pointe vers le bord.
   flockBoundary(margin) {
-    if (this.pos.y < margin) return this.steer(createVector(this.vel.x, this.maxSpeed).setMag(this.maxSpeed));
-    if (this.pos.y > arenaHeight() - margin) return this.steer(createVector(this.vel.x, -this.maxSpeed).setMag(this.maxSpeed));
-    if (this.pos.x < margin) return this.steer(createVector(this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
-    if (this.pos.x > arenaWidth() - margin) return this.steer(createVector(-this.maxSpeed, this.vel.y).setMag(this.maxSpeed));
-    return null;
+    let desired = null;
+    if (this.pos.y < margin) desired = createVector(this.vel.x, this.maxSpeed);
+    else if (this.pos.y > arenaHeight() - margin) desired = createVector(this.vel.x, -this.maxSpeed);
+    else if (this.pos.x < margin) desired = createVector(this.maxSpeed, this.vel.y);
+    else if (this.pos.x > arenaWidth() - margin) desired = createVector(-this.maxSpeed, this.vel.y);
+    return desired && this.steer(desired.setMag(this.maxSpeed));
   }
 
   // TP: 6-ObstacleAvoidance — Antennes à 30 et 15 frames et origine du véhicule.
@@ -342,7 +346,9 @@ class Vehicle {
       const offset = p5.Vector.sub(obstacle.pos, threat.pos);
       if (offset.magSq() < 1 || offset.magSq() > 330 ** 2) continue;
       const target = offset.setMag(obstacle.r + this.r + 12).add(obstacle.pos);
-      if (target.x < this.r || target.x > arenaWidth() - this.r || target.y < this.r || target.y > arenaHeight() - this.r) continue;
+      const outsideX = target.x < this.r || target.x > arenaWidth() - this.r;
+      const outsideY = target.y < this.r || target.y > arenaHeight() - this.r;
+      if (outsideX || outsideY) continue;
       if (obstacles.some(other => other !== obstacle && target.dist(other.pos) < this.r + other.r + 5)) continue;
       const distance = this.pos.dist(target) - (obstacle === this.hideCover ? 15 : 0);
       if (distance < best) {

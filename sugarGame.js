@@ -9,8 +9,8 @@ class SugarGame {
     this.dangerGrid = new SpatialHash();
     this.bestScore = this.readBest();
     this.pointer = createVector();
-    this.lastPointer = createVector(-1, -1);
     this.direction = createVector();
+    // Une touche très brève reste prise en compte pendant 80 ms.
     this.directionBuffer = new Map();
     this.input = new Set();
     this.trail = [];
@@ -38,15 +38,14 @@ class SugarGame {
 
   start() {
     this.bestScore = Math.max(this.bestScore, this.readBest());
-    this.camera = arenaFactor === 3 ? (this.camera ?? new CampaignCamera()) : null;
+    this.camera ??= new CampaignCamera();
     this.cameraNeedsSnap = true;
     this.lastScreenX = undefined;
     this.lastScreenY = undefined;
     this.accumulator = 0;
     this.tickTime = millis();
     Vehicle.moving.length = 0;
-    this.level = this.stage ?? 1;
-    this.bonusShield = false;
+    this.level = 1;
     this.lives = 3;
     this.score = 0;
     this.party = Array.from({ length: 3 }, (_, i) => {
@@ -57,7 +56,7 @@ class SugarGame {
     this.takeControl(this.party[0]);
     this.beginLevel();
     this.effects?.unlock();
-    this.effects?.setTheme(this.musicTheme ?? this.level - 1);
+    this.effects?.setTheme(0);
   }
 
   beginLevel() {
@@ -77,7 +76,6 @@ class SugarGame {
     this.simulationTick = 0;
     this.readyUntil = millis() + 3000;
     this.dashQueuedUntil = -Infinity;
-    this.checkpoint = null;
     this.worldTime = 0;
     this.eaten = 0;
     this.combo = 1;
@@ -89,7 +87,6 @@ class SugarGame {
     this.shake = 0;
     this.nextPickup = 5500;
     this.pickupIndex = floor(random(3));
-    this.goal = this.roundGoal();
     this.jitter = min(0.61, 0.30 + (this.level - 1) * 0.04);
     this.state = "play";
     this.keyboard = false;
@@ -99,33 +96,6 @@ class SugarGame {
     this.populate();
     this.ui.playing();
     this.ui.renderHud();
-  }
-
-  roundGoal() {
-    return 15 + (this.level - 1) * 3;
-  }
-
-  canFinishRound() {
-    return this.eaten >= this.goal;
-  }
-
-  populate() {
-    this.addBatch("wing", min(12, 5 + this.level));
-    this.addBatch("bounce", min(7, 2 + this.level));
-    this.addBatch("candy", min(9, 4 + this.level));
-    this.addBatch("butterfly", min(3, 1 + floor(this.level / 3)));
-    this.addBatch("acid", min(7, 1 + this.level));
-    if (this.level >= 3) this.addBatch("ghost", this.level >= 7 ? 2 : 1);
-  }
-
-  nextLevel() {
-    if (this.state !== "victory") return;
-    this.level++;
-    this.beginLevel();
-  }
-
-  addBatch(type, count) {
-    for (let i = 0; i < count; i++) this.spawn(type);
   }
 
   recycleEnemy(enemy) {
@@ -156,14 +126,17 @@ class SugarGame {
   }
 
   spawn(type) {
-    const x = constrain(this.player.pos.x + (random() < 0.5 ? -1 : 1) * random(width * .14, width * .48), arenaWidth() * 0.08, arenaWidth() * 0.92);
-    const y = constrain(this.player.pos.y + random(-height * .42, height * .42), 40, arenaHeight() - 40);
+    const side = random() < 0.5 ? -1 : 1;
+    const offsetX = side * random(width * 0.14, width * 0.48);
+    const x = constrain(this.player.pos.x + offsetX, arenaWidth() * 0.08, arenaWidth() * 0.92);
+    const y = constrain(this.player.pos.y + random(-height * 0.42, height * 0.42), 40, arenaHeight() - 40);
     let agent;
     if (type === "wing") agent = new Donut(x, y);
     else if (type === "bounce") agent = new BouncingDonut(x, y);
     else if (type === "candy") agent = new Candy(x, y);
     else if (SugarActor.pickupKinds.includes(type)) {
-      agent = new SugarActor(constrain(this.player.pos.x + random(-width * .32, width * .32), 24, arenaWidth() - 24), this.player.pos.y - height * .43, type);
+      const pickupX = constrain(this.player.pos.x + random(-width * 0.32, width * 0.32), 24, arenaWidth() - 24);
+      agent = new SugarActor(pickupX, this.player.pos.y - height * 0.43, type);
       this.pickups.push(agent);
     } else {
       agent = type === "acid" || type === "ghost"
@@ -200,20 +173,9 @@ class SugarGame {
     const code = this.keyName(event);
     const direction = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyQ", "KeyD", "KeyZ", "KeyS"];
     if (direction.includes(code) && this.state === "play") {
-      if (code === "KeyD" && !event.repeat) {
-        if (event.shiftKey) { Vehicle.debug = !Vehicle.debug; return false; }
-        this.dPressedAt = millis();
-        if (this.input.size) {
-          this.input.add(code);
-          this.keyboard = true;
-        }
-        return false;
-      }
-      if (code !== "KeyD" || this.dPressedAt !== undefined && millis() - this.dPressedAt > 160) {
-        this.input.add(code);
-        if (!event.repeat) this.directionBuffer.set(code, this.elapsed + 80);
-        this.keyboard = true;
-      }
+      this.input.add(code);
+      if (!event.repeat) this.directionBuffer.set(code, this.elapsed + 80);
+      this.keyboard = true;
       return false;
     }
     if (event.repeat) return true;
@@ -225,7 +187,8 @@ class SugarGame {
     if (this.state !== "play") return true;
     if (code === "KeyF") {
       const ribbon = this.player.ribbon;
-      if (ribbon.formation || this.babyCount() + max(0, 5 - ribbon.babies.length) <= Ribbon.totalLimit) {
+      const extraBabies = max(0, 5 - ribbon.babies.length);
+      if (ribbon.formation || this.babyCount() + extraBabies <= (this.tailBudget ?? Ribbon.totalLimit)) {
         ribbon.toggleFormation();
       }
       return false;
@@ -238,20 +201,12 @@ class SugarGame {
   }
 
   keyUp(event) {
-    const code = this.keyName(event);
-    if (code === "KeyD" && this.dPressedAt !== undefined) {
-      if (this.state === "play" && millis() - this.dPressedAt < 160 && !this.input.has("KeyD")) {
-        Vehicle.debug = !Vehicle.debug;
-      }
-      this.dPressedAt = undefined;
-    }
-    this.input.delete(code);
+    this.input.delete(this.keyName(event));
   }
 
   clearInput() {
     this.input.clear();
     this.directionBuffer.clear();
-    this.dPressedAt = undefined;
     this.dashQueuedUntil = -Infinity;
   }
 
@@ -281,29 +236,18 @@ class SugarGame {
       this.dashQueuedUntil = -Infinity;
     }
     if (this.elapsed - this.lastBite >= (this.comboWindow ?? 1350)) this.combo = 1;
-    if (this.finishOnQuota && this.canFinishRound()) {
-      this.finish(true);
-      return;
-    }
-    if (!this.checkpoint && this.checkpointProgress() >= 0.5) {
-      this.checkpoint = { at: this.elapsed, progress: this.eaten, score: this.score, data: this.checkpointData?.() };
-      this.score += 300;
-      this.ui.announce("Checkpoint · +300");
-    }
+    this.updateRound();
+    if (this.state !== "play") return;
     if (now >= this.hitStopUntil && (now >= this.slowUntil || this.simulationTick % 3 === 0)) {
       const frozen = this.active("freeze");
       if (!frozen) this.worldTime += min(dt, 100);
-      this.updateInput(x, y, now);
+      this.updateInput(x, y);
       this.moveParty();
       if (!frozen) this.moveWorld();
       if (this.state !== "play") return;
       this.capture(now);
+      if (!frozen) this.handleDangers();
       if (this.state !== "play") return;
-      if (this.finishOnQuota && this.canFinishRound()) {
-        this.finish(true);
-        return;
-      }
-      if (!frozen && this.state === "play") this.handleDangers();
       this.handlePickups();
       this.restock();
       this.updateEffects(dt);
@@ -315,65 +259,39 @@ class SugarGame {
     }
   }
 
-  restartCheckpoint() {
-    const saved = this.checkpoint;
-    if (!saved) return;
-    this.start();
-    this.checkpoint = saved;
-    this.elapsed = saved.at;
-    this.eaten = saved.progress;
-    this.score = saved.score + 300;
-    this.restoreCheckpoint?.(saved.data);
-    this.ui.renderHud();
-  }
+  // À chaque pas : la scène fait avancer ses vagues et décide de la fin de partie.
+  updateRound() {}
 
-  frame(x, y, dt, now, blocked = false) {
-    const startingActor = this.car ?? this.player;
+  frame(x, y, dt, now) {
     const camera = this.camera;
-    if (camera && !blocked && this.lastScreenX !== undefined &&
-        (x !== this.lastScreenX || y !== this.lastScreenY) && !this.input.size && !this.directionBuffer.size) {
-      this.keyboard = false;
-    }
+    const mouseMoved = this.lastScreenX !== undefined && (x !== this.lastScreenX || y !== this.lastScreenY);
+    if (mouseMoved && !this.input.size && !this.directionBuffer.size) this.keyboard = false;
     this.lastScreenX = x;
     this.lastScreenY = y;
-    if (camera && this.cameraNeedsSnap) camera.follow(startingActor, 1, dt, this.combo, true);
+    if (this.cameraNeedsSnap) camera.follow(this.player, 1, dt, this.combo, true);
     this.cameraNeedsSnap = false;
-    if (this.state === "play" && !blocked) {
+    if (this.state === "play") {
       this.accumulator += min(dt, this.stepMs * 6);
       while (this.accumulator + 0.001 >= this.stepMs) {
         this.accumulator = max(0, this.accumulator - this.stepMs);
         this.tickTime += this.stepMs;
         Vehicle.beginStep();
         try {
-          this.simulate(camera?.worldX(x) ?? x, camera?.worldY(y) ?? y, this.stepMs, this.tickTime);
+          this.simulate(camera.worldX(x), camera.worldY(y), this.stepMs, this.tickTime);
         } finally { Vehicle.recording = false; }
       }
     } else {
       this.accumulator = 0;
       this.tickTime = now;
     }
-    const alpha = this.state === "play" && !blocked ? this.accumulator / this.stepMs : 1;
-    const actor = this.car ?? this.player;
-    if (camera) camera.follow(actor, alpha, dt, this.combo, this.cameraNeedsSnap);
-    this.cameraNeedsSnap = false;
+    const alpha = this.state === "play" ? this.accumulator / this.stepMs : 1;
+    camera.follow(this.player, alpha, dt, this.combo);
     Vehicle.render(alpha, this.renderFrame);
-    if (camera) camera.map(this, actor);
+    camera.map(this, this.player);
   }
 
-  checkpointProgress() {
-    return this.eaten / this.goal;
-  }
-
-  updateInput(x, y, now) {
+  updateInput(x, y) {
     const movement = this.input;
-    const rightHeld = this.dPressedAt !== undefined && now - this.dPressedAt >= 160;
-    if (rightHeld) {
-      movement.add("KeyD");
-      this.keyboard = true;
-    }
-    const usingKeyboard = movement.size || this.directionBuffer.size;
-    if (!this.camera && (x !== this.lastPointer.x || y !== this.lastPointer.y) && !usingKeyboard) this.keyboard = false;
-    this.lastPointer.set(x, y);
     this.pointer.set(x, y);
     const axis = (one, two) => Number(movement.has(one) || movement.has(two) ||
       (this.directionBuffer.get(one) ?? -Infinity) >= this.elapsed ||
@@ -441,7 +359,6 @@ class SugarGame {
     for (const agent of this.prey) {
       if (agent instanceof Target) {
         agent.setSize(scale * 0.7);
-        Tuning.set(agent,agent instanceof Donut ? "wing" : "bounce",this,this.practice?.preySpeed);
         this.moveTarget(agent);
       } else if (agent instanceof Candy) {
         agent.r = 12 * scale;
@@ -465,8 +382,12 @@ class SugarGame {
     if (agent instanceof Donut) {
       const detectionRadius = this.practice?.detectionRadius ?? 126;
       agent.evadeMonsters(this.playerGrid.near(agent.pos, detectionRadius),
-        { detectionRadius, jitter: this.jitter, unlockSeconds: this.practice?.unlockSeconds }, this.worldTime);
-    } else agent.applyBehaviors();
+        { detectionRadius, jitter: this.jitter, unlockSeconds: this.practice?.unlockSeconds, game: this },
+        this.worldTime);
+    } else {
+      Tuning.set(agent, "bounce", this, this.practice?.preySpeed);
+      agent.applyBehaviors();
+    }
   }
 
   indexCaptures() {
@@ -502,7 +423,8 @@ class SugarGame {
 
   grow(ribbon, amount) {
     const before = ribbon.length;
-    ribbon.setLength(min(before + amount, ribbon.babies.length + (this.tailBudget ?? Ribbon.totalLimit) - this.babyCount()));
+    const freePlaces = (this.tailBudget ?? Ribbon.totalLimit) - this.babyCount();
+    ribbon.setLength(min(before + amount, ribbon.babies.length + freePlaces));
     return (amount - (ribbon.length - before)) * 25;
   }
 
@@ -528,14 +450,13 @@ class SugarGame {
       this.score += points;
       this.prey.splice(i, 1);
       this.pending.push({ type: prey.spawnType, at: this.elapsed + 680 });
-      this.hitStopUntil = max(this.hitStopUntil, now + 80);
-      this.shake = max(this.shake, 3.5);
+      // Court arrêt sur image réservé aux bouchées du chef : pas de saccade quand la queue mange.
+      if (biter === this.player) this.hitStopUntil = max(this.hitStopUntil, now + 50);
       if (this.practice) {
         owner.capturePoseUntil = millis() + 190;
         if (multiplier === 4 && previousCombo < 4) this.slowUntil = now + 300;
       }
       this.biteEffects(prey, points, multiplier > 1 ? "combo" : "bite");
-      if (this.finishOnQuota && this.canFinishRound()) break;
     }
   }
 
@@ -561,8 +482,7 @@ class SugarGame {
         ribbon.setLength(max(0, ribbon.length - 3));
         hazard.cooldown(this.worldTime);
       } else {
-        if (this.bonusShield) this.bonusShield = false;
-        else this.lives--;
+        this.lives--;
         ribbon.setLength(floor(ribbon.length / 2));
         this.dangers.splice(i, 1);
         this.recycleEnemy(hazard);
@@ -610,31 +530,32 @@ class SugarGame {
       popup.applyBehaviors();
       popup.update(dt);
     }
-    for (let i = this.popups.length - 1; i >= 0; i--) if (this.popups[i].age >= this.popups[i].duration) this.popups.splice(i,1);
+    this.removeExpired(this.popups);
     for (const wave of this.waves) wave.update(dt);
-    for (let i = this.waves.length - 1; i >= 0; i--) if (this.waves[i].age >= this.waves[i].duration) this.waves.splice(i,1);
+    this.removeExpired(this.waves);
+  }
+
+  removeExpired(effects) {
+    for (let i = effects.length - 1; i >= 0; i--) {
+      if (effects[i].age >= effects[i].duration) effects.splice(i, 1);
+    }
   }
 
 
   finish(passed) {
     this.state = passed ? "victory" : "over";
     this.clearInput();
-    if (passed) this.score += max(0, floor((60000 - this.elapsed) / 100));
+    if (passed) this.score += max(0, floor((this.timeLimit - this.elapsed) / 100));
     this.saveBest();
-    const stars = this.resultStars?.(passed) ?? (passed ? 1 + Number(this.lives === 3) + Number(this.bestCombo === 4)
-      : Number(this.eaten >= this.goal * 0.5));
     this.ui.renderHud();
-    if (passed) this.onVictory?.(stars);
-    this.rating = stars;
-    this.ui.result(passed, stars);
+    this.ui.result(passed, this.resultStars(passed));
   }
 
   show() {
     const quality = this.settings.quality;
-    this.scenery.show(this.waves, quality === "high" ? 80 : 180, quality !== "low" && (!this.queen || quality === "high"), this.skyMood?.() ?? 0);
-    if (this.queen) this.scenery.showKingdom(this.camera);
-    if (this.camera) this.camera.begin(this.shake);
-    else push();
+    const skyInterval = quality === "high" ? 80 : 180;
+    this.scenery.show(this.waves, skyInterval, quality !== "low", this.skyMood?.() ?? 0);
+    this.camera.begin(this.shake);
     this.showTerrain?.();
     noStroke();
     for (const point of this.trail) {
@@ -643,11 +564,12 @@ class SugarGame {
       if (this.practice) {
         const size = 4 + (point.at % 7);
         fill(255, 246, 207, 190 * (1 - (this.elapsed - point.at) / 205));
-        quad(point.x, point.y - size, point.x + size / 2, point.y, point.x, point.y + size, point.x - size / 2, point.y);
+        quad(point.x, point.y - size, point.x + size / 2, point.y,
+          point.x, point.y + size, point.x - size / 2, point.y);
       }
     }
     for (const group of this.drawActors) for (const actor of group) {
-      if (this.camera && !this.camera.visible(actor)) continue;
+      if (!this.camera.visible(actor)) continue;
       actor.show(this.elapsed);
       this.showEnemyState?.(actor);
     }
@@ -662,7 +584,7 @@ class SugarGame {
     }
     for (const effect of this.explosions) effect.show();
     for (const popup of this.popups) popup.show();
-    if (!this.scenery.sky || quality === "low" || this.queen && quality !== "high") for (const wave of this.waves) wave.show();
+    for (const wave of this.waves) wave.show();
     pop();
     if (this.shake > 0.7 && quality !== "low") {
       push();
@@ -674,7 +596,8 @@ class SugarGame {
   }
 
   resize(scaleX, scaleY) {
-    for (const actor of [...this.party, ...this.prey, ...this.dangers, ...this.pickups, ...this.waves, ...this.popups]) {
+    const movable = [this.party, this.prey, this.dangers, this.pickups, this.waves, this.popups].flat();
+    for (const actor of movable) {
       actor.pos.set(actor.pos.x * scaleX, actor.pos.y * scaleY);
     }
     this.party.forEach(monster => monster.ribbon.resize(scaleX, scaleY));

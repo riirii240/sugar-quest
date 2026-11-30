@@ -37,7 +37,8 @@ class Candy extends Vehicle {
         distance = gap;
       }
     }
-    Tuning.set(this,magnet ? "player" : "candy",game,(game?.practice?.preySpeed ?? 1) * (magnet ? .95 : 1));
+    const profile = magnet ? "player" : closest ? "candyFlee" : "candy";
+    Tuning.ease(this, profile, game, (game?.practice?.preySpeed ?? 1) * (magnet ? 0.95 : 1));
     if (magnet) this.applyForce(this.arrive(magnet.pos));
     else if (closest) this.applyForce(this.flee(closest.pos));
     else this.applyForce(this.wander(0.16, 30, 14));

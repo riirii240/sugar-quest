@@ -256,7 +256,8 @@ class Monster extends Vehicle {
     if (this.serpentStyle && !Monster.serpentSprites) {
       Monster.serpentSprites = [Monster.paintSerpent(false), Monster.paintSerpent(true)];
     }
-    const sprite = this.serpentStyle ? Monster.serpentSprites[Number(blink)] : blink ? Monster.blinkSprite : Monster.sprite;
+    const allySprite = blink ? Monster.blinkSprite : Monster.sprite;
+    const sprite = this.serpentStyle ? Monster.serpentSprites[Number(blink)] : allySprite;
     const sizeScale = this.r / this.baseRadius;
     image(sprite, this.pos.x - 52 * sizeScale / squash, this.pos.y - 65 * sizeScale * squash,
       sprite.width * sizeScale / squash, sprite.height * sizeScale * squash);

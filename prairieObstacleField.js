@@ -47,7 +47,9 @@ class PrairieObstacleField extends ObstacleField {
         for (const candidate of candidates) {
           const { x, y } = candidate;
           if (x < r + 13 || x > arenaWidth() - r - 13 || y < r + 13 || y > arenaHeight() - r - 13) continue;
-          if (starts.some(start => (x - start.x * arenaWidth()) ** 2 + (y - start.y * arenaHeight()) ** 2 < (r + 78) ** 2)) continue;
+          const nearStart = starts.some(start =>
+            (x - start.x * arenaWidth()) ** 2 + (y - start.y * arenaHeight()) ** 2 < (r + 78) ** 2);
+          if (nearStart) continue;
           if (actors.some(actor => (x - actor.pos.x) ** 2 + (y - actor.pos.y) ** 2 < (r + actor.r + 11) ** 2)) continue;
           let clearance = (x - arenaWidth() / 2) ** 2 + (y - arenaHeight() / 2) ** 2;
           if (next.length) {

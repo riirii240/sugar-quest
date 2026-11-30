@@ -1,14 +1,17 @@
+/**
+ * Les conseils affichés au début de la première partie.
+ */
 class PrairieTutorial {
   static steps = [
-    { id: "move", at: 0, text: "Déplace la souris ou utilise les flèches. Mange 20 donuts et fais grandir le serpent jusqu’à 35 anneaux." },
-    { id: "dash", at: 4400, text: "Espace déclenche le dash. La jauge se recharge en deux secondes." },
-    { id: "formation", at: 8900, text: "F alterne entre le serpent et l’escadrille en V. Les bébés attrapent aussi les donuts." },
-    { id: "ally", at: 13500, text: "Clique sur un allié pour le piloter. Appuie brièvement sur D pour voir les forces." }
+    { at: 0, text: "Déplace-toi à la souris, aux flèches ou avec ZQSD. Mange des donuts pour grandir." },
+    { at: 4400, text: "Espace déclenche le dash. La jauge se recharge en deux secondes." },
+    { at: 8900, text: "F alterne entre le serpent et l’escadrille en V." },
+    { at: 13500, text: "Clique sur un allié pour le piloter. Tab ouvre les réglages, ² ou F3 le debug." }
   ];
 
-  constructor(progress, hud) {
-    this.progress = progress;
+  constructor(hud) {
     this.bubble = createDiv().addClass("prairie-hint").attribute("role", "status").parent(hud);
+    this.nextStep = 0;
     this.reset();
   }
 
@@ -30,14 +33,14 @@ class PrairieTutorial {
       this.bubble.elt.hidden = false;
       return;
     }
-    const next = PrairieTutorial.steps.find(step => game.elapsed >= step.at && !this.progress.tutorialSeen.has(step.id));
-    if (!next) {
+    const step = PrairieTutorial.steps[this.nextStep];
+    if (!step || game.elapsed < step.at) {
       this.hide();
       return;
     }
-    this.bubble.elt.textContent = next.text;
+    this.nextStep++;
+    this.bubble.elt.textContent = step.text;
     this.bubble.elt.hidden = false;
     this.until = game.elapsed + 3600;
-    this.progress.showedTutorial(next.id);
   }
 }

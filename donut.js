@@ -21,6 +21,8 @@ class Donut extends Target {
     const threat = closest ?? (this.hideCover ? this.hidingFrom : null);
     const shelter = threat && field?.hideDonuts ? this.hide(threat, field.obstacles) : null;
     if (!shelter && !closest) this.hideCover = null;
+    const profile = closest || shelter ? "wingFlee" : "wing";
+    Tuning.ease(this, profile, settings.game, settings.game.practice?.preySpeed);
     const force = shelter ?? (closest ? this.evade(closest, 10) : this.wander(settings.jitter, 55, 30));
     this.applyForce(force);
   }
