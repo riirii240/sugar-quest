@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sugar Quest : deux jeux de steering</title>
+    <title>Sugar Quest : trois jeux de steering</title>
     <link rel="icon" href="data:,">
     <style>
       @font-face {
@@ -49,11 +49,12 @@
       li { padding: 3px 11px; border-radius: 12px; background: #f3ebfa; font-size: 0.88rem; }
       .play { margin-top: auto; padding: 11px; border-radius: 14px; background: #a86fd0; color: white; font-size: 1.1rem; text-align: center; }
       .pilotage .play { background: #e9487b; }
+    .serpent .play { background: #24805a; }
     </style>
   </head>
   <body>
     <h1>Sugar Quest</h1>
-    <p class="intro">Deux jeux p5.js construits avec les steering behaviors de Craig Reynolds</p>
+    <p class="intro">Trois jeux p5.js construits avec les steering behaviors de Craig Reynolds</p>
     <main>
       <a class="card" href="berger/index.html">
         <svg viewBox="0 0 390 170" aria-hidden="true">
@@ -102,8 +103,35 @@
           <p>Des voitures apprennent seules à boucler un circuit, en partant de réseaux aléatoires. Puis affronte-les.</p>
           <h3>Comportements utilisés</h3>
           <ul>
-            <li>force de pilotage apprise</li><li>capteurs à rayons</li><li>avoidWalls</li><li>separate</li>
-            <li>neuro-évolution</li>
+            <li>force de pilotage apprise</li><li>capteurs à rayons</li><li>répulsion des bordures</li><li>separate</li>
+            <li>seek (souris)</li><li>neuro-évolution</li>
+          </ul>
+          <span class="play">Jouer</span>
+        </div>
+      </a>
+      <a class="card serpent" href="serpent/index.html">
+        <svg viewBox="0 0 390 170" aria-hidden="true">
+          <rect width="390" height="170" fill="#d9f2e4"/>
+          <g fill="#cbe9d8"><ellipse cx="90" cy="35" rx="70" ry="18"/><ellipse cx="290" cy="145" rx="80" ry="20"/></g>
+          <g fill="#ffb3d1" stroke="#fff" stroke-width="2"><circle cx="46" cy="36" r="9"/><circle cx="62" cy="46" r="9"/><circle cx="57" cy="64" r="9"/><circle cx="36" cy="64" r="9"/><circle cx="31" cy="46" r="9"/><circle cx="46" cy="52" r="11" fill="#fff4c4"/></g>
+          <path d="M70 120C110 60 150 60 180 100S250 150 300 80" fill="none" stroke="#2f7d62" stroke-width="34" stroke-linecap="round"/>
+          <path d="M70 120C110 60 150 60 180 100S250 150 300 80" fill="none" stroke="#8fe0b8" stroke-width="28" stroke-linecap="round"/>
+          <path d="M70 120C110 60 150 60 180 100S250 150 300 80" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="28" stroke-linecap="round" stroke-dasharray="0 22"/>
+          <g transform="translate(304 76) rotate(-50)">
+            <ellipse rx="25" ry="22" fill="#8fe0b8" stroke="#2f7d62" stroke-width="3"/>
+            <g fill="#fff" stroke="#2f7d62" stroke-width="1.5"><circle cx="9" cy="-9" r="8"/><circle cx="9" cy="9" r="8"/></g>
+            <g fill="#2b3d4f"><circle cx="12" cy="-9" r="4.5"/><circle cx="12" cy="9" r="4.5"/></g>
+          </g>
+          <g stroke="#fff" stroke-width="2.5" fill="#ff8fb3"><path d="M339 37l-11-7v14zM357 37l11-7v14z"/><circle cx="348" cy="37" r="11"/></g>
+          <g stroke="#4a2b3b" stroke-width="2.5"><circle cx="200" cy="38" r="17" fill="#ff8a9d"/><path d="M200 21v34"/><g fill="#4a2b3b" stroke="none"><circle cx="192" cy="33" r="3.5"/><circle cx="208" cy="33" r="3.5"/><circle cx="193" cy="45" r="3.5"/><circle cx="207" cy="45" r="3.5"/><ellipse cx="200" cy="20" rx="10" ry="7"/></g></g>
+        </svg>
+        <div class="content">
+          <h2>Serpent Gourmand</h2>
+          <p>Mange les bonbons pour grandir, évite les coccinelles, protège ta queue des hérissons, et passe en V.</p>
+          <h3>Comportements utilisés</h3>
+          <ul>
+            <li>arrive avec d</li><li>separate</li><li>wander</li><li>flee</li><li>pursue</li><li>path following</li>
+            <li>avoid</li><li>boundaries</li><li>formation en V</li>
           </ul>
           <span class="play">Jouer</span>
         </div>

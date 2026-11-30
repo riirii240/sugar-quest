@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Serpent Gourmand</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script src="libraries/p5.min.js"></script>
+    <!-- Données et réglages -->
+    <script src="levels.js"></script>
+    <script src="settings.js"></script>
+    <!-- Classe mère, puis sous-classes -->
+    <script src="vehicle.js"></script>
+    <script src="cursorTarget.js"></script>
+    <script src="snakeHead.js"></script>
+    <script src="snakeRing.js"></script>
+    <script src="food.js"></script>
+    <script src="enemy.js"></script>
+    <script src="ladybug.js"></script>
+    <script src="hedgehog.js"></script>
+    <script src="obstacle.js"></script>
+    <script src="particle.js"></script>
+    <!-- Structures, jeu et interface -->
+    <script src="patrolPath.js"></script>
+    <script src="snake.js"></script>
+    <script src="scenery.js"></script>
+    <script src="game.js"></script>
+    <script src="controlPanel.js"></script>
+    <script src="hud.js"></script>
+    <script src="sketch.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../index.html">← Accueil</a>
+      <strong id="hud-level"></strong>
+      <span class="goal">Longueur <b id="hud-length"></b>
+        <span class="bar"><i id="hud-bar"></i></span>
+      </span>
+      <span id="hud-formation"></span>
+      <span id="hud-fps"></span>
+      <span class="keys"><kbd>F</kbd> formation en V <kbd>M</kbd> souris ou clavier <kbd>P</kbd> pause <kbd>R</kbd> rejouer <kbd>D</kbd> debug (<kbd>Maj</kbd> <kbd>D</kbd> au clavier)</span>
+    </header>
+    <div id="layout">
+      <main id="stage"><div id="overlay"></div></main>
+      <aside id="side"></aside>
+    </div>
+  </body>
+</html>
