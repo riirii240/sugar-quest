@@ -28,7 +28,8 @@ class SoundEffects {
 
   sync() {
     if (!this.master) return;
-    this.master.gain.setTargetAtTime(this.settings.effectsEnabled ? this.settings.volume : 0, this.context.currentTime, 0.015);
+    const volume = this.settings.effectsEnabled ? this.settings.volume : 0;
+    this.master.gain.setTargetAtTime(volume, this.context.currentTime, 0.015);
   }
 
   setTheme(stage) {

@@ -50,7 +50,6 @@ class Scenery {
     this.hills = createGraphics(width, height);
     this.hills.pixelDensity(density);
     this.paintHills(this.hills);
-    this.paintKingdom();
   }
 
   updateSkyResolution() {
@@ -77,19 +76,9 @@ class Scenery {
       colors.forEach((color, i) => gradient.addColorStop(i / 2, color));
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
-      if (this.mood === 3) {
-        for (let i = 0; i < 8; i++) {
-          const x = ((i * .39) % 1) * w;
-          const y = ((i * .57) % 1) * h;
-          const wash = ctx.createRadialGradient(x,y,0,x,y,w*.37);
-          wash.addColorStop(0,i % 2 ? "#bda3d955" : "#dfb8c84a");
-          wash.addColorStop(1,"#d7b9e000");
-          ctx.fillStyle = wash; ctx.fillRect(0,0,w,h);
-        }
-      }
     }
     const terrain = this.mood === 4 ? this.hills : this.land;
-    if (this.mood !== 3) ctx.drawImage(terrain.canvas,0,0,w,h);
+    ctx.drawImage(terrain.canvas, 0, 0, w, h);
   }
 
   renderSky(waves, now) {
@@ -152,86 +141,6 @@ class Scenery {
       this.lastSkyFrame = 0;
     }
     drawingContext.drawImage(this.backdrop, 0, 0, width, height);
-  }
-
-  paintKingdom() {
-    for (const layer of this.cloudLayers ?? []) layer.remove();
-    this.cloudLayers = Array.from({ length: 3 }, () => {
-      const pg = createGraphics(width,height);
-      pg.pixelDensity(pixelDensity());
-      return pg;
-    });
-    const [far,mid,front] = this.cloudLayers;
-    const palette = SugarStyle.themes.clouds;
-    far.noStroke();
-    far.drawingContext.filter = "blur(2.5px)";
-    far.push();
-    far.translate(width * .68,height * .31);
-    const buildingScale = constrain(min(width,height) / 630,.55,1.4);
-    far.scale(buildingScale);
-    far.fill("#c2b3d58c");
-    far.rect(-62,-24,124,60,11);
-    for (const side of [-1,1]) {
-      const x = side * 57;
-      far.fill("#bcacd499"); far.rect(x-15,-49,30,87,7);
-      far.fill("#d8bddf99"); far.triangle(x-22,-41,x,-82,x+22,-41);
-      far.fill("#ffecd39e"); far.rect(x-3,-20,6,15,4);
-    }
-    far.fill("#dec3db78"); far.ellipse(0,44,205,37);
-    far.pop();
-    far.drawingContext.filter = "none";
-    far.fill("#fff0db77");
-    for (let i = 0; i < 35; i++) {
-      const x = width * ((i * .168) % .94 + .03);
-      const y = height * (.10 + (i * .073) % .78);
-      const r = i % 6 ? 2 : 6;
-      far.quad(x-r,y,x,y-r*1.4,x+r,y,x,y+r*1.4);
-    }
-    mid.noStroke();
-    for (const [x,y,w] of [[.14,.30,.17],[.89,.39,.24],[.46,.28,.15],[.70,.61,.15],[.14,.77,.20]]) {
-      mid.fill("#eee1f030");
-      mid.ellipse(width*x,height*y,width*w,34);
-      mid.ellipse(width*(x-.014),height*y-10,width*w*.53,35);
-    }
-    for (const [x,y,s] of [[.19,.55,.8],[.81,.66,1],[.59,.86,.88]]) {
-      mid.push(); mid.translate(width*x,height*y); mid.scale(buildingScale*s);
-      this.cloudIsland(mid,palette,168,29);
-      mid.noStroke();
-      for (const dx of [-31,22]) {
-        mid.fill("#e2c4da"); mid.rect(dx-10,-42,20,37,5);
-        SugarStyle.outline(mid,"#c692b8",40);
-        mid.fill("#cf9bbd"); mid.arc(dx,-33,43,37,PI,TWO_PI,CHORD);
-        SugarStyle.gloss(mid,dx-6,-39,20,11);
-        mid.noStroke(); mid.fill("#fff0dc"); mid.circle(dx+4,-40,5);
-      }
-      mid.pop();
-    }
-    for (const [x,y,s] of [[.12,.83,.85],[.88,.88,1],[.48,.95,1.25]]) {
-      front.push(); front.translate(width*x,height*y); front.scale(buildingScale*s);
-      this.cloudIsland(front,palette,184,37);
-      for (const hx of [-24,8,36]) {
-        SugarStyle.outline(front,palette[5],12); front.fill(palette[5]); front.ellipse(hx,-14,10,14);
-        SugarStyle.gloss(front,hx-1,-14,8,9);
-      }
-      front.pop();
-    }
-  }
-
-  cloudIsland(pg,palette,w,h) {
-    pg.noStroke(); pg.fill("#4d345337"); pg.ellipse(9,12,w,h*.82);
-    SugarStyle.outline(pg,palette[6],h);
-    pg.fill(palette[6]); pg.ellipse(2,7,w,h);
-    pg.fill(palette[3]); pg.ellipse(0,0,w,h*.88);
-    SugarStyle.gloss(pg,-w*.24,-1,w*.36,h*.54);
-  }
-
-  showKingdom(camera) {
-    const dx = ((camera?.x ?? 0) / max(1,width) - 1) * width;
-    const dy = ((camera?.y ?? 0) / max(1,height) - 1) * height;
-    for (let i = 0; i < this.cloudLayers.length; i++) {
-      const depth = .035 + i * .045;
-      image(this.cloudLayers[i],-dx*depth,-dy*depth,width,height);
-    }
   }
 
   paintHills(pg) {

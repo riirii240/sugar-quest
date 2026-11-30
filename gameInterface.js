@@ -12,11 +12,11 @@ class GameInterface {
     this.hearts = createSpan().addClass("hearts").parent(vital);
     this.clock = createDiv().addClass("clock").parent(vital);
     this.time = createSpan().parent(this.clock);
-    this.dash = createElement("progress").attribute("max", "1").attribute("aria-label", "Recharge du dash").parent(vital);
+    this.dash = createElement("progress").attribute("max", "1").parent(vital);
+    this.dash.attribute("aria-label", "Recharge du dash");
     this.boss = createDiv().addClass("boss-status").parent(this.hud);
-    this.bossHint = createDiv("Attire la reine contre un obstacle mobile ou renvoie ses projectiles avec un dash.").parent(this.boss);
-    this.bossMeters = [3, 4, 5].map((maxHealth, i) => createElement("progress")
-      .attribute("max", String(maxHealth)).attribute("aria-label", "Phase " + (i + 1)).parent(this.boss));
+    createDiv("Baron Réglisse · touche-le avec un dash (Espace)").parent(this.boss);
+    this.bossMeter = createElement("progress").attribute("aria-label", "Vie du Baron Réglisse").parent(this.boss);
     this.combo = createDiv().addClass("combo").parent(this.hud);
     this.notice = createDiv().addClass("campaign-notice").parent(this.hud);
     this.notice.elt.hidden = true;
@@ -79,9 +79,9 @@ class GameInterface {
   pause() {
     this.open("pause", "Pause");
     this.button("Reprendre", () => this.game.resume());
-    this.button("Recommencer", () => this.game.start());
+    this.button("Recommencer", () => this.game.restart());
     this.button("Réglages", () => this.settings());
-    this.button("Carte des niveaux", () => this.game.exitToMap());
+    this.button("Menu", () => this.game.exitToTitle());
   }
 
   settings(back = () => this.pause()) {
@@ -97,13 +97,13 @@ class GameInterface {
       game.settings.quality = quality.value();
       applyRenderQuality();
     });
-    if (game.setDifficulty) {
-      const difficulty = createSelect();
-      for (const [label, value] of [["Facile", "-1"], ["Normal", "0"], ["Difficile", "1"]]) difficulty.option(label, value);
-      difficulty.selected(String(game.readDifficulty()));
-      this.setting("Difficulté", difficulty);
-      difficulty.changed(() => game.setDifficulty(Number(difficulty.value())));
+    const difficulty = createSelect();
+    for (const [label, value] of [["Facile", "-1"], ["Normal", "0"], ["Difficile", "1"]]) {
+      difficulty.option(label, value);
     }
+    difficulty.selected(String(game.difficulty));
+    this.setting("Difficulté", difficulty);
+    difficulty.changed(() => game.setDifficulty(Number(difficulty.value())));
     const scale = createSlider(0.65, 1.3, game.settings.scale, 0.05);
     this.setting("Taille des personnages", scale);
     scale.input(() => { game.settings.scale = Number(scale.value()); });
@@ -121,18 +121,6 @@ class GameInterface {
       game.settings.volume = Number(volume.value());
       game.effects?.sync();
     });
-    if (game.campaignOptions) {
-      for (const [id, label, low, high, step, initial] of game.campaignOptions()) {
-        const input = createSlider(low, high, Tuning.read(id,game.tuning?.[id] ?? initial), step);
-        this.setting(label, input);
-        input.input(() => {
-          game.tuning ??= {};
-          game.tuning[id] = Number(input.value());
-          Tuning.write(id,game.tuning[id]);
-          game.applyCampaignOptions?.();
-        });
-      }
-    }
     this.button("Retour", back);
   }
 
@@ -144,51 +132,34 @@ class GameInterface {
 
   result(passed, stars) {
     const game = this.game;
-    this.open("result", passed ? "Niveau réussi !" : "Partie terminée",
-      game.raceTiming?.() ?? game.score + " points · Record " + game.bestScore);
-    if (game.finishers?.length) {
-      const podium = createDiv().addClass("race-podium").parent(this.card);
-      this.card.elt.insertBefore(podium.elt,this.actions.elt);
-      for (const rank of [2,1,3]) {
-        const car = game.finishers[rank - 1];
-        if (!car) continue;
-        const step = createDiv().addClass("race-podium-step").parent(podium);
-        step.elt.dataset.rank = rank;
-        step.elt.style.setProperty("--car",car.paint);
-        createElement("strong",rank + "ᵉ").parent(step);
-        createSpan(car.isPlayer ? "Toi" : "Pilote " + car.driver).parent(step);
-      }
-    }
+    this.open("result", passed ? "Victoire !" : "Partie terminée", game.resultText(passed));
+    createP(game.score + " points · Record " + game.bestScore).parent(this.card);
+    this.card.elt.append(this.actions.elt);
     const rating = createDiv("★".repeat(stars) + "☆".repeat(3 - stars)).addClass("rating").parent(this.card);
     rating.attribute("aria-label", stars + " étoiles sur 3");
     this.card.elt.insertBefore(rating.elt, this.actions.elt);
-    if (passed) this.button(game.resultNextLabel?.() ?? "Suivant", () => game.nextLevel());
-    if (!passed && game.checkpoint) this.button("Reprendre au checkpoint", () => game.restartCheckpoint());
-    this.button("Rejouer", () => game.start());
-    this.button("Carte des niveaux", () => game.exitToMap());
+    if (!passed && game.checkpoint) this.button(game.checkpointLabel(), () => game.restartCheckpoint());
+    this.button("Rejouer", () => game.restart());
+    this.button("Menu", () => game.exitToTitle());
   }
 
   renderHud() {
     const game = this.game;
-    const remaining = Math.max(0, 60000 - game.elapsed);
-    const label = Math.floor(game.elapsed / 1000) + " s";
-    this.setText(this.level, game.musicTheme === 4 ? "Bonus" : "Niv. " + game.level);
-    this.setText(this.objective, game.objectiveText?.() ?? game.eaten + " / " + game.goal + " donuts");
+    const remaining = Math.max(0, game.timeLimit - game.elapsed);
+    const label = Math.ceil(remaining / 1000);
+    this.setText(this.level, "Collines");
+    this.setText(this.objective, game.objectiveText());
     if (this.goalMeter) {
-      this.goalMeter.elt.max = game.goal;
-      this.goalMeter.elt.value = game.eaten;
+      this.goalMeter.elt.max = 1;
+      this.goalMeter.elt.value = game.roundProgress();
       const shown = this.shownScore ?? 0;
       this.shownScore = shown > game.score || game.state !== "play" ? game.score
         : Math.min(game.score, shown + Math.ceil((game.score - shown) * 0.38));
     }
     this.setText(this.score, (this.shownScore ?? game.score).toLocaleString("fr-FR") + " pts");
-    this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives) + (game.bonusShield ? " ✦" : ""));
-    if (game.raceTiming) {
-      this.raceTime ??= createSpan().addClass("race-time").parent(this.status);
-      this.setText(this.raceTime,game.raceTiming());
-    }
+    this.setText(this.hearts, "♥".repeat(game.lives) + "♡".repeat(3 - game.lives));
     this.setText(this.time, label);
-    this.clock.elt.style.setProperty("--time", Math.floor(remaining / 600) + "%");
+    this.clock.elt.style.setProperty("--time", Math.floor(remaining / game.timeLimit * 100) + "%");
     this.dash.elt.value = Math.min(1, (game.elapsed - game.player.sprintStart) / 2000);
     this.combo.elt.hidden = game.combo < 2;
     const pulse = this.lastCombo !== game.combo && game.combo >= 2;
@@ -198,12 +169,11 @@ class GameInterface {
       this.combo.elt.animate([{ transform: "scale(.78)", opacity: .65 }, { transform: "scale(1.12)" },
         { transform: "scale(1)", opacity: 1 }], { duration: 320, easing: "ease-out" });
     }
-    const bars = game.bossBars?.();
-    this.boss.elt.hidden = !bars;
-    if (bars) this.bossMeters.forEach((meter, i) => {
-      if (meter.elt.value !== bars[i]) meter.elt.value = bars[i];
-      meter.elt.dataset.active = String(game.queen.phase === i);
-    });
+    this.boss.elt.hidden = !game.boss;
+    if (game.boss) {
+      this.bossMeter.elt.max = PrairieBoss.maxHealth;
+      this.bossMeter.elt.value = game.boss.health;
+    }
     const powers = [];
     if (game.active("magnet")) powers.push("Aimant");
     if (game.active("speed")) powers.push("Vitesse");

@@ -21,19 +21,24 @@ function preload() {
   fragmentSource = loadStrings("shaders/sugarCloud.frag", undefined, () => {});
 }
 
+// La surface et la physique gardent leur taille. Seule la définition du rendu varie.
 function renderDensity(quality, w, h) {
-  // La surface CSS et la physique gardent leur taille. Seule la définition de rendu varie.
-  const budget = { high: 730000, standard: 365000, low: 210000 }[quality];
+  const budget = { school: 1300000, high: 730000, standard: 365000, low: 210000 }[quality];
   return Math.min(1, Math.sqrt(budget / Math.max(1, w * h)));
 }
 
-function applyRenderQuality() {
-  const density = renderDensity(game.settings.quality, width, height);
-  if (density === pixelDensity()) return;
+function currentQuality(manager) {
+  const inSchool = manager.school && manager.current === manager.school;
+  return inSchool ? "school" : manager.world.settings.quality;
+}
+
+function applyRenderQuality(manager = scenes) {
+  const density = renderDensity(currentQuality(manager), width, height);
+  if (density === pixelDensity()) {
+    return;
+  }
   pixelDensity(density);
   scenery.resize();
-  scenes.activeWorld.path?.paint();
-  scenes.activeWorld.maze?.resize();
 }
 
 function setup() {
@@ -50,7 +55,7 @@ function setup() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) { game.tickTime = millis(); game.accumulator = 0; }
   });
-  describe("Sugar Quest. Traverse quatre niveaux et affronte la Reine Acide. Dirige le monstre avec la souris ou les flèches. F change la formation, Espace déclenche le dash et P met en pause.");
+  describe("Sugar Quest. Deux jeux : l’École de pilotage neuronale et les Collines du Serpent.");
 }
 
 function draw() {
@@ -66,7 +71,9 @@ function showFps(now) {
   fpsFrames++;
   if (now - fpsAt >= 500) {
     const fps = fpsFrames * 1000 / (now - fpsAt);
-    if (Vehicle.debug) badge.textContent = Math.round(fps) + " FPS" + (adaptiveQuality ? " · adaptatif" : "");
+    if (Vehicle.debug) {
+      badge.textContent = Math.round(fps) + " FPS" + (adaptiveQuality ? " · adaptatif" : "");
+    }
     adjustQuality(fps, now);
     fpsAt = now;
     fpsFrames = 0;
@@ -74,7 +81,7 @@ function showFps(now) {
 }
 
 function adjustQuality(fps, now) {
-  if (!(scenes.current instanceof SugarGame) || game.state !== "play") {
+  if (scenes.current !== scenes.world || game.state !== "play") {
     lowFpsSince = recoveredSince = undefined;
     return;
   }
@@ -85,13 +92,6 @@ function adjustQuality(fps, now) {
   if (enabled === adaptiveQuality) return;
   adaptiveQuality = enabled;
   scenery.updateSkyResolution();
-}
-
-function mouseDragged() {
-  if (scenes.current === scenes.arena) {
-    scenes.click(mouseX, mouseY);
-    return false;
-  }
 }
 
 function keyPressed(event) {
@@ -105,9 +105,9 @@ function keyReleased(event) {
 function windowResized() {
   const oldWidth = width;
   const oldHeight = height;
-  const density = renderDensity(game.settings.quality, windowWidth, windowHeight);
+  const density = renderDensity(currentQuality(scenes), windowWidth, windowHeight);
   if (density !== pixelDensity()) pixelDensity(density);
   resizeCanvas(windowWidth, windowHeight, true);
-  scenes.resize(width / oldWidth, height / oldHeight);
   scenery.resize();
+  scenes.resize(width / oldWidth, height / oldHeight);
 }

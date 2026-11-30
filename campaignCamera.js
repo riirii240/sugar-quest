@@ -51,23 +51,20 @@ class CampaignCamera {
     fill("#fff0fae9");
     rect(x - 4, y - 4, w + 8, h + 8, 8);
     translate(x, y);
-    if (game.maze) {
-      image(game.maze.mapLayer, 0, 0, w, h);
-      fill(game.eaten >= game.goal ? "#37ab75" : "#865297");
-      circle(game.exit.x * sx, game.exit.y * sy, 6);
-    } else {
-      fill("#d2aed1");
-      for (const obstacle of game.field?.obstacles ?? []) ellipse(obstacle.pos.x * sx, obstacle.pos.y * sy,
-        max(3, obstacle.r * 2 * sx), max(3, obstacle.r * 2 * sy));
-      fill("#fff8ae");
-      for (const prey of game.prey) if (prey instanceof Target) circle(prey.pos.x * sx, prey.pos.y * sy, 3);
-      fill("#cc436c");
-      for (const danger of game.dangers) circle(danger.pos.x * sx, danger.pos.y * sy, 3);
-      if (game.queen) circle(game.queen.pos.x * sx, game.queen.pos.y * sy, 7);
+    fill("#d2aed1");
+    for (const obstacle of game.field?.obstacles ?? []) {
+      const obstacleWidth = max(3, obstacle.r * 2 * sx);
+      ellipse(obstacle.pos.x * sx, obstacle.pos.y * sy, obstacleWidth, max(3, obstacle.r * 2 * sy));
     }
+    fill("#fff8ae");
+    for (const prey of game.prey) if (prey instanceof Target) circle(prey.pos.x * sx, prey.pos.y * sy, 3);
+    fill("#cc436c");
+    for (const danger of game.dangers) circle(danger.pos.x * sx, danger.pos.y * sy, 3);
+    if (game.boss) circle(game.boss.pos.x * sx, game.boss.pos.y * sy, 8);
     noFill();
     stroke("#663b749a");
-    rect(this.x * sx, max(0,this.y) * sy, width * sx / this.zoom, min(arenaHeight(), height / this.zoom + min(0,this.y)) * sy);
+    const viewHeight = min(arenaHeight(), height / this.zoom + min(0, this.y));
+    rect(this.x * sx, max(0, this.y) * sy, width * sx / this.zoom, viewHeight * sy);
     noStroke();
     fill("#703eaa");
     circle(actor.pos.x * sx, actor.pos.y * sy, 6);
