@@ -1,102 +1,132 @@
+/**
+ * Une voiture sur le circuit. Cette classe contient ce que le joueur et les réseaux de neurones partagent :
+ * taille, départ, progression par projection et dessin. Elle contient aussi le pilotage au clavier.
+ *
+ * TP d'origine : 1-Seek (vitesse désirée et force), 5-1 (projection sur le chemin).
+ */
 class RaceCar extends Vehicle {
   static sprites = new Map();
+  static colors = ["#ee6ca1", "#98dce7", "#bfe78e", "#ffd09b", "#c2a5ef", "#8ddbc3", "#f4e785"];
 
-  constructor(pos, color, isPlayer) {
-    super(pos.x,pos.y);
+  // Le joueur et les réseaux ont la même vitesse de pointe, en unités du circuit par seconde.
+  // Elle ne dépend pas de la taille de la fenêtre : un cerveau appris reste valable partout.
+  static topSpeed = 220;
+  static agility = 11;
+
+  constructor(path, color) {
+    super(path.points[0].x, path.points[0].y);
     this.paint = color;
-    this.isPlayer = isPlayer;
-    this.heading = 0;
-    this.progress = 0;
-    this.lapStarted = 0;
-    this.bestLap = Infinity;
     this.projection = {};
-    this.future = {};
-    this.predict = createVector();
     this.aim = createVector();
+    this.place(path);
   }
 
-  fit(path) {
-    this.visualScale = path.radius * (this.isPlayer ? .49 : .40) / 10;
-    this.r = path.radius * (this.isPlayer ? .37 : .31);
+  place(path, offset = 0) {
+    const count = CaramelPath.count;
+    const index = (count + offset) % count;
+    this.pos.set(path.points[index]);
+    this.heading = path.segments[index].direction.heading();
+    this.vel.set(0, 0);
+    this.hasDesired = false;
+    this.maxSpeed = RaceCar.topSpeed;
+    this.maxForce = RaceCar.topSpeed * RaceCar.agility;
+    this.r = path.radius * 0.235;
+    this.visualScale = path.radius * 0.024;
+    this.unitsPerPoint = path.totalLength / count;
+    this.progress = offset;
+    path.project(this.pos, this, index, this.projection);
   }
 
-  drive(path,input,pointer,neighbors,slippery) {
+  overlaps(obstacle) {
+    const dx = obstacle.pos.x - this.pos.x;
+    const dy = obstacle.pos.y - this.pos.y;
+    return dx * dx + dy * dy < (obstacle.r + this.r) ** 2;
+  }
+
+  /**
+   * Progression signée : on projette la voiture sur le chemin et on ajoute le déplacement de la projection.
+   * Le modulo évite le saut de 200 à 0 au passage de la ligne. Reculer fait baisser la progression.
+   */
+  measureProgress(path) {
+    const count = CaramelPath.count;
+    const before = this.projection.position;
+    path.project(this.pos, this, this.projection.index, this.projection);
+    this.progress += (this.projection.position - before + count * 1.5) % count - count / 2;
+  }
+
+  // Pilotage du joueur : haut et bas accélèrent ou freinent, gauche et droite braquent.
+  driveWithKeys(input) {
     this.rememberMotion();
-    this.clearSteeringDebug();
-    const scale = path.scale;
-    const offRoad = this.projection.distanceSq > path.radius ** 2;
-    const targetSpeed = this.maxSpeed * (offRoad ? .5 : 1);
-    this.maxSpeed = max(targetSpeed,this.vel.mag() - Tuning.unit() * 1.7);
-    this.maxForce = targetSpeed * this.agility * (slippery || offRoad ? .42 : 1);
-    if (this.isPlayer) {
-      this.pilot(input, pointer, targetSpeed, scale);
-    } else {
-      const future = this.predict.set(this.pos).add(this.vel.x * .115, this.vel.y * .115);
-      path.project(future, this, this.projection.index, this.future);
-      const count = path.points.length;
-      const i = (this.future.index + 3) % count;
-      const next = path.points[i];
-      const axis = path.segments[i].direction;
-      const lateral = this.lane * path.radius;
-      const aim = this.aim.set(next.x - axis.y * lateral, next.y + axis.x * lateral);
-      if (this.future.distanceSq > (path.radius * .72) ** 2) this.applyForce(this.seek(aim));
-      else this.applyForce(this.steer(this.aim.sub(this.pos).setMag(targetSpeed)));
-      this.applyForce(this.flockForces(neighbors,this.r * 2.45).separation.mult(.28),1);
-      path.walls.steer(this);
-      this.smoothHeading();
-      if (Vehicle.debug) this.markPrediction(future, "#764465");
+    const speedRatio = min(1, this.vel.mag() / this.maxSpeed);
+    const turnRate = 1.8 + speedRatio * 3.3;
+    this.heading += input.x * turnRate * Tuning.dt;
+    const throttle = -input.y;
+    const desired = this.aim.set(cos(this.heading), sin(this.heading)).mult(this.maxSpeed * throttle);
+    if (throttle === 0) {
+      desired.set(this.vel).mult(0.93);
     }
-    this.update();
-    const margin = 25 * this.visualScale;
-    this.pos.x = constrain(this.pos.x, margin, width - margin);
-    this.pos.y = constrain(this.pos.y, margin, height - margin);
-  }
-
-  pilot(input, pointer, speed, scale) {
-    const moving = this.vel.mag() / max(1,speed);
-    let throttle = input ? -input.y : .72;
-    let turn = input?.x ?? 0;
-    if (!input) {
-      const dx = pointer.x - this.pos.x, dy = pointer.y - this.pos.y;
-      const angle = atan2(dy, dx) - this.heading;
-      turn = constrain(atan2(sin(angle),cos(angle)) * 1.4,-1,1);
-      throttle *= constrain(Math.hypot(dx,dy) / (70 * scale),0,1) * (1 - abs(turn) * .56);
-    }
-    this.heading += turn * (1.8 + min(1,moving) * 3.3) * Tuning.dt;
-    const desired = this.aim.set(cos(this.heading), sin(this.heading)).mult(speed * throttle);
-    if (throttle === 0) desired.set(this.vel).mult(.93);
     this.applyForce(this.steer(desired));
+    this.update();
   }
 
   static sprite(color) {
-    if (this.sprites.has(color)) return this.sprites.get(color);
-    const pg = createGraphics(48,32);
-    pg.pixelDensity(1); pg.translate(24,16);
-    pg.noStroke(); pg.fill("#533e59");
-    for (const x of [-13,8]) for (const y of [-12,7]) pg.rect(x,y,9,5,2);
-    SugarStyle.outline(pg,color,38); pg.fill(color); pg.rect(-19,-10,38,20,7);
-    pg.noFill(); pg.stroke("#fff9ee"); pg.strokeWeight(1); pg.rect(-18,-9,36,18,6);
-    SugarStyle.gloss(pg,-10,-3,13,8);
-    pg.noStroke(); pg.fill("#fff8e8"); pg.rect(8,-8,6,16,2);
-    pg.fill("#9466c6"); pg.ellipse(-5,0,15,14);
-    pg.fill("#fff"); pg.circle(-2,-2,6); pg.fill("#442e59"); pg.circle(-1,-2,2.8);
-    this.sprites.set(color,pg);
+    if (this.sprites.has(color)) {
+      return this.sprites.get(color);
+    }
+    const pg = createGraphics(96, 64);
+    pg.pixelDensity(1);
+    pg.scale(2);
+    pg.translate(24, 16);
+    pg.noStroke();
+    pg.fill("#533e59");
+    for (const x of [-13, 8]) {
+      for (const y of [-12, 7]) {
+        pg.rect(x, y, 9, 5, 2);
+      }
+    }
+    SugarStyle.outline(pg, color, 38);
+    pg.fill(color);
+    pg.rect(-19, -10, 38, 20, 7);
+    pg.noFill();
+    pg.stroke("#fff9ee");
+    pg.strokeWeight(1);
+    pg.rect(-18, -9, 36, 18, 6);
+    SugarStyle.gloss(pg, -10, -3, 13, 8);
+    pg.noStroke();
+    pg.fill("#fff8e8");
+    pg.rect(8, -8, 6, 16, 2);
+    pg.fill("#9466c6");
+    pg.ellipse(-5, 0, 15, 14);
+    pg.fill("#fff");
+    pg.circle(-2, -2, 6);
+    pg.fill("#442e59");
+    pg.circle(-1, -2, 2.8);
+    this.sprites.set(color, pg);
     return pg;
   }
 
-  show() {
-    const size = this.visualScale ?? 1;
-    SugarStyle.shadow(this.pos.x,this.pos.y,34 * size);
+  // Le halo signale la meilleure voiture à l'entraînement et le joueur en course.
+  showHalo(color) {
+    const size = this.visualScale;
     push();
-    translate(this.pos.x, this.pos.y);
-    if (this.isPlayer) {
-      noStroke(); fill("#fff6b799"); circle(0,0,50*size);
-      stroke("#9d4b76"); strokeWeight(1.5); fill("#fff5dc");
-      triangle(-6*size,-21*size,6*size,-21*size,0,-13*size);
-    }
-    rotate(this.heading);
-    image(RaceCar.sprite(this.paint),-24*size,-16*size,48*size,32*size);
+    noStroke();
+    fill(color + "55");
+    circle(this.pos.x, this.pos.y, 78 * size);
+    noFill();
+    stroke(color);
+    strokeWeight(2.5);
+    circle(this.pos.x, this.pos.y, 60 * size);
     pop();
-    this.showDebug();
+  }
+
+  // « alpha » va de 0 à 255, comme dans p5.
+  show(alpha = 255) {
+    const size = this.visualScale;
+    push();
+    drawingContext.globalAlpha = alpha / 255;
+    translate(this.pos.x, this.pos.y);
+    rotate(this.heading);
+    image(RaceCar.sprite(this.paint), -24 * size, -16 * size, 48 * size, 32 * size);
+    pop();
   }
 }

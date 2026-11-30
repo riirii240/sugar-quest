@@ -1,70 +1,125 @@
+/**
+ * Une voiture pilotée par un réseau de neurones.
+ *
+ * TP d'origine : 9 et 9b (capteurs et réseau), 5-1 (projection sur le chemin), 1-Seek (force de pilotage).
+ * À chaque pas : capteurs -> réseau -> vitesse désirée -> force -> progression sur le chemin.
+ */
 class NeuralCar extends RaceCar {
-  static noObstacles=[];
-  constructor(path,brain,color) {
-    super(path.points[0],color,false);
-    this.brain=brain;
-    this.rays=Array.from({length:brain.shape[0]-1},()=>new PilotRay());
-    this.inputs=new Float32Array(this.rays.length+1);
-    this.wallCandidates=[];
-    this.place(path);
+  static turnRate = 4.7;
+
+  // La voiture meurt si elle ne gagne pas au moins un point du chemin en deux secondes.
+  static stallSeconds = 2;
+
+  // Poids de la fitness. La distance reste le terme principal.
+  static lapBonus = 60;
+  static speedBonus = 0.05;
+
+  constructor(path, brain, color) {
+    super(path, color);
+    this.brain = brain;
+    const rayCount = brain.shape[0] - 1;
+    this.rays = Array.from({ length: rayCount }, () => new PilotRay());
+    this.inputs = new Float32Array(rayCount + 1);
+    this.nearbyWalls = [];
   }
 
-  place(path,offset=0) {
-    const i=(200+offset)%200;
-    this.pos.set(path.points[i]);
-    this.heading=path.segments[i].direction.heading();
-    this.fit(path);
-    this.r*=.76;
-    this.progress=offset;
-    this.peak=offset;
-    this.idle=0;
-    this.velocityBonus=0;
-    this.dead=false;
-    this.finished=false;
-    this.crashed=false;
-    this.brainAge=0;
-    this.vel.set(0,0);
-    path.project(this.pos,this,i,this.projection);
+  // Remise au départ. « offset » décale la voiture sur la grille d'une course.
+  place(path, offset = 0) {
+    super.place(path, offset);
+    this.bestProgress = offset;
+    this.stallTime = 0;
+    this.age = 0;
+    this.dead = false;
+    this.finished = false;
+    this.crashed = false;
+    this.lapTime = null;
   }
 
-  sense(path,range,obstacles=NeuralCar.noObstacles) {
-    const walls=path.walls.near(this.pos,range,this.wallCandidates);
-    for(let i=0;i<this.rays.length;i++) {
-      const angle=this.heading + (i/(this.rays.length-1)-.5)*PI;
-      this.inputs[i]=this.rays[i].cast(this.pos,cos(angle),sin(angle),walls,range,obstacles);
+  // 1. Capteurs : des rayons en éventail sur 180°, plus la vitesse. Tout est compris entre 0 et 1.
+  sense(path, range) {
+    const walls = path.walls.near(this.pos, range, this.nearbyWalls);
+    const lastRay = this.rays.length - 1;
+    for (let i = 0; i <= lastRay; i++) {
+      const angle = this.heading + (i / lastRay - 0.5) * PI;
+      this.inputs[i] = this.rays[i].cast(this.pos, cos(angle), sin(angle), walls, range, path.obstacles);
     }
-    this.inputs[this.rays.length]=min(1,this.vel.mag()/this.maxSpeed);
-    return this.brain.predict(this.inputs);
+    this.inputs[lastRay + 1] = min(1, this.vel.mag() / this.maxSpeed);
   }
 
-  stepPilot(path,range,pace,fatal=true,obstacles=NeuralCar.noObstacles) {
-    if(this.dead||this.finished) return;
+  // 2. Réseau : la première sortie (tanh) braque à gauche ou à droite, la seconde règle l'accélération.
+  think() {
+    const [steering, throttle] = this.brain.predict(this.inputs);
+    this.heading += steering * NeuralCar.turnRate * Tuning.dt;
+    const speed = this.maxSpeed * (throttle + 1) / 2;
+    const desired = this.aim.set(cos(this.heading), sin(this.heading)).mult(speed);
+    this.applyForce(this.steer(desired));
+  }
+
+  // 3. Un pas complet. « fatal » : en entraînement, une collision ou un blocage arrête l'essai.
+  step(path, range, { fatal, laps }) {
+    if (this.dead || this.finished) {
+      return;
+    }
     this.rememberMotion();
-    Tuning.set(this,"raceRival",undefined,pace);
-    const prediction=this.sense(path,range,obstacles);
-    this.heading+=(prediction[0]*2-1)*4.7*Tuning.dt;
-    const throttle=.28+.72*prediction[1];
-    this.applyForce(this.steer(this.aim.set(cos(this.heading),sin(this.heading)).mult(this.maxSpeed*throttle)));
+    this.sense(path, range);
+    this.think();
     this.update();
-    const old=this.projection.position;
-    path.project(this.pos,this,this.projection.index,this.projection);
-    this.progress+=(this.projection.position-old+300)%200-100;
-    const collision=path.walls.enforce(this,this.projection) || path.walls.touchesExtra(this) || obstacles.some(o=>
-      (o.pos.x-this.pos.x)**2+(o.pos.y-this.pos.y)**2<(o.r+this.r)**2);
-    if(collision) {this.crashed=true;this.dead=fatal;}
-    if(this.progress>this.peak+.25) {this.idle=0;this.peak=this.progress;}
-    else this.idle+=Tuning.dt;
-    this.brainAge+=Tuning.dt;
-    this.velocityBonus+=this.vel.mag()/max(1,this.maxSpeed)*Tuning.dt;
-    if(fatal && this.idle>3) this.dead=true;
-    this.finished=this.progress>=200;
+    this.measureProgress(path);
+    this.checkCollisions(path, fatal);
+    this.checkProgress(fatal);
+    this.age += Tuning.dt;
+    if (!this.dead && this.progress >= CaramelPath.count) {
+      this.lapTime ??= this.age;
+    }
+    if (!this.dead && this.progress >= laps * CaramelPath.count) {
+      this.bestProgress = this.progress;
+      this.finished = true;
+    }
   }
 
-  get fitness(){return max(.01,this.peak+this.velocityBonus*.30-(this.crashed?2:0)+(this.finished?40:0));}
+  checkCollisions(path, fatal) {
+    const hitsWall = path.walls.enforce(this, this.projection);
+    const hitsObstacle = path.obstacles.some(obstacle => this.overlaps(obstacle));
+    if (hitsWall || hitsObstacle) {
+      this.crashed = true;
+      this.dead = fatal;
+    }
+  }
 
+  checkProgress(fatal) {
+    if (this.progress >= this.bestProgress + 1) {
+      this.bestProgress = this.progress;
+      this.stallTime = 0;
+    } else {
+      this.stallTime += Tuning.dt;
+    }
+    if (fatal && this.stallTime > NeuralCar.stallSeconds) {
+      this.dead = true;
+    }
+  }
+
+  /**
+   * Fitness = distance projetée sur le chemin + bonus par tour + petit bonus de vitesse.
+   * La vitesse est mesurée sur la distance utile : tourner sur place ne rapporte rien.
+   */
+  get fitness() {
+    const distance = max(0, this.bestProgress);
+    const laps = floor(distance / CaramelPath.count);
+    const averageSpeed = this.age > 0 ? distance * this.unitsPerPoint / this.age : 0;
+    const speedRatio = min(1, averageSpeed / this.maxSpeed);
+    return distance + laps * NeuralCar.lapBonus + distance * speedRatio * NeuralCar.speedBonus;
+  }
+
+  // Affiché avec le debug (touche ² ou F3).
   showSensors() {
-    push();stroke("#8052ae85");strokeWeight(1);
-    for(const ray of this.rays) line(this.pos.x,this.pos.y,this.pos.x+ray.x*ray.distance,this.pos.y+ray.y*ray.distance);
+    push();
+    stroke("#8052ae85");
+    strokeWeight(1);
+    for (const ray of this.rays) {
+      const endX = this.pos.x + ray.directionX * ray.distance;
+      const endY = this.pos.y + ray.directionY * ray.distance;
+      line(this.pos.x, this.pos.y, endX, endY);
+    }
     pop();
   }
 }

@@ -1,323 +1,400 @@
+/**
+ * Jeu 1 : l'École de pilotage neuronale.
+ *
+ * Trois modes : « train » (la population apprend), « test » (les cinq meilleurs essaient l'autre circuit,
+ * jamais vu) et « race » (le joueur contre les cinq meilleurs, trois tours).
+ *
+ * TP d'origine : 9 et 9b (voitures neuronales), 8 et 10 (algorithme génétique).
+ */
 class PilotSchool {
-  static circuits = [
-    ["Circuit du Cœur",CaramelPath.layout],
-    ["Circuit Fraise expert",[[145,424],[290,485],[450,492],[622,475],[816,504],[914,407],[779,326],[864,244],[910,144],[781,90],[618,137],[462,78],[261,126],[174,183],[225,268],[110,329]]],
-    ["Nuit des Néons",[[121,423],[285,510],[514,477],[661,503],[897,452],[942,287],[810,183],[924,105],[755,72],[590,104],[505,237],[432,160],[477,78],[285,85],[159,164],[284,282],[389,315],[347,408],[218,359]]],
-    ["Labyrinthe neuronal",[[106,425],[294,425],[294,172],[441,172],[441,407],[603,407],[603,170],[774,170],[774,442],[903,439],[908,65],[95,65]]]
-  ];
+  static stepMs = 1000 / 60;
 
-  constructor(scenery,back) {
-    this.scenery=scenery;this.back=back;
-    this.populationSize=100;this.sensorCount=7;this.layers=1;this.hidden=10;
-    this.rangeFactor=4.8;this.mutation=.12;this.rate=1;this.circuit=0;
-    this.archive=[];this.history=[];this.walls=[];
-    this.inputsByLabel=new Map();
-    this.root=createDiv().addClass("pilot-school");
-    this.empty=[];
-    const head=createDiv().addClass("pilot-header").parent(this.root);
-    createElement("h1","École de pilotage neuronale").parent(head);
-    this.stats=createSpan().parent(head).attribute("aria-live","off");
-    this.panel=createElement("details").parent(this.root);
-    this.panel.elt.open=true;
-    createElement("summary","Entraînement et circuits").parent(this.panel);
-    const controls=createDiv().addClass("pilot-controls").parent(this.panel);
-    this.choices(controls,"Circuit",PilotSchool.circuits.map(([label])=>label),i=>{this.circuit=i;this.restart();});
-    this.choices(controls,"Population",["100","75","50"],i=>{this.populationSize=[100,75,50][i];this.restart();});
-    this.choices(controls,"Rayons",["7","8","9"],i=>{this.importShape=null;this.sensorCount=7+i;this.restart();});
-    this.choices(controls,"Couches",["1","2"],i=>{this.importShape=null;this.layers=1+i;this.restart();});
-    this.slider(controls,"Neurones",4,20,10,1,n=>{this.importShape=null;this.hidden=n;this.restart();});
-    this.slider(controls,"Portée",2,7,4.8,.1,n=>this.rangeFactor=n);
-    this.slider(controls,"Mutation",0,.5,.12,.01,n=>this.mutation=n);
-    for(const speed of [1,10,50]) this.button(controls,"×"+speed,()=>{this.rate=speed;});
-    this.button(controls,"Relancer",()=>this.restart());
-    this.button(controls,"Défi contre 5 cerveaux",()=>this.challenge());
-    this.button(controls,"Cerveau fourni",()=>this.useArchive());
-    this.button(controls,"Sauvegarder",()=>this.save());
-    this.button(controls,"Charger JSON",()=>this.file.elt.click());
-    this.button(controls,"Reprendre sauvegarde",()=>this.load());
-    this.button(controls,"Effacer les murs",()=>{this.walls=[];this.restart();});
-    this.button(controls,"Retour",back);
-    this.file=createFileInput(file=>this.load(file.file)).parent(this.root);
-    this.file.elt.hidden=true;
-    this.message=createSpan().addClass("pilot-message").parent(this.root);
-    this.leave();
-  }
+  // Temps de calcul maximal par image : les modes ×10 et ×50 ne bloquent jamais l'affichage.
+  static frameBudgetMs = 11;
 
-  button(parent,label,click){const b=createButton(label).parent(parent);b.elt.addEventListener("click",click);}
+  // Opacité (0 à 255) des voitures qui ne sont pas la meilleure.
+  static ghostAlpha = 60;
 
-  choices(parent,label,values,change){
-    const row=createElement("label",label+" ").parent(parent);
-    const input=createSelect().parent(row);
-    this.inputsByLabel.set(label,input);
-    values.forEach((value,i)=>input.option(value,String(i)));
-    input.changed(()=>change(Number(input.value())));
-  }
+  static storageKey = "sugar-pilot-brain";
 
-  slider(parent,label,minValue,maxValue,value,step,change){
-    const row=createElement("label",label+" ").parent(parent);
-    const input=createSlider(minValue,maxValue,value,step).parent(row);
-    this.inputsByLabel.set(label,input);
-    input.changed(()=>change(Number(input.value())));
+  constructor(back) {
+    this.back = back;
+    this.settings = PilotEvolution.defaults();
+    this.circuitIndex = 0;
+    this.mode = "train";
+    this.speed = 1;
+    this.paused = false;
+    this.timeBank = 0;
+    this.panel = new PilotPanel(this);
   }
 
   enter() {
-    this.root.elt.hidden=false;
-    this.restart();
-    this.requestArchive().then(()=>{if(!this.root.elt.hidden) this.message.elt.textContent="D : capteurs · Défi : flèches/ZQSD";});
-  }
-
-  leave(){this.root.elt.hidden=true;this.firstWall=null;}
-
-  requestArchive(){
-    this.loading ??= fetch("assets/brains/coeurneuronal.json").then(r=>r.ok?r.json():null).then(data=>{
-      if(data) this.imported=PilotBrain.fromJSON(data);
-    }).catch(()=>{});
-    return this.loading;
-  }
-
-  async useArchive(){
-    await this.requestArchive();
-    if(!this.imported){this.message.elt.textContent="Cerveau fourni indisponible";return;}
-    this.install(this.imported);
-  }
-
-  shape(){return this.importShape??[this.sensorCount+1,...Array(this.layers).fill(this.hidden),2];}
-
-  install(brain){
-    this.seeded=brain;this.importShape=brain.shape;
-    this.sensorCount=brain.shape[0]-1;this.hidden=brain.shape[1];this.layers=brain.shape.length-2;
-    this.inputsByLabel.get("Rayons").selected(String(this.sensorCount-7));
-    this.inputsByLabel.get("Couches").selected(String(this.layers-1));
-    this.inputsByLabel.get("Neurones").value(this.hidden);
-    this.restart();
-  }
-
-  restart() {
-    const [,layout]=PilotSchool.circuits[this.circuit];
-    this.path?.layer?.remove();
-    this.path=new CaramelPath(layout,this.circuit===2,this.circuit===3);
-    if(this.circuit===3) {
-      for(const [a,b] of this.walls) this.path.walls.insert(this.path.screen(...a),this.path.screen(...b),true);
+    this.panel.show();
+    if (!this.evolution) {
+      this.learnFromScratch();
+    } else {
+      this.resize();
     }
-    this.generation=1;this.elapsed=0;this.history=[];this.archive=[];this.firstLap=null;
-    this.mode="train";this.tickBank=0;this.best=null;this.finishedCount=0;
-    this.obstacles=this.circuit===1 ? [48,116].map(i=>{
-      const p=this.path.points[i];
-      const o=new CakeObstacle(p.x,p.y,this.path.radius*.15,"cone",true);
-      o.anchor=p; o.axis=this.path.segments[i].direction; return o;
-    }) : [];
-    const shape=this.shape();
-    const candidate=this.seeded ?? (this.circuit===1 ? this.imported : null);
-    const seed=candidate && candidate.shape.join()===shape.join() ? candidate : PilotBrain.seed(shape);
-    this.cars=Array.from({length:this.populationSize},(_,i)=>{
-      const brain=i===0 ? new PilotBrain(shape,seed.genes) : i<14 ? new PilotBrain(shape) : seed.child(seed,.15);
-      const car=new NeuralCar(this.path,brain,World2Scene.colors[i%7]);
-      car.driver=i%5;
-      return car;
-    });
+    this.loadProvidedTeam();
   }
 
-  resize(){
-    if(!this.path)return;
-    const old={x:this.path.x,y:this.path.y,scale:this.path.scale};
-    this.path.resize();
-    const scale=this.path.scale/old.scale;
-    for(const car of this.cars) {
-      car.pos.set((car.pos.x-old.x)*scale+this.path.x,(car.pos.y-old.y)*scale+this.path.y);
-      car.vel.mult(scale);car.fit(this.path);if(car instanceof NeuralCar)car.r*=.76;
-      this.path.project(car.pos,car,car.projection.index,car.projection);
+  leave() {
+    if (this.mode !== "train") {
+      this.backToTraining();
     }
-    if(this.circuit===3)for(const [a,b] of this.walls)this.path.walls.insert(this.path.screen(...a),this.path.screen(...b),true);
-    if(this.circuit===1)this.obstacles.forEach((o,i)=>{const index=i?116:48;o.anchor=this.path.points[index];o.axis=this.path.segments[index].direction;o.r=this.path.radius*.15;o.pos.set(o.anchor);});
+    this.panel.hide();
   }
 
-  breed(){
-    const ranked=this.cars.slice().sort((a,b)=>b.fitness-a.fitness);
-    this.history.push(ranked[0].fitness);
-    if(this.history.length>100)this.history.shift();
-    this.archive=ranked.slice(0,5).map(c=>c.brain);
-    const parents=ranked.map(c=>({brain:c.brain,fitness:c.fitness}));
-    const total=parents.reduce((s,c)=>s+c.fitness,0);
-    const choose=()=>{
-      let r=random(total);
-      for(const car of parents){r-=car.fitness;if(r<=0)return car.brain;}
-      return parents.at(-1).brain;
-    };
-    for(let i=0;i<this.cars.length;i++) {
-      const first=choose();
-      this.cars[i].brain=i===0 ? new PilotBrain(first.shape,parents[0].brain.genes) : first.child(choose(),this.mutation);
-      this.cars[i].place(this.path);
-    }
-    this.generation++;this.elapsed=0;
+  // --- Entraînement ---
+
+  learnFromScratch() {
+    this.startTraining(null);
+    this.panel.say("Génération 1 : 100 % de réseaux aléatoires.");
   }
 
-  advance(){
-    this.elapsed+=Tuning.dt;
-    const range=this.path.radius*this.rangeFactor*(this.circuit===2?.70:1);
-    for(let i=0;i<this.obstacles.length;i++){
-      const o=this.obstacles[i];
-      const d=sin(this.elapsed*1.25+i*2)*this.path.radius*.49;
-      o.waveAim??=createVector();
-      o.waveAim.set(o.anchor.x-o.axis.y*d,o.anchor.y+o.axis.x*d);
-      o.applyForce(o.arrive(o.waveAim,0,false));
-      o.update();
-    }
-    let alive=0;this.best=null;
-    for(const car of this.cars) {
-      if(car===this.human&&this.mode==="challenge")continue;
-      car.stepPilot(this.path,range,this.circuit===1?.62+car.driver*.047:.82,this.mode==="train",this.obstacles);
-      if(this.circuit===3 && !car.dead && car.progress>=145)car.finished=true;
-      if(car.finished&&this.firstLap===null)this.firstLap=this.generation;
-      if(!car.finished&&!car.dead)alive++;
-      if(!this.best||car.fitness>this.best.fitness)this.best=car;
-    }
-    this.alive=alive;
-    if(this.mode==="train"){
-      if(!alive||this.elapsed>=(this.circuit===0?24:34))this.breed();
-    }else this.updateHuman();
+  // « ancestor » n'est fourni que si l'utilisateur charge lui-même un cerveau.
+  startTraining(ancestor) {
+    this.panel.hidePodium();
+    this.mode = "train";
+    this.trainingPath?.release();
+    this.trainingPath = new CaramelPath(CaramelPath.circuits[this.circuitIndex]);
+    this.evolution = new PilotEvolution(this.trainingPath, { ...this.settings }, ancestor);
+    this.useCircuit(this.trainingPath);
+    this.unpause();
   }
 
-  challenge(){
-    const brains=this.archive.length ? this.archive : this.imported && this.circuit===1
-      ? Array.from({length:5},()=>this.imported)
-      : this.cars.filter(c=>c.brain).sort((a,b)=>b.fitness-a.fitness).slice(0,5).map(c=>c.brain);
-    this.cars=brains.map((b,i)=>{const c=new NeuralCar(this.path,b,World2Scene.colors[i+1]);c.place(this.path,-(i+1)*2);c.driver=i;return c;});
-    this.human=new RaceCar(this.path.points[0],World2Scene.colors[0],true);
-    this.human.fit(this.path);
-    this.human.heading=this.path.segments[0].direction.heading();
-    this.path.project(this.human.pos,this.human,0,this.human.projection);
-    this.cars.push(this.human);
-    this.mode="challenge";this.elapsed=0;this.rate=1;
-    this.challengeDone=false;
+  reportGeneration() {
+    const { ancestor, firstLapGeneration, generation } = this.evolution;
+    if (ancestor) {
+      return;
+    }
+    this.panel.say(firstLapGeneration === null
+      ? "Génération " + generation + " : personne n’a encore bouclé un tour."
+      : "Appris depuis zéro : premier tour bouclé à la génération " + firstLapGeneration + ".");
   }
 
-  updateHuman(){
-    if(this.challengeDone)return;
-    const c=this.human,p=this.path;
-    this.input ??= createVector();
-    this.input.set(Number(keyIsDown(39)||keyIsDown(68))-Number(keyIsDown(37)||keyIsDown(81)),
-      Number(keyIsDown(40)||keyIsDown(83))-Number(keyIsDown(38)||keyIsDown(90)));
-    Tuning.set(c,"racePlayer",undefined,.75);
-    const x=c.pos.x,y=c.pos.y;
-    c.drive(p,this.input,c.pos,this.empty,false);
-    if(p.walls.touchesExtra(c) || this.obstacles.some(o=>c.pos.dist(o.pos)<c.r+o.r)) {
-      c.pos.set(x,y);c.vel.mult(-.15);
+  useCircuit(path) {
+    if (this.path && this.path !== path) {
+      this.path.release();
     }
-    const old=c.projection.position;
-    p.project(c.pos,c,c.projection.index,c.projection);
-    c.progress+=(c.projection.position-old+300)%200-100;
-    p.walls.enforce(c,c.projection);
-    this.rank=1+this.cars.filter(r=>r!==c&&(r.finished||r.progress>c.progress)).length;
-    if(c.progress>=(this.circuit===3?145:200)){
-      this.challengeDone=true;
-      this.message.elt.textContent="Arrivée · "+this.rank+"ᵉ / 6";
+    this.path = path;
+    Vehicle.moving.length = 0;
+    this.resize();
+  }
+
+  chooseCircuit(index) {
+    this.circuitIndex = index;
+    this.learnFromScratch();
+  }
+
+  changeSetting(key, value) {
+    this.settings[key] = value;
+    const appliesLive = key === "mutation" || key === "rangeFactor";
+    if (appliesLive) {
+      this.evolution.settings[key] = value;
+    } else {
+      this.learnFromScratch();
     }
   }
 
-  click(x,y){
-    if(this.circuit!==3 || y<95 || this.mode!=="train")return;
-    const p=this.path;
-    const point=[(x-p.x)/p.scale,(y-p.y)/p.scale];
-    if(!this.firstWall){this.firstWall=point;return;}
-    this.walls.push([this.firstWall,point]);this.firstWall=null;
-    if(this.best?.brain)this.seeded=this.best.brain;
-    this.restart();
+  setSpeed(speed) {
+    this.speed = speed;
+    this.unpause();
   }
 
-  frame(x,y,dt,now){
-    this.tickBank+=min(dt,80);
-    let ticks=0;
-    while(this.tickBank>=1000/60){this.tickBank-=1000/60;ticks++;}
-    const limit=performance.now()+12;
-    for(let i=0;i<ticks*this.rate;i++){
-      if(this.rate>1 && i>0 && performance.now()>limit)break;
-      this.advance();
-    }
-    if(!this.lastHud||now-this.lastHud>160){
-      this.lastHud=now;
-      this.stats.elt.textContent=this.mode==="train" ? "Génération "+this.generation+" · "+
-        this.alive+"/"+this.cars.length+" vivantes · fitness "+(this.best?.fitness??0).toFixed(1)+
-        (this.firstLap===null?"":" · objectif G"+this.firstLap) : "Défi · "+(this.rank??1)+"/6";
-      if(this.circuit===3&&this.mode==="train") this.message.elt.textContent="Deux clics dessinent un mur. Relance automatique du groupe.";
-    }
-    if(this.circuit===2)this.scenery.show(undefined,145,true,3);
-    this.path.show();
-    if(this.path.walls.extra.length) {
-      push();stroke("#8d458a");strokeWeight(5);
-      for(const {a,b} of this.path.walls.extra)line(a.x,a.y,b.x,b.y);
-      pop();
-    }
-    for(const o of this.obstacles)o.show();
-    if(this.circuit===3){
-      const exit=this.path.points[145];
-      push();fill("#fff3c5");stroke("#a05299");circle(exit.x,exit.y,26);noStroke();fill("#673962");textAlign(CENTER,CENTER);text("➜",exit.x,exit.y);pop();
-    }
-    for(const car of this.cars) {
-      if(car.dead)continue;
-      if(this.circuit===2)this.headlights(car);
-      if(this.circuit===3 && Monster.sprite) image(Monster.sprite,car.pos.x-8,car.pos.y-9,16,18);
-      else car.show();
-    }
-    if(Vehicle.debug)this.best?.showSensors();
-    this.drawCharts();
+  unpause() {
+    this.paused = false;
+    this.timeBank = 0;
   }
 
-  headlights(car){
-    push();translate(car.pos.x,car.pos.y);rotate(car.heading);noStroke();
-    fill("#fff4c83d");triangle(8,0,56,-17,56,17);
-    pop();
+  togglePause() {
+    this.paused = !this.paused;
+    this.timeBank = 0;
   }
 
-  drawCharts(){
-    const brain=this.best?.brain;
-    if(!brain)return;
-    push();translate(12,height-136);
-    noStroke();fill("#fff2faed");rect(0,0,235,124,12);
-    fill("#684471");textSize(11);text("Fitness / génération",9,14);
-    noFill();stroke("#b14e96");beginShape();
-    const peak=max(1,...this.history);
-    for(let i=0;i<this.history.length;i++)
-      vertex(9+i*212/max(1,this.history.length-1),48-this.history[i]*25/peak);
-    endShape();
-    let k=0;
-    for(let l=1;l<brain.shape.length;l++){
-      const a=brain.shape[l-1],b=brain.shape[l];
-      for(let j=0;j<b;j++){
-        k++;
-        for(let i=0;i<a;i++){
-          const w=brain.genes[k++];stroke(w<0?186:77,w<0?58:129,w<0?111:177,min(190,abs(w)*88+15));
-          line(14+(l-1)*202/(brain.shape.length-1),59+i*55/max(1,a-1),14+l*202/(brain.shape.length-1),59+j*55/max(1,b-1));
+  // --- Cerveaux : fourni, sauvegardé, chargé ---
+
+  async loadProvidedTeam() {
+    if (this.provided) {
+      return this.provided;
+    }
+    try {
+      const response = await fetch("assets/brains/coeurneuronal.json");
+      const data = await response.json();
+      const champion = PilotBrain.fromJSON(data);
+      const team = data.team.map(genes => PilotBrain.fromJSON({ ...data, genes }));
+      this.provided = { champion, team };
+    } catch {
+      this.provided = null;
+    }
+    return this.provided;
+  }
+
+  async useProvidedBrain() {
+    const provided = await this.loadProvidedTeam();
+    if (!provided) {
+      this.panel.say("Cerveau fourni indisponible.");
+      return;
+    }
+    this.installBrain(provided.champion, "Cerveau fourni");
+  }
+
+  // Le réseau impose sa forme et la portée de ses capteurs.
+  installBrain(brain, label) {
+    this.settings.rays = brain.shape[0] - 1;
+    this.settings.neurons = brain.shape[1];
+    this.settings.layers = brain.shape.length - 2;
+    this.settings.rangeFactor = brain.training?.rangeFactor ?? this.settings.rangeFactor;
+    this.panel.writeSettings(this.settings);
+    this.startTraining(brain);
+    const { seed, generations } = brain.training ?? {};
+    const origin = seed === undefined ? "" : " (graine " + seed + ", génération " + generations + ")";
+    this.panel.say(label + origin + " : cette population n’apprend pas depuis zéro.");
+  }
+
+  save() {
+    const brain = this.evolution.champion?.brain;
+    if (!brain) {
+      this.panel.say("Attends la fin de la génération 1 pour sauvegarder.");
+      return;
+    }
+    const data = brain.toJSON();
+    try {
+      localStorage.setItem(PilotSchool.storageKey, JSON.stringify(data));
+    } catch { /* Le fichier est téléchargé même si le stockage local est refusé. */ }
+    saveJSON(data, "cerveau-sugar-quest.json");
+    this.panel.say("Cerveau sauvegardé : génération " + brain.training.generations + ".");
+  }
+
+  async load(file) {
+    try {
+      const brain = PilotBrain.fromJSON(JSON.parse(await file.text()));
+      this.installBrain(brain, "Cerveau chargé");
+    } catch (error) {
+      this.panel.say(error instanceof SyntaxError ? "Ce fichier n’est pas un JSON valide." : error.message);
+    }
+  }
+
+  // --- Test de généralisation ---
+
+  toggleTest() {
+    if (this.mode === "test") {
+      this.backToTraining();
+    } else {
+      this.startTest();
+    }
+  }
+
+  startTest() {
+    const brains = this.evolution.bestBrains;
+    if (!brains.length) {
+      this.panel.say("Attends la fin de la génération 1 pour tester sur l’autre circuit.");
+      return;
+    }
+    const other = CaramelPath.circuits[(this.circuitIndex + 1) % CaramelPath.circuits.length];
+    this.mode = "test";
+    this.testElapsed = 0;
+    this.panel.hidePodium();
+    this.showTemporaryCircuit(new CaramelPath(other));
+    this.testCars = brains.map((brain, i) => new NeuralCar(this.path, brain.clone(), RaceCar.colors[i]));
+    this.panel.say(this.path.name + " : jamais vu pendant l’entraînement. Aucun apprentissage ici.");
+    this.unpause();
+  }
+
+  stepTest() {
+    this.testElapsed += Tuning.dt;
+    this.path.stepObstacles(this.testElapsed);
+    for (const car of this.testCars) {
+      car.step(this.path, this.evolution.range, { fatal: true, laps: 1 });
+    }
+    const isRunning = this.testCars.some(car => !car.dead && !car.finished);
+    if (isRunning) {
+      return;
+    }
+    const best = this.bestTestCar;
+    const percent = floor(min(1, max(0, best.progress) / CaramelPath.count) * 100);
+    const finishedCount = this.testCars.filter(car => car.finished).length;
+    this.panel.say(best.finished
+      ? "Généralisation réussie : " + finishedCount + " / " + this.testCars.length + " bouclent le tour inconnu."
+      : "Arrêt à " + percent + " % du tour inconnu : ces réseaux ne généralisent pas encore.");
+  }
+
+  get bestTestCar() {
+    return this.testCars.reduce((best, car) => car.fitness > best.fitness ? car : best);
+  }
+
+  // --- Course ---
+
+  toggleRace() {
+    if (this.mode === "race") {
+      this.backToTraining();
+    } else {
+      this.startRace();
+    }
+  }
+
+  // Cinq meilleurs de l'entraînement, ou équipe fournie tant que personne n'a bouclé un tour.
+  async startRace() {
+    const { evolution } = this;
+    const provided = await this.loadProvidedTeam();
+    const isTrained = Boolean(evolution.champion?.finished);
+    const brains = isTrained || !provided ? evolution.bestBrains : provided.team;
+    if (!brains.length) {
+      this.panel.say("Attends la fin de la génération 1 pour courir.");
+      return;
+    }
+    this.mode = "race";
+    this.panel.hidePodium();
+    this.showTemporaryCircuit(new CaramelPath(CaramelPath.circuits[this.circuitIndex]));
+    const rangeFactor = isTrained ? evolution.settings.rangeFactor : brains[0].training?.rangeFactor;
+    const range = this.path.radius * (rangeFactor ?? evolution.settings.rangeFactor);
+    this.race = new PilotRace(this.path, brains, range);
+    this.raceOrigin = isTrained ? "tes cerveaux" : "l’équipe fournie (aucun tour bouclé ici)";
+    this.unpause();
+  }
+
+  stepRace() {
+    const wasFinished = this.race.finished;
+    this.race.step();
+    if (this.race.finished && !wasFinished) {
+      this.panel.showPodium(this.race.ranking, this.race.player);
+    }
+  }
+
+  raceMessage() {
+    const { race } = this;
+    if (race.secondsBeforeStart) {
+      return "Contre " + this.raceOrigin + " · flèches ou ZQSD · départ dans " + race.secondsBeforeStart;
+    }
+    const place = race.ranking.indexOf(race.player) + 1;
+    return "Tour " + race.playerLap + " / " + PilotRace.laps + " · place " + place + " / " + race.cars.length;
+  }
+
+  // Le circuit d'entraînement reste intact en mémoire pendant un test ou une course.
+  showTemporaryCircuit(path) {
+    this.useCircuit(path);
+  }
+
+  backToTraining() {
+    this.mode = "train";
+    this.panel.hidePodium();
+    this.useCircuit(this.trainingPath);
+    this.panel.say("Retour à l’entraînement, génération " + this.evolution.generation + ".");
+    this.unpause();
+  }
+
+  // --- Boucle de jeu ---
+
+  advance() {
+    Vehicle.beginStep();
+    if (this.mode === "train") {
+      const generationEnded = this.evolution.step();
+      if (generationEnded) {
+        Vehicle.moving.length = 0;
+        this.reportGeneration();
+      }
+    } else if (this.mode === "test") {
+      this.stepTest();
+    } else {
+      this.stepRace();
+    }
+    Vehicle.recording = false;
+  }
+
+  /**
+   * Pas fixe de 1/60 s. En ×10 et ×50, on enchaîne plusieurs pas par image dans la limite du budget.
+   * Le rendu interpole entre les deux derniers pas : pas de tremblement.
+   */
+  runSimulation(dt) {
+    if (this.paused) {
+      return 1;
+    }
+    this.timeBank += min(dt, 80);
+    const deadline = performance.now() + PilotSchool.frameBudgetMs;
+    while (this.timeBank >= PilotSchool.stepMs) {
+      this.timeBank -= PilotSchool.stepMs;
+      const steps = this.mode === "train" ? this.speed : 1;
+      for (let i = 0; i < steps; i++) {
+        this.advance();
+        if (performance.now() > deadline) {
+          break;
         }
       }
     }
-    noStroke();
-    for(let l=0;l<brain.shape.length;l++)for(let i=0;i<brain.shape[l];i++){
-      fill(lerp(205,107,brain.activations[l][i]),82,153);
-      circle(14+l*202/(brain.shape.length-1),59+i*55/max(1,brain.shape[l]-1),4.3);
-    }
+    return this.timeBank / PilotSchool.stepMs;
+  }
+
+  frame(x, y, dt, now) {
+    const alpha = this.runSimulation(dt);
+    this.path.showBackground();
+    push();
+    this.path.applyView(window);
+    Vehicle.render(alpha, () => this.showCars());
     pop();
+    if (now - (this.interfaceAt ?? 0) > 100) {
+      this.interfaceAt = now;
+      this.updateInterface();
+    }
   }
 
-  save(){
-    const brain=this.best?.finished?this.best.brain:this.archive[0]??this.best?.brain??this.seeded;
-    if(!brain)return;
-    const data=brain.toJSON();
-    try{localStorage.setItem("sugar-pilot-brain",JSON.stringify(data));}catch{}
-    saveJSON(data,"cerveau-sugar-quest.json");
+  updateInterface() {
+    this.panel.update();
+    this.panel.chart.draw(this.evolution, this.featuredCar);
+    if (this.mode === "race" && !this.race.finished) {
+      this.panel.say(this.raceMessage());
+    }
   }
 
-  async load(file){
-    try{
-      const raw=file?await file.text():localStorage.getItem("sugar-pilot-brain");
-      const brain=PilotBrain.fromJSON(JSON.parse(raw));
-      this.install(brain);
-      this.message.elt.textContent="Cerveau chargé";
-    }catch(error){this.message.elt.textContent=error.message;}
+  // La voiture dont on montre le réseau et les capteurs.
+  get featuredCar() {
+    if (this.mode === "test") {
+      return this.bestTestCar;
+    }
+    if (this.mode === "race") {
+      return this.race.ranking.find(car => car.brain);
+    }
+    return this.evolution.best;
   }
 
-  keyDown(event){
-    if(event.key==="Escape"){this.back();return false;}
-    if(event.key.toLowerCase()==="l"){this.load();return false;}
-    return true;
+  showCars() {
+    this.path.showObstacles();
+    if (this.mode === "race") {
+      this.race.show();
+    } else {
+      this.showPopulation(this.mode === "test" ? this.testCars : this.evolution.cars);
+    }
+    if (Vehicle.debug) {
+      this.featuredCar.showSensors();
+    }
+  }
+
+  // Seule la meilleure voiture est opaque, avec un halo. Les autres sont des fantômes.
+  showPopulation(cars) {
+    const best = this.featuredCar;
+    for (const car of cars) {
+      if (car !== best && !car.dead) {
+        car.show(PilotSchool.ghostAlpha);
+      }
+    }
+    best.showHalo("#fff3a8");
+    best.show();
+  }
+
+  resize() {
+    if (this.path) {
+      this.path.fit(this.panel.freeArea(this.path));
+    }
+  }
+
+  keyDown(event) {
+    if (event.key !== "Escape") {
+      return true;
+    }
+    if (this.mode === "train") {
+      this.back();
+    } else {
+      this.backToTraining();
+    }
+    return false;
   }
 }
