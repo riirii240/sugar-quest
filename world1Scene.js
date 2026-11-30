@@ -138,7 +138,7 @@ class World1Scene extends SugarGame {
   objectiveText() {
     const rings = this.player.ribbon.length + " anneaux";
     if (this.boss) return "Boss · " + rings;
-    const wave = min(this.waveIndex + 1, World1Scene.waveRosters.length);
+    const wave = min(floor(this.elapsed / World1Scene.waveMs) + 1, World1Scene.waveRosters.length);
     return "Vague " + wave + " / " + World1Scene.waveRosters.length + " · " + rings;
   }
 
