@@ -45,6 +45,7 @@ const tests = {
   "dash vers le loup : il fuit ; dash à l'opposé : rien": `(() => {
     const dashFrom = (dx) => {
       playLevel(1); const w = game.wolves[0];
+      game.sheep.forEach((s) => s.pos.set(750, 375)); // sinon le loup peut attraper un mouton
       w.pos.set(400, 375); w.setState("hunt", 500);
       game.shepherd.pos.set(300, 375); game.shepherd.vel.set(dx, 0);
       game.target.pos.set(300 + dx * 60, 375); game.target.aimAt(300 + dx * 60, 375);
