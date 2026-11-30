@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Berger de Bonbons</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script src="libraries/p5.min.js"></script>
+    <!-- Données et réglages -->
+    <script src="levels.js"></script>
+    <script src="settings.js"></script>
+    <!-- Classe mère, puis sous-classes -->
+    <script src="vehicle.js"></script>
+    <script src="mouseTarget.js"></script>
+    <script src="shepherd.js"></script>
+    <script src="sheep.js"></script>
+    <script src="wolf.js"></script>
+    <script src="obstacle.js"></script>
+    <script src="pen.js"></script>
+    <script src="particle.js"></script>
+    <!-- Jeu et interface -->
+    <script src="spatialGrid.js"></script>
+    <script src="scenery.js"></script>
+    <script src="game.js"></script>
+    <script src="controlPanel.js"></script>
+    <script src="hud.js"></script>
+    <script src="sketch.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../index.html">← Accueil</a>
+      <strong id="hud-level"></strong>
+      <span class="goal">Moutons rentrés <b id="hud-penned"></b>
+        <span class="bar"><i id="hud-bar"></i></span>
+      </span>
+      <span>Perdus <b id="hud-eaten"></b></span>
+      <span>Temps <b id="hud-time"></b></span>
+      <span id="hud-fps"></span>
+      <span class="keys"><kbd>Espace</kbd> dash <kbd>P</kbd> pause <kbd>R</kbd> rejouer <kbd>D</kbd> debug</span>
+    </header>
+    <div id="layout">
+      <main id="stage"><div id="overlay"></div></main>
+      <aside id="side"></aside>
+    </div>
+  </body>
+</html>
