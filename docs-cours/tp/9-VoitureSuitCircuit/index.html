@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.1.0/dist/tf.min.js"></script>
+    <title>Grand Prix</title>
+    <style>
+      body { margin: 0; padding: 1rem; background: #18191e; color: #f2f2f4; font: 1rem system-ui, sans-serif; }
+      #controls { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+      #controls [hidden] { display: none; }
+      #training-controls { display: flex; align-items: center; gap: .5rem; }
+      #track-view canvas { display: block; max-width: 100%; height: auto !important; }
+      button, select { font: inherit; }
+      .telemetry { max-width: 1200px; margin-bottom: .75rem; }
+      .telemetry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem; }
+      .telemetry section { padding: .75rem 1rem; background: #25262e; border-top: 3px solid #fa4350; }
+      .telemetry h2 { margin: 0 0 .4rem; font-size: .8rem; font-weight: 650; text-transform: uppercase; letter-spacing: .09em; }
+      .telemetry strong, .telemetry dd { font-variant-numeric: tabular-nums; }
+      .telemetry-speed { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+      .telemetry-speed strong { font-size: 1.8rem; }
+      .telemetry small { color: #cacbd4; }
+      .telemetry progress { display: block; width: 100%; height: .45rem; appearance: none; border: 0; }
+      .telemetry progress::-webkit-progress-bar { background: #18191e; border-radius: .4rem; }
+      .telemetry progress::-webkit-progress-value { background: var(--bar-color); border-radius: .4rem; }
+      .telemetry progress::-moz-progress-bar { background: var(--bar-color); border-radius: .4rem; }
+      .telemetry .rpm { --bar-color: #f5bf74; }
+      .telemetry .throttle { --bar-color: #66efa0; }
+      .telemetry .brake { --bar-color: #ff6470; }
+      .telemetry-pedals { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .4rem; }
+      .telemetry dl { margin: .2rem 0; }
+      .telemetry dl > div { display: grid; grid-template-columns: minmax(6rem, 1fr) auto; gap: .6rem; align-items: baseline; }
+      .telemetry dd { margin: 0; }
+      .telemetry dd small { display: inline-block; min-width: 8rem; margin-left: .45rem; }
+      .telemetry [data-result="record"] { color: #dcaaff; }
+      .telemetry [data-result="personal"], .telemetry [data-telemetry="drs"] { color: #66efa0; }
+      .telemetry [data-result="slower"] { color: #ffda82; }
+      .telemetry [data-result] small { color: inherit; }
+      #brain-controls { margin-bottom: .75rem; }
+      #brain-controls summary { cursor: pointer; }
+      #brain-controls button, #brain-controls label { margin: .5rem .5rem .25rem 0; }
+      #brain-controls p, #race-status { margin: .35rem 0; color: #cacbd4; }
+    </style>
+  </head>
+  <body>
+    <div id="controls">
+      <label for="driving-mode">Mode</label>
+      <select id="driving-mode">
+        <option value="training">Entraînement</option>
+        <option value="player">Pilotage</option>
+        <option value="race">Course</option>
+      </select>
+      <label id="training-controls" for="training-speed">Cadence du GA</label>
+      <button id="reset-player" type="button" hidden>Replacer au départ</button>
+      <span id="player-help" hidden>↑/W accélérer · ↓/S freiner · ←/→ ou A/D tourner · Espace DRS · Maj+D debug</span>
+    </div>
+    <details id="brain-controls">
+      <summary>Cerveaux de l’IA</summary>
+      <button id="export-brains" type="button" disabled>Exporter les meilleurs cerveaux</button>
+      <label for="import-brains">Importer (JSON)</label>
+      <input id="import-brains" type="file" accept=".json,application/json" />
+      <p id="brain-status" role="status"></p>
+    </details>
+    <p id="race-status" role="status" hidden></p>
+    <aside id="telemetry" class="telemetry" aria-label="Télémétrie du joueur" hidden>
+      <div class="telemetry-grid">
+        <section aria-labelledby="telemetry-car">
+          <h2 id="telemetry-car">Voiture</h2>
+          <div class="telemetry-speed">
+            <span><strong data-telemetry="speed">0</strong> <small>km/h</small></span>
+            <span><small>Rapport</small> <strong data-telemetry="gear">1</strong></span>
+            <small data-telemetry="drs" hidden>DRS actif</small>
+          </div>
+          <label><small><span data-telemetry="rpm">1800</span> tr/min</small>
+            <progress class="rpm" data-telemetry="rpmBar" value="1800" aria-label="Régime moteur"></progress>
+          </label>
+          <div class="telemetry-pedals">
+            <label><small>Accélérateur</small><progress class="throttle" data-telemetry="throttle" value="0"></progress></label>
+            <label><small>Frein</small><progress class="brake" data-telemetry="brake" value="0"></progress></label>
+          </div>
+        </section>
+        <section aria-labelledby="telemetry-laps">
+          <h2 id="telemetry-laps">Chronos</h2>
+          <dl>
+            <div><dt>Tour en cours</dt><dd data-telemetry="lap">—</dd></div>
+            <div><dt>Meilleur tour</dt><dd data-telemetry="best">—</dd></div>
+          </dl>
+          <small data-telemetry="status" role="status"></small>
+        </section>
+        <section aria-labelledby="telemetry-sectors">
+          <h2 id="telemetry-sectors">Secteurs</h2>
+          <dl>
+            <div><dt>S1</dt><dd data-sector><span>—</span><small></small></dd></div>
+            <div><dt>S2</dt><dd data-sector><span>—</span><small></small></dd></div>
+            <div><dt>S3</dt><dd data-sector><span>—</span><small></small></dd></div>
+          </dl>
+        </section>
+      </div>
+    </aside>
+    <main id="track-view"></main>
+    <script src="vehicle.js"></script>
+    <script src="arcadeCar.js"></script>
+    <script src="playerCar.js"></script>
+    <script src="aiCar.js"></script>
+    <script src="config.js"></script>
+    <script src="neuralNetwork.js"></script>
+    <script src="brainArchive.js"></script>
+    <script src="ga.js"></script>
+    <script src="ray.js"></script>
+    <script src="boundary.js"></script>
+    <script src="track.js"></script>
+    <script src="lapTimer.js"></script>
+    <script src="telemetryHud.js"></script>
+    <script src="sketch.js"></script>
+  </body>
+</html>
