@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sugar Quest : deux jeux de steering</title>
+    <link rel="icon" href="data:,">
+    <style>
+      @font-face {
+        font-family: "Fredoka";
+        src: url("berger/assets/Fredoka.ttf");
+        font-weight: 300 700;
+      }
+      * { box-sizing: border-box; }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 32px 20px;
+        background: linear-gradient(160deg, #fdf1f6, #f1effc 55%, #eaf7ee);
+        color: #4a3a5c;
+        font-family: "Fredoka", sans-serif;
+      }
+      h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.6rem); color: #8a4fb5; }
+      .intro { margin: 4px 0 32px; font-size: 1.15rem; text-align: center; }
+      main { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; }
+      .card {
+        display: flex;
+        flex-direction: column;
+        width: min(390px, 100%);
+        overflow: hidden;
+        border-radius: 24px;
+        background: white;
+        box-shadow: 0 8px 26px rgba(110, 70, 150, 0.14);
+        color: inherit;
+        text-decoration: none;
+        transition: transform 0.15s, box-shadow 0.15s;
+      }
+      .card:hover, .card:focus-visible { transform: translateY(-5px); box-shadow: 0 14px 34px rgba(110, 70, 150, 0.24); outline: none; }
+      .card svg { display: block; width: 100%; }
+      .content { display: flex; flex: 1; flex-direction: column; padding: 20px 24px 24px; }
+      h2 { margin: 0 0 6px; font-size: 1.5rem; color: #8a4fb5; }
+      p { margin: 0 0 14px; line-height: 1.4; }
+      h3 { margin: 0 0 8px; font-size: 0.95rem; font-weight: 500; }
+      ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; padding: 0; list-style: none; }
+      li { padding: 3px 11px; border-radius: 12px; background: #f3ebfa; font-size: 0.88rem; }
+      .play { margin-top: auto; padding: 11px; border-radius: 14px; background: #a86fd0; color: white; font-size: 1.1rem; text-align: center; }
+      .pilotage .play { background: #e9487b; }
+    </style>
+  </head>
+  <body>
+    <h1>Sugar Quest</h1>
+    <p class="intro">Deux jeux p5.js construits avec les steering behaviors de Craig Reynolds</p>
+    <main>
+      <a class="card" href="berger/index.html">
+        <svg viewBox="0 0 390 170" aria-hidden="true">
+          <rect width="390" height="170" fill="#cdeec1"/>
+          <g fill="#bfe6b4"><ellipse cx="70" cy="40" rx="60" ry="20"/><ellipse cx="300" cy="140" rx="80" ry="22"/></g>
+          <path d="M290 0 320 50V130L290 170" fill="none" stroke="#fffaf2" stroke-width="5"/>
+          <path d="M290 0 320 50V130L290 170" fill="none" stroke="#f08bb0" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 22"/>
+          <circle cx="80" cy="95" r="66" fill="#fff" opacity="0.35"/>
+          <g stroke="#5a4296" stroke-width="3" fill="#b79cf0">
+            <path d="M62 78 68 54 78 74zM98 78 92 54 82 74z"/><circle cx="80" cy="96" r="26"/>
+          </g>
+          <g><circle cx="76" cy="90" r="8" fill="#fff"/><circle cx="92" cy="90" r="8" fill="#fff"/><circle cx="78" cy="90" r="4" fill="#3b2a66"/><circle cx="94" cy="90" r="4" fill="#3b2a66"/></g>
+          <path d="M78 104q8 8 14 0" fill="none" stroke="#3b2a66" stroke-width="2.5"/>
+          <g stroke="#8a6a72" stroke-width="2.5">
+            <g transform="translate(190 70)"><path d="M-8 12v12M8 12v12"/><ellipse rx="22" ry="16" fill="#ffd6e6"/><circle cx="19" cy="-2" r="10" fill="#fff6ee"/><circle cx="21" cy="-3" r="1.5" fill="#4a3540"/></g>
+            <g transform="translate(245 112)"><path d="M-8 12v12M8 12v12"/><ellipse rx="22" ry="16" fill="#d9f0ff"/><circle cx="19" cy="-2" r="10" fill="#fff6ee"/><circle cx="21" cy="-3" r="1.5" fill="#4a3540"/></g>
+            <g transform="translate(180 128)"><path d="M-8 12v12M8 12v12"/><ellipse rx="22" ry="16" fill="#fff2c2"/><circle cx="19" cy="-2" r="10" fill="#fff6ee"/><circle cx="21" cy="-3" r="1.5" fill="#4a3540"/></g>
+            <g transform="translate(255 48)"><path d="M-8 12v12M8 12v12"/><ellipse rx="22" ry="16" fill="#e2d8ff"/><circle cx="19" cy="-2" r="10" fill="#fff6ee"/><circle cx="21" cy="-3" r="1.5" fill="#4a3540"/></g>
+          </g>
+        </svg>
+        <div class="content">
+          <h2>Berger de Bonbons</h2>
+          <p>Pousse un troupeau de moutons-bonbons vers l'enclos en te plaçant derrière lui, et chasse les loups.</p>
+          <h3>Comportements utilisés</h3>
+          <ul>
+            <li>arrive</li><li>flee</li><li>pursue</li><li>evade</li><li>wander</li><li>avoid</li>
+            <li>separate</li><li>align</li><li>cohesion</li><li>boundaries</li>
+          </ul>
+          <span class="play">Jouer</span>
+        </div>
+      </a>
+      <a class="card pilotage" href="pilotage/index.html">
+        <svg viewBox="0 0 390 170" aria-hidden="true">
+          <rect width="390" height="170" fill="#d5efc9"/>
+          <g transform="translate(22 11) scale(0.88)"><g fill="none" stroke-linejoin="round">
+            <path d="M60 130C20 60 90 10 150 50S230 90 270 40 380 60 340 120 140 160 60 130z" stroke="#fff7fb" stroke-width="42"/>
+            <path d="M60 130C20 60 90 10 150 50S230 90 270 40 380 60 340 120 140 160 60 130z" stroke="#8f7f9d" stroke-width="34"/>
+          </g>
+          <g stroke="#ffe65a" stroke-width="2"><path d="M165 60 215 38M165 60 222 60M165 60 218 84M165 60 190 92"/></g>
+          <g transform="translate(160 59) rotate(22)"><rect x="-16" y="-9" width="32" height="18" rx="7" fill="#7fb2ff"/><rect x="0" y="-6" width="9" height="12" rx="3" fill="#fff"/></g>
+          <g transform="translate(336 96) rotate(100)"><rect x="-16" y="-9" width="32" height="18" rx="7" fill="#ff5d8f"/><rect x="0" y="-6" width="9" height="12" rx="3" fill="#fff"/></g>
+          <g transform="translate(70 60) rotate(-70)"><rect x="-16" y="-9" width="32" height="18" rx="7" fill="#ffc94d"/><rect x="0" y="-6" width="9" height="12" rx="3" fill="#fff"/></g></g>
+        </svg>
+        <div class="content">
+          <h2>École de pilotage neuronale</h2>
+          <p>Des voitures apprennent seules à boucler un circuit, en partant de réseaux aléatoires. Puis affronte-les.</p>
+          <h3>Comportements utilisés</h3>
+          <ul>
+            <li>force de pilotage apprise</li><li>capteurs à rayons</li><li>avoidWalls</li><li>separate</li>
+            <li>neuro-évolution</li>
+          </ul>
+          <span class="play">Jouer</span>
+        </div>
+      </a>
+    </main>
+  </body>
+</html>

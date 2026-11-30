@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>École de pilotage neuronale</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script src="libraries/p5.min.js"></script>
+    <script src="config.js"></script>
+    <!-- Structures de données -->
+    <script src="boundary.js"></script>
+    <script src="ray.js"></script>
+    <script src="track.js"></script>
+    <script src="neuralNetwork.js"></script>
+    <!-- Classe mère, puis sous-classes -->
+    <script src="vehicle.js"></script>
+    <script src="car.js"></script>
+    <script src="aiCar.js"></script>
+    <script src="playerCar.js"></script>
+    <!-- Apprentissage, course et interface -->
+    <script src="geneticAlgorithm.js"></script>
+    <script src="brainArchive.js"></script>
+    <script src="trainingSession.js"></script>
+    <script src="race.js"></script>
+    <script src="fitnessChart.js"></script>
+    <script src="networkView.js"></script>
+    <script src="controlPanel.js"></script>
+    <script src="sketch.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../index.html">← Accueil</a>
+      <strong>École de pilotage neuronale</strong>
+      <span id="info"></span>
+      <span class="keys"><kbd>← ↑ ↓ →</kbd> conduire en course <kbd>R</kbd> remise en piste <kbd>P</kbd> pause <kbd>D</kbd> debug</span>
+    </header>
+    <div id="layout">
+      <main id="stage"></main>
+      <aside id="side"></aside>
+    </div>
+  </body>
+</html>
